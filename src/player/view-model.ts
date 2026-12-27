@@ -5,6 +5,8 @@ import {
 } from 'three/webgpu';
 
 const UP = new Vector3(0, 1, 0);
+/** distance at which the barrel line meets the line of sight */
+const AIM_DISTANCE = 12;
 type Point = [number, number, number];
 
 const material = (color: number, roughness: number, metalness = 0, emissive = 0x000000) =>
@@ -157,11 +159,13 @@ export function createViewModel() {
         rest.y + swayY - Math.abs(Math.cos(stride)) * 0.022 * amount,
         rest.z,
       );
-      model.rotation.set(0, 0.13 + swayX, Math.sin(stride) * 0.02 * amount);
+      // the barrel always points at the crosshair, so flash and tracer continue its line
+      const reach = AIM_DISTANCE + model.position.z;
+      const barrelY = model.position.y + tip.y * model.scale.y;
+      model.rotation.set(Math.atan2(-barrelY, reach), Math.atan2(model.position.x, reach), Math.sin(stride) * 0.02 * amount, 'YXZ');
 
       flash.visible = recoil > 0.6;
       model.position.z += recoil * 0.035;
-      model.rotation.x += recoil * 0.035;
       recoil *= Math.exp(-28 * seconds);
 
       const pose = reloadPose(state.reload);

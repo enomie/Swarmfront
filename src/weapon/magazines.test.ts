@@ -13,10 +13,20 @@ describe('magazines', () => {
     expect(Math.abs(run(createMagazines(), true, 2) - 2 * RIFLE.roundsPerSecond)).toBeLessThanOrEqual(1);
   });
 
-  it('stops when the loaded magazine is empty', () => {
+  it('reloads by itself once the loaded magazine is empty', () => {
     const state = createMagazines();
-    expect(run(state, true, 60)).toBe(RIFLE.roundsPerMagazine);
+    state.loaded = 1;
+    expect(run(state, true, 0.1)).toBe(1);
+    expect(state.reloading).toBeGreaterThan(0);
+    run(state, false, RIFLE.reloadSeconds);
+    expect(state.loaded).toBe(RIFLE.roundsPerMagazine);
+  });
+
+  it('stops when all magazines are empty', () => {
+    const state = createMagazines();
+    expect(run(state, true, 120)).toBe(RIFLE.roundsPerMagazine * RIFLE.magazines);
     expect(state.loaded).toBe(0);
+    expect(state.reloading).toBe(0);
   });
 
   it('reloads after the reload time and keeps the rest of the old magazine', () => {

@@ -40,7 +40,7 @@ export function createHud() {
       ring.hidden = !isReloading;
       ring.style.setProperty('--progress', String(1 - state.reloading / RIFLE.reloadSeconds));
       const isEmpty = state.loaded === 0 && state.spares.every((rounds) => rounds === 0);
-      const key = isReloading ? 'reloading' : isEmpty ? 'outOfAmmo' : state.loaded === 0 ? 'pressReload' : null;
+      const key = isReloading ? 'reloading' : isEmpty ? 'outOfAmmo' : null;
       warning.textContent = key ? t(key) : '';
     },
   };

@@ -44,5 +44,6 @@ export function updateMagazines(state: Magazines, isTriggerHeld: boolean, second
     state.cooldown += 1 / RIFLE.roundsPerSecond;
   }
   state.cooldown = Math.max(0, state.cooldown);
+  if (state.loaded === 0) reload(state);
   return fired;
 }

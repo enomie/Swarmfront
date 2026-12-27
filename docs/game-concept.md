@@ -42,7 +42,7 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 
 ## Reloading
 
-- R reloads; magazines keep their remaining rounds, the fullest spare is loaded next.
+- An empty magazine is reloaded automatically, R reloads earlier; magazines keep their remaining rounds, the fullest spare is loaded next.
 - The loaded magazine counts as one of the magazines on the body.
 
 ## Open questions
