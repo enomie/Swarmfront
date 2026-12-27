@@ -28,6 +28,7 @@ function rim(dent: Dent, x: number, y: number, z: number): number {
 
 /** how far a dent moves a point against its normal */
 function sinking(dent: Dent, x: number, y: number, z: number): number {
+  if (dent.isGone) return 0;
   if (!dent.shoe) {
     const u = rim(dent, x, y, z);
     return dent.depth * (1 - u * u) ** 2;

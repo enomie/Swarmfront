@@ -4,14 +4,14 @@ import {
 } from 'three/webgpu';
 import { SCOPE } from '../shared/config';
 
-/** distance of the lens disc from the eye of the view model camera */
+/** distance of the lens lens from the eye of the view model camera */
 const DEPTH = 0.3;
 
 /** The magnified picture in the lens: a second, small rendering of the world, only while aiming through it. */
 export function createScope() {
   const target = new RenderTarget(SCOPE.pixels, SCOPE.pixels, { samples: 4 });
   const eye = new PerspectiveCamera(10, 1, 0.5, 600);
-  const glass = new CircleGeometry(1, 64);
+  const glass = new CircleGeometry(1, 8, Math.PI / 8);
   // a rendered texture starts at the top, the disc expects it at the bottom
   const uv = glass.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
@@ -21,7 +21,7 @@ export function createScope() {
 
   return {
     /** draws the lens over the finished frame; `aim` is the direction in world space */
-    render(renderer: WebGPURenderer, world: Scene, view: PerspectiveCamera, over: PerspectiveCamera, aim: Quaternion, at: Vector3): void {
+    render(renderer: WebGPURenderer, world: Scene, view: PerspectiveCamera, over: PerspectiveCamera, aim: Quaternion, at: Vector3, growth: number): void {
       const half = Math.tan((view.fov * Math.PI) / 360);
       eye.fov = (Math.atan((half * SCOPE.size) / SCOPE.magnification) * 360) / Math.PI;
       eye.updateProjectionMatrix();
@@ -33,7 +33,7 @@ export function createScope() {
       renderer.setRenderTarget(null);
       const height = DEPTH * Math.tan((over.fov * Math.PI) / 360);
       lens.position.set(at.x * height * over.aspect, at.y * height, -DEPTH);
-      lens.scale.setScalar(height * SCOPE.size);
+      lens.scale.setScalar(height * SCOPE.size * growth);
       renderer.clearDepth();
       renderer.render(overlay, over);
     },

@@ -78,6 +78,7 @@ src/
 │   ├── dust-envelope.ts
 │   ├── hud.css
 │   ├── hud.ts
+│   ├── scope-frame.svg
 │   └── screen-dust.ts
 ├── icons/
 │   ├── ammunition.svg
@@ -163,6 +164,8 @@ src/
 │   ├── footprints.test.ts
 │   ├── footprints.ts
 │   ├── impacts.ts
+│   ├── mark-cover.test.ts
+│   ├── mark-cover.ts
 │   ├── material.ts
 │   ├── particles.ts
 │   ├── props.ts

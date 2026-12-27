@@ -1,9 +1,12 @@
-import { Vector3 } from 'three/webgpu';
+import { TorusGeometry, Vector3 } from 'three/webgpu';
 import { createParts, MATERIALS, type WeaponModel } from './kit';
+
+/** middle of the scope above the barrel line */
+const SCOPE_HEIGHT = 0.16;
 
 export function createRifle(): WeaponModel {
   const { metal, shell, accent, glow, empty } = MATERIALS;
-  const { model, magazine, leftHand, into, box, tube, limb, rightArm } = createParts();
+  const { model, magazine, leftHand, into, box, tube, add, limb, rightArm } = createParts();
 
   box(0.075, 0.11, 0.36, shell, [0, 0, -0.02]); // receiver
   box(0.08, 0.035, 0.3, metal, [0, 0.07, -0.05]); // top rail
@@ -12,8 +15,21 @@ export function createRifle(): WeaponModel {
   for (let i = 0; i < 4; i++) box(0.07, 0.012, 0.022, glow, [0, 0.012, -0.23 - i * 0.05]);
   tube(0.018, 0.22, metal, [0, 0.012, -0.53]); // barrel
   tube(0.029, 0.08, shell, [0, 0.012, -0.64]); // muzzle
-  tube(0.022, 0.11, metal, [0, 0.112, -0.05]); // sight
-  box(0.022, 0.022, 0.004, glow, [0, 0.112, 0.008]);
+  // the scope: the same octagon the hud shows while aiming (scope-frame.svg)
+  const ring = (radius: number, thickness: number, surface: typeof metal, z: number): void => {
+    add(new TorusGeometry(radius, thickness, 4, 8), surface, [0, SCOPE_HEIGHT, z]).rotation.z = Math.PI / 8;
+  };
+  const R = 0.052;
+  ring(R * 1.08, R * 0.085, metal, 0);
+  ring(R * 1.01, R * 0.018, glow, 0.006);
+  ring(R * 1.06, R * 0.06, shell, -0.05);
+  for (const side of [-1, 1]) {
+    box(0.008, 0.022, 0.066, accent, [side * R * 1.14, SCOPE_HEIGHT, -0.022]); // side tabs
+    box(0.003, 0.004, 0.05, glow, [side * (R * 1.14 + 0.005), SCOPE_HEIGHT, -0.022]);
+    box(0.008, 0.014, 0.058, metal, [side * R * 0.42, SCOPE_HEIGHT + R * 1.04, -0.025]); // top rails
+    box(0.012, 0.03, 0.06, metal, [side * 0.022, 0.096, -0.025]); // struts
+  }
+  box(0.02, 0.006, 0.006, glow, [0, SCOPE_HEIGHT + R * 1.08, 0.004]);
   into(magazine);
   box(0.058, 0.2, 0.1, metal, [0, -0.14, -0.1], 0.22);
   box(0.062, 0.03, 0.105, accent, [0, -0.235, -0.121], 0.22);
@@ -41,8 +57,8 @@ export function createRifle(): WeaponModel {
     magazine,
     leftHand,
     tip: new Vector3(0, 0.012, -0.69),
-    sight: new Vector3(0, 0.112, 0),
-    aimDepth: -0.55,
+    sight: new Vector3(0, SCOPE_HEIGHT, 0),
+    aimDepth: -0.3,
     rest: new Vector3(0.2, -0.2, -0.68),
     grab: new Vector3(0, -0.11, 0.19),
     flash: 1,

@@ -21,8 +21,9 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
     sinkIntoDents(point, blasts.forChunk(Math.floor(point.x / CHUNK_SIZE), Math.floor(point.z / CHUNK_SIZE)).dents);
   };
   // fine enough to follow a dent
-  const holes = createDecals(rapier, world, 80, 8, 14, sink);
-  const scorches = createDecals(rapier, world, 8, 10, 30, sink);
+  const blastCount = (): number => blasts.all.length;
+  const holes = createDecals(rapier, world, 80, 8, 14, sink, blastCount);
+  const scorches = createDecals(rapier, world, 8, 10, 30, sink, blastCount);
   const fire = createFire();
   root.add(particles.root, holes.root, scorches.root, fire.root);
   const velocity = new Vector3(), at = new Vector3();
@@ -91,14 +92,15 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       spray('spark', point, normal, 40, 22, 1, 1.5, 0.55);
       spray('chip', point, normal, 34, 11, 0.8, 0.13, 6);
       if (isSand) spray('grain', point, normal, 20, 12, 0.7, 0.06, 1.3);
-      scorches.add(point, normal, 6.7, 0x170f0a, 0.85);
+      // a rocket that burst in the air leaves no soot
+      if (isHit) scorches.add(point, normal, 6.7, 0x170f0a, 0.85);
     },
     /** settles what lies around new craters */
     reshape(craters: Crater[]): void {
       for (const crater of craters) {
         const reach = crater.radius + BLAST.craterRoughness;
-        holes.redrape(crater, reach);
-        scorches.redrape(crater, reach);
+        holes.reshape(crater, reach);
+        scorches.reshape(crater, reach);
         particles.wake(crater, reach);
       }
     },

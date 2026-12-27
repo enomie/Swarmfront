@@ -7,6 +7,8 @@ export interface Crater {
   y: number;
   z: number;
   radius: number;
+  /** place in the blast log */
+  id?: number;
 }
 
 export interface Dent {
@@ -20,6 +22,9 @@ export interface Dent {
   nx: number;
   ny: number;
   nz: number;
+  id?: number;
+  /** a later crater has removed the ground it was pressed into */
+  isGone?: boolean;
   /** a footprint instead of a round hole; `radius` is then half its length */
   shoe?: { yaw: number; halfWidth: number };
 }
@@ -43,7 +48,13 @@ export function createBlastLog() {
   return {
     all,
     add(blast: Blast): void {
+      blast.id = all.length;
       all.push(blast);
+      if (blast.kind === 'crater') {
+        for (const old of all) {
+          if (old.kind === 'dent' && Math.hypot(old.x - blast.x, old.y - blast.y, old.z - blast.z) < blast.radius) old.isGone = true;
+        }
+      }
       const reach = blast.radius + (blast.kind === 'crater' ? BLAST.craterRoughness : 0) + MARGIN;
       const first = (value: number): number => Math.ceil((value - reach) / CHUNK_SIZE) - 1;
       const last = (value: number): number => Math.floor((value + reach) / CHUNK_SIZE);

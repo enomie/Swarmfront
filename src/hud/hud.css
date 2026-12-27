@@ -70,31 +70,30 @@
   background: linear-gradient(to bottom, var(--visor) 10px, transparent 10px 24px, var(--visor) 24px);
 }
 
-/* housing around the lens of the rifle */
+/* housing around the lens of the rifle; the svg reaches beyond the lens, which has radius 100 of 130 */
 .hud-scope {
   width: calc(var(--size) * 100vh);
   height: calc(var(--size) * 100vh);
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 2px rgb(111 230 242 / 55%),
-    0 0 0 14px #12181c,
-    0 0 0 16px #56616a,
-    0 0 40px 20px rgb(0 0 0 / 65%),
-    inset 0 0 40px 14px rgb(0 0 0 / 80%);
 }
 
-.hud-reticle {
+.hud-scope svg {
   position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, #ff5a2a 2px, transparent 3px),
-    linear-gradient(to right, #0b1114 32%, transparent 32% 68%, #0b1114 68%) center / 100% 3px no-repeat,
-    linear-gradient(to bottom, transparent 68%, #0b1114 68%) center / 3px 100% no-repeat,
-    linear-gradient(rgb(111 230 242 / 75%), rgb(111 230 242 / 75%)) center / 36% 1px no-repeat,
-    linear-gradient(rgb(111 230 242 / 75%), rgb(111 230 242 / 75%)) center / 1px 36% no-repeat,
-    repeating-linear-gradient(to right, rgb(111 230 242 / 80%) 0 1px, transparent 1px 3.6%) center / 36% 9px no-repeat;
+  inset: -15%;
+  width: 130%;
+  height: 130%;
+  overflow: visible;
+  fill: none;
+  filter: drop-shadow(0 0 14px rgb(0 0 0 / 70%));
 }
+
+.scope-shade { fill: rgb(0 10 14 / 40%); }
+.scope-body { fill: #2b3138; }
+.scope-edge { stroke: #8b929b; stroke-width: 2; }
+.scope-tab { fill: #c7922f; }
+.scope-glow { stroke: #2fd8ea; stroke-width: 2.2; }
+.scope-line { stroke: rgb(111 230 242 / 80%); stroke-width: 0.9; }
+.scope-mark { stroke: #ff5a2a; stroke-width: 1.8; }
+.scope-dot { fill: #ff5a2a; }
 
 /* mark a guided rocket flies to */
 .hud-guide {

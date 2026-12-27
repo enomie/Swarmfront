@@ -17,7 +17,7 @@ import { createLandingDust } from './player/landing-dust';
 import { createDust, DUST_CAVE, DUST_SAND } from './world/dust';
 import { createSway, updateSway } from './player/sway';
 import { createScope } from './weapon/scope';
-import { AIM, LAMP_INTENSITY, VIEW_FOV, WEAPONS } from './shared/config';
+import { AIM, LAMP_INTENSITY, SCOPE, scopeGrowth, VIEW_FOV, WEAPONS } from './shared/config';
 import { createArsenal, cycleWeapon, reloadWeapon, selectWeapon, switchLower, updateArsenal, WEAPON_IDS } from './weapon/arsenal';
 import { createRockets } from './weapon/rockets';
 import { createShake, startShake, updateShake } from './player/shake';
@@ -255,7 +255,9 @@ async function start(): Promise<void> {
     if (!isFlying) {
       renderer.clearDepth();
       renderer.render(viewModel.scene, viewModel.camera);
-      if (arsenal.shown === 'rifle' && aimed > 0.8) scope.render(renderer, scene, camera, viewModel.camera, aim, mark);
+      if (arsenal.shown === 'rifle' && aimed > SCOPE.appearsAt) {
+        scope.render(renderer, scene, camera, viewModel.camera, aim, mark, scopeGrowth(aimed));
+      }
       screenDust.render(renderer);
     }
   });

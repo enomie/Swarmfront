@@ -1,7 +1,9 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
 import { attribute, materialOpacity, texture, uv } from 'three/tsl';
+import type { Crater } from '../terrain/blasts';
 import { dustTexture } from './dust-texture';
+import { coverMark, fateOfMark } from './mark-cover';
 
 const FADE_SECONDS = 3;
 /** distance above the surface, against flickering */
@@ -12,6 +14,8 @@ export function createDecals(
   rapier: typeof RAPIER, world: RAPIER.World, pool: number, segments: number, life: number,
   /** moves a point of the collision surface onto the drawn one */
   settle: (point: Vector3) => void = () => {},
+  /** blasts logged so far */
+  blastCount: () => number = () => 0,
 ) {
   const root = new Group();
   const side = segments + 1;
@@ -30,18 +34,19 @@ export function createDecals(
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(side * side * 3), 3));
     geometry.setAttribute('uv', new BufferAttribute(uvs, 2));
-    // 0 where there is no ground under a corner any more
+    // 0 where a corner has no ground to lie on
     geometry.setAttribute('cover', new BufferAttribute(new Float32Array(side * side), 1));
     geometry.setIndex(indices);
     const material = new MeshBasicNodeMaterial({
       transparent: true, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2,
     });
-    material.opacityNode = shape.mul(2.2).clamp(0, 1).mul(materialOpacity).mul(attribute('cover', 'float'));
+    // fades out towards a corner that is left out, steeply, so little hangs over the edge
+    material.opacityNode = shape.mul(2.2).clamp(0, 1).mul(materialOpacity).mul(attribute('cover', 'float').pow(3));
     const mesh = new Mesh(geometry, material);
     mesh.visible = false;
     mesh.frustumCulled = false;
     root.add(mesh);
-    return { mesh, material, age: 0, opacity: 0, at: new Vector3(), normal: new Vector3(), size: 0 };
+    return { mesh, material, age: 0, opacity: 0, at: new Vector3(), normal: new Vector3(), size: 0, born: 0, isCut: false };
   });
   let next = 0;
 
@@ -55,6 +60,7 @@ export function createDecals(
     const position = mark.mesh.geometry.getAttribute('position') as BufferAttribute;
     const cover = mark.mesh.geometry.getAttribute('cover') as BufferAttribute;
     Object.assign(ray.dir, { x: -normal.x, y: -normal.y, z: -normal.z });
+    const depths: (number | null)[] = [];
     for (let j = 0; j < side; j++) {
       for (let i = 0; i < side; i++) {
         point.copy(at)
@@ -62,14 +68,16 @@ export function createDecals(
           .addScaledVector(up, (j / segments - 0.5) * size)
           .addScaledVector(normal, size * 0.5);
         Object.assign(ray.origin, { x: point.x, y: point.y, z: point.z });
-        const hit = world.castRay(ray, size, false);
+        // the terrain only, never a soldier
+        const hit = world.castRay(ray, size, false, rapier.QueryFilterFlags.ONLY_FIXED);
+        depths.push(hit ? hit.timeOfImpact : null);
         point.addScaledVector(normal, -(hit ? hit.timeOfImpact : size * 0.5));
         settle(point);
         point.addScaledVector(normal, LIFT);
         position.setXYZ(j * side + i, point.x, point.y, point.z);
-        cover.setX(j * side + i, hit ? 1 : 0);
       }
     }
+    cover.array.set(coverMark(depths, side, size / segments));
     position.needsUpdate = true;
     cover.needsUpdate = true;
   };
@@ -81,16 +89,32 @@ export function createDecals(
       mark.at.copy(at);
       mark.normal.copy(normal);
       mark.size = size;
+      mark.born = blastCount();
+      mark.isCut = false;
       drape(mark);
       mark.material.color.setHex(color);
       mark.age = 0;
       mark.opacity = opacity;
       mark.mesh.visible = true;
     },
-    /** lays the marks near a changed spot onto the new surface */
-    redrape(center: { x: number; y: number; z: number }, radius: number): void {
+    /** takes the marks off removed ground and lays those of the blast itself into its hollow */
+    reshape(crater: Crater, reach: number): void {
       for (const mark of marks) {
-        if (mark.mesh.visible && mark.at.distanceTo(point.set(center.x, center.y, center.z)) < radius + mark.size) drape(mark);
+        if (!mark.mesh.visible) continue;
+        const { x, y, z } = mark.at;
+        const fate = fateOfMark({ x, y, z, size: mark.size, born: mark.born }, crater, reach);
+        if (fate === 'hide') mark.mesh.visible = false;
+        // a cut mark is never draped again, or it would slide into the hole
+        if (fate === 'drape' && !mark.isCut) drape(mark);
+        if (fate !== 'cut') continue;
+        mark.isCut = true;
+        const position = mark.mesh.geometry.getAttribute('position') as BufferAttribute;
+        const cover = mark.mesh.geometry.getAttribute('cover') as BufferAttribute;
+        for (let i = 0; i < position.count; i++) {
+          point.fromBufferAttribute(position, i);
+          if (Math.hypot(point.x - crater.x, point.y - crater.y, point.z - crater.z) < reach) cover.setX(i, 0);
+        }
+        cover.needsUpdate = true;
       }
     },
     update(seconds: number): void {

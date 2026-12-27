@@ -82,3 +82,18 @@ describe('dents', () => {
     expect(points(dentMesh(dentMesh(ground, 0, 0, [a]), 0, 0, [b]))).toEqual(points(dentMesh(ground, 0, 0, [a, b])));
   });
 });
+
+describe('a crater and older dents', () => {
+  it('takes the dents on the ground it removes, but not later or distant ones', () => {
+    const log = createBlastLog();
+    const under = dent(1, 1), far = dent(9, 9), later = dent(1, 1);
+    log.add(under);
+    log.add(far);
+    log.add(crater(1, 8, 1));
+    log.add(later);
+    expect([under.isGone, far.isGone, later.isGone]).toEqual([true, undefined, undefined]);
+    const point = { x: 1, y: 8, z: 1 };
+    sinkIntoDents(point, [under]);
+    expect(point.y).toBe(8);
+  });
+});

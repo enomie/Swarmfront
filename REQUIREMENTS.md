@@ -23,6 +23,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Spiders come from the separate `spider` project.
 - Futuristic ballistic weapons: rifle, pistol, rocket launcher.
 - Right mouse button: the rifle gets a better scope to look through, the pistol cooler sights to aim over, the launcher a guided missile.
+- The rifle scope looks like science fiction, and the sight on the weapon model matches it, so the change into aiming is believable.
 - The weapon sways noticeably when turning and moving; a better crosshair shows the offset caused by the sway, and shots hit where the swaying weapon points.
 - Rounds and rockets are real flying projectiles that drop under gravity, rockets only slightly; they hit where they arrive.
 - Rifle: 130 rounds per magazine, 4 magazines on the body.
