@@ -1,5 +1,7 @@
 # Project goal
 
+Swarmfront.
+
 An endless ("infinite") landscape with mountains and canyons, mostly in sandy colors.
 
 - The terrain has real caves.

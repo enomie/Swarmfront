@@ -1,4 +1,4 @@
-# Game concept
+# Game concept: Swarmfront
 
 A first person shooter in the endless canyon landscape: futuristic human soldiers against spiders and other creatures living in this world. Own name, creatures, soldiers and weapons; the reference pictures only guide the mood. Status: walking in first person, the three weapons with reloading and the ammunition display are built; everything else is concept only.
 

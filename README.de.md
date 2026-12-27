@@ -1,4 +1,4 @@
-# Canyon-Terrain
+# Swarmfront
 
 Endlose sandfarbene Berg- und Schluchtenlandschaft mit Höhlen (Three.js, Rapier). Anforderungen: [REQUIREMENTS.md](REQUIREMENTS.md). Ziel: [docs/project-goal.md](docs/project-goal.md), geplantes Spiel: [docs/game-concept.md](docs/game-concept.md).
 

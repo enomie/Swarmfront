@@ -5,6 +5,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 ## Purpose
 
+- The game is called Swarmfront.
 - A first person shooter in an endless canyon landscape: futuristic human soldiers against spiders and other creatures.
 
 ## Features
