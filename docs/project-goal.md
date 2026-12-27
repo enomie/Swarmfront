@@ -15,4 +15,5 @@ Project rules: https://github.com/enomie/General-Project-Guidelines (private rep
 - Built so far: the terrain with caves, explored on foot in first person or with a free flying camera.
 - The spider already exists in the separate `spider` project and is not integrated yet.
 - Look: sand colors, layered rock, boulders, dry shrubs and red coral trees; own designs.
-- Terrain is not destructible for now. Target: desktop browser.
+- The terrain becomes destructible: rockets blast holes and tunnels (planned, see [game-concept.md](game-concept.md)).
+- Target: desktop browser.
