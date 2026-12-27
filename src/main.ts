@@ -68,6 +68,7 @@ async function start(): Promise<void> {
 
   let last = performance.now();
   const eye = new Vector3();
+  const tip = new Vector3();
   renderer.setAnimationLoop((now: number) => {
     const seconds = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -81,7 +82,8 @@ async function start(): Promise<void> {
     sky.update(camera.position);
 
     const fired = updateMagazines(magazines, !isFlying && input.isFiring(), seconds);
-    for (let i = 0; i < fired; i++) shots.fire(camera, walker.collider);
+    if (fired > 0) viewModel.muzzle(camera, tip);
+    for (let i = 0; i < fired; i++) shots.fire(camera, walker.collider, tip);
     if (fired > 0) viewModel.shoot();
     shots.update(seconds);
     hud.update(magazines, !isFlying);

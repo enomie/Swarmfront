@@ -13,6 +13,8 @@ src/
 ├── player/
 │   ├── movement.test.ts
 │   ├── movement.ts
+│   ├── reload-motion.test.ts
+│   ├── reload-motion.ts
 │   ├── view-model.ts
 │   └── walker.ts
 ├── shared/

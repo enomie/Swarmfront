@@ -27,7 +27,7 @@ export const RIFLE = {
   roundsPerMagazine: 130,
   magazines: 4,
   roundsPerSecond: 11,
-  reloadSeconds: 2.4,
+  reloadSeconds: 2.3,
   range: 300,
   /** random deviation of a shot in radians */
   spread: 0.008,

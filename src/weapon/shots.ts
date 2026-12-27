@@ -28,7 +28,8 @@ export function createShots(rapier: typeof RAPIER, world: RAPIER.World) {
 
   return {
     root,
-    fire(camera: PerspectiveCamera, shooter: RAPIER.Collider): void {
+    /** `from` is the barrel tip in camera space */
+    fire(camera: PerspectiveCamera, shooter: RAPIER.Collider, from: Vector3): void {
       const jitter = (): number => (Math.random() - 0.5) * 2 * RIFLE.spread;
       direction.set(jitter(), jitter(), -1).normalize().applyQuaternion(camera.quaternion);
       Object.assign(ray.origin, { x: camera.position.x, y: camera.position.y, z: camera.position.z });
@@ -36,8 +37,7 @@ export function createShots(rapier: typeof RAPIER, world: RAPIER.World) {
       const distance = world.castRay(ray, RIFLE.range, true, undefined, undefined, shooter)?.timeOfImpact;
       end.copy(camera.position).addScaledVector(direction, distance ?? RIFLE.range);
 
-      // where the muzzle of the view model appears in the world
-      muzzle.set(0.14, -0.13, -0.9).applyQuaternion(camera.quaternion).add(camera.position);
+      muzzle.copy(from).applyQuaternion(camera.quaternion).add(camera.position);
       const effect = effects[next++ % POOL]!;
       effect.age = 0;
       const length = muzzle.distanceTo(end);

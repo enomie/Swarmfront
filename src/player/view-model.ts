@@ -1,5 +1,6 @@
+import { reloadPose } from './reload-motion';
 import {
-  AdditiveBlending, BoxGeometry, BufferGeometry, CapsuleGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial,
+  BoxGeometry, BufferGeometry, CapsuleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial,
   MeshStandardNodeMaterial, PerspectiveCamera, Quaternion, Scene, SphereGeometry, Vector3,
 } from 'three/webgpu';
 
@@ -15,6 +16,7 @@ export function createViewModel() {
   const shell = material(0x8b929b, 0.55, 0.15);
   const accent = material(0xc7922f, 0.5, 0.3);
   const glow = material(0x10262a, 0.3, 0, 0x2fd8ea);
+  const empty = material(0x3a1408, 0.4, 0, 0xff4a14);
   const glove = material(0x8a7558, 0.85);
   const armor = material(0x9a8c70, 0.65, 0.1);
 
@@ -57,6 +59,8 @@ export function createViewModel() {
   target = magazine;
   box(0.058, 0.2, 0.1, metal, [0, -0.14, -0.1], 0.22); // large magazine
   box(0.062, 0.03, 0.105, accent, [0, -0.235, -0.121], 0.22);
+  // charge strip on the side the eye sees: cyan when filled, red when spent
+  const gauge = box(0.006, 0.13, 0.03, glow, [-0.031, -0.14, -0.1], 0.22);
   target = model;
   box(0.05, 0.14, 0.06, metal, [0, -0.11, 0.1], -0.3); // grip
   box(0.07, 0.12, 0.2, shell, [0, -0.02, 0.26]); // stock
@@ -82,10 +86,21 @@ export function createViewModel() {
   target = model;
 
   const flash = new Mesh(
-    new SphereGeometry(0.05, 8, 6),
-    new MeshBasicNodeMaterial({ color: 0xffd27a, transparent: true, blending: AdditiveBlending, depthWrite: false }),
+    new SphereGeometry(0.03, 8, 6),
+    new MeshBasicNodeMaterial({ color: 0xfff2b0 }),
   );
-  flash.position.set(0, 0.012, -0.72);
+  // jagged flames around the muzzle, so it reads against bright sand
+  const flame = new MeshBasicNodeMaterial({ color: 0xff8a1f, transparent: true, opacity: 0.9, depthWrite: false });
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2;
+    const out = new Vector3(Math.cos(angle), Math.sin(angle), i % 2 ? -0.7 : -1.4).normalize();
+    const spike = new Mesh(new ConeGeometry(0.018, 0.11, 5).translate(0, 0.055, 0), flame);
+    spike.quaternion.setFromUnitVectors(UP, out);
+    flash.add(spike);
+  }
+  /** tip of the barrel tube */
+  const tip = new Vector3(0, 0.012, -0.69);
+  flash.position.copy(tip);
   flash.visible = false;
   model.add(flash);
   let recoil = 0;
@@ -110,7 +125,18 @@ export function createViewModel() {
     /** kick and muzzle flash of one round */
     shoot(): void {
       recoil = 1;
-      flash.scale.set(0.6 + Math.random(), 0.6 + Math.random(), 1.2 + Math.random());
+      flash.scale.setScalar(0.7 + Math.random() * 0.6);
+      flash.rotation.z = Math.random() * Math.PI;
+    },
+    /** point in the space of `view` that covers the barrel tip on screen */
+    muzzle(view: PerspectiveCamera, out: Vector3): Vector3 {
+      model.updateMatrixWorld();
+      out.copy(tip).applyMatrix4(model.matrixWorld);
+      // both cameras look through the same screen with a different angle
+      const widen = Math.tan((view.fov * Math.PI) / 360) / Math.tan((camera.fov * Math.PI) / 360);
+      out.x *= widen;
+      out.y *= widen;
+      return out;
     },
     update(
       seconds: number,
@@ -138,22 +164,15 @@ export function createViewModel() {
       model.rotation.x += recoil * 0.035;
       recoil *= Math.exp(-28 * seconds);
 
-      // reload: tilt the rifle, pull the empty magazine down and out, bring a fresh one, settle
-      const at = state.reload;
-      const step = (from: number, to: number): number => {
-        const k = Math.min(1, Math.max(0, (at - from) / (to - from)));
-        return k * k * (3 - 2 * k);
-      };
-      const tilt = step(0, 0.18) - step(0.82, 1);
-      model.rotation.x += 0.3 * tilt;
-      model.rotation.z -= 0.6 * tilt;
-      model.position.x -= 0.08 * tilt;
-      model.position.y += 0.11 * tilt;
-      const away = step(0.18, 0.4) - step(0.52, 0.74);
-      magazine.position.set(-0.08 * away, -0.3 * away, 0.03 * away);
-      // the hand goes to the magazine first, then travels with it
-      const grab = step(0.04, 0.18) - step(0.74, 0.9);
-      leftHand.position.set(-0.08 * away, -0.11 * grab - 0.3 * away, 0.19 * grab);
+      const pose = reloadPose(state.reload);
+      model.rotation.x += 0.3 * pose.tilt + 0.09 * pose.jolt;
+      model.rotation.z -= 0.6 * pose.tilt;
+      model.position.x -= 0.08 * pose.tilt;
+      model.position.y += 0.11 * pose.tilt + 0.02 * pose.jolt;
+      // far enough down and to the left to leave the picture
+      magazine.position.set(-0.5 * pose.away, -0.6 * pose.away, 0.05 * pose.away);
+      leftHand.position.set(magazine.position.x, magazine.position.y - 0.11 * pose.grab, magazine.position.z + 0.19 * pose.grab);
+      gauge.material = pose.isFresh ? glow : empty;
 
       // same sun direction as in the world, dimmed under rock
       shade += ((state.isUnderRock ? 0.3 : 1) - shade) * (1 - Math.exp(-3 * seconds));
