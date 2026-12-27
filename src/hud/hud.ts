@@ -1,15 +1,29 @@
 import { onLocaleChange, t } from '../app/i18n';
+import ammunitionIcon from '../icons/ammunition.svg?raw';
+import jetpackIcon from '../icons/jetpack.svg?raw';
+import launcherIcon from '../icons/launcher.svg?raw';
+import pistolIcon from '../icons/pistol.svg?raw';
+import rifleIcon from '../icons/rifle.svg?raw';
 import { WEAPONS, type WeaponId } from '../shared/config';
 import type { Jetpack } from '../player/jetpack';
 import { WEAPON_IDS, type Arsenal } from '../weapon/arsenal';
 import './hud.css';
 
 const LOW = 0.2;
+const WEAPON_ICONS: Record<WeaponId, string> = { pistol: pistolIcon, rifle: rifleIcon, launcher: launcherIcon };
 
 const element = (parent: HTMLElement, name: string): HTMLElement => {
   const node = document.createElement('div');
   node.className = name;
   parent.append(node);
+  return node;
+};
+
+/** an icon with its translated name for screen readers */
+const icon = (parent: HTMLElement, svg: string): HTMLElement => {
+  const node = element(parent, 'hud-icon');
+  node.innerHTML = svg;
+  node.setAttribute('role', 'img');
   return node;
 };
 
@@ -22,10 +36,14 @@ export function createHud() {
   const warning = element(root, 'hud-warning');
   const panel = element(root, 'hud-ammo');
   const list = element(panel, 'hud-weapons');
-  const names = WEAPON_IDS.map(() => element(list, 'hud-weapon'));
+  const weapons = WEAPON_IDS.map((id, i) => {
+    const node = element(list, 'hud-weapon');
+    node.append(String(i + 1));
+    return { node, image: icon(node, WEAPON_ICONS[id]) };
+  });
   const count = element(panel, 'hud-count');
   const bars = element(panel, 'hud-magazines');
-  const magazinesLabel = element(panel, 'hud-label');
+  const magazinesIcon = icon(panel, ammunitionIcon);
   let magazines: HTMLElement[] = [];
   let shown: WeaponId | null = null;
 
@@ -37,13 +55,13 @@ export function createHud() {
   };
 
   const jet = element(root, 'hud-jetpack');
-  const jetpackLabel = element(jet, 'hud-label');
+  const jetpackImage = icon(jet, jetpackIcon);
   const fuel = element(element(jet, 'hud-tank'), 'hud-fill');
 
   onLocaleChange(() => {
-    names.forEach((node, i) => (node.textContent = `${i + 1} ${t(`weapon.${WEAPON_IDS[i]!}`)}`));
-    magazinesLabel.textContent = t('hud.magazines');
-    jetpackLabel.textContent = t('hud.jetpack');
+    weapons.forEach(({ image }, i) => image.setAttribute('aria-label', t(`weapon.${WEAPON_IDS[i]!}`)));
+    magazinesIcon.setAttribute('aria-label', t('hud.magazines'));
+    jetpackImage.setAttribute('aria-label', t('hud.jetpack'));
   });
 
   return {
@@ -52,7 +70,7 @@ export function createHud() {
       const state = arsenal.magazines[id];
       const { roundsPerMagazine, reloadSeconds } = WEAPONS[id];
       if (shown !== id) build(id);
-      names.forEach((node, i) => node.classList.toggle('is-selected', WEAPON_IDS[i] === id));
+      weapons.forEach(({ node }, i) => node.classList.toggle('is-selected', WEAPON_IDS[i] === id));
       fuel.style.width = `${jetpack.fuel * 100}%`;
       jet.classList.toggle('is-empty', jetpack.fuel < LOW);
       root.hidden = !isVisible;

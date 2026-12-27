@@ -134,7 +134,23 @@
   background: #ffb13d;
 }
 
+.hud-icon svg {
+  display: block;
+  width: 2.5em;
+  height: 2.5em;
+  filter: drop-shadow(0 0 3px rgb(0 0 0 / 80%));
+}
+
+.hud-ammo > .hud-icon {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .hud-weapon {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
   opacity: 0.45;
 }
 

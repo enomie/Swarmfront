@@ -75,10 +75,16 @@ src/
 │   ├── hud.ts
 │   └── screen-dust.ts
 ├── icons/
+│   ├── ammunition.svg
 │   ├── fullscreen-enter.svg
 │   ├── fullscreen-exit.svg
+│   ├── jetpack.svg
+│   ├── lamp.svg
+│   ├── launcher.svg
 │   ├── lucide-license.txt
 │   ├── menu.svg
+│   ├── pistol.svg
+│   ├── rifle.svg
 │   ├── tabler-license.txt
 │   ├── volume-off.svg
 │   ├── volume-on.svg
