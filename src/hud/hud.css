@@ -133,3 +133,11 @@
 .is-empty .hud-fill {
   background: #ffb13d;
 }
+
+.hud-weapon {
+  opacity: 0.45;
+}
+
+.hud-weapon.is-selected {
+  opacity: 1;
+}

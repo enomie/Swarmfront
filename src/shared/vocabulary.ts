@@ -25,6 +25,9 @@ export const TERMS = {
   fuel: 'What the jetpack burns. Not: energy, charge.',
   landing: 'Touching the ground after being airborne; a hard one knocks the soldier down. Not: impact (that is a shot).',
   dust: 'Raised sand: clouds in the world and, for the own landing, across the visor.',
+  launcher: 'The rocket launcher.',
+  rocket: 'Projectile of the launcher.',
+  arsenal: 'All weapons of a soldier with their ammunition. Not: inventory.',
   weapon: 'What a soldier shoots with: rifle, pistol or rocket launcher. Not: gun.',
 } as const;
 

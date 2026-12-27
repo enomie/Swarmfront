@@ -2,7 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import {
   AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Vector3,
 } from 'three/webgpu';
-import { RIFLE } from '../shared/config';
+import type { WeaponSpec } from '../shared/config';
 import { DUST_SAND, type Dust } from '../world/dust';
 
 const POOL = 24;
@@ -27,13 +27,13 @@ export function createShots(rapier: typeof RAPIER, world: RAPIER.World, dust: Du
   return {
     root,
     /** `from` is the barrel tip in camera space */
-    fire(camera: PerspectiveCamera, shooter: RAPIER.Collider, from: Vector3): void {
-      const jitter = (): number => (Math.random() - 0.5) * 2 * RIFLE.spread;
+    fire(spec: WeaponSpec, camera: PerspectiveCamera, shooter: RAPIER.Collider, from: Vector3): void {
+      const jitter = (): number => (Math.random() - 0.5) * 2 * spec.spread;
       direction.set(jitter(), jitter(), -1).normalize().applyQuaternion(camera.quaternion);
       Object.assign(ray.origin, { x: camera.position.x, y: camera.position.y, z: camera.position.z });
       Object.assign(ray.dir, { x: direction.x, y: direction.y, z: direction.z });
-      const distance = world.castRay(ray, RIFLE.range, true, undefined, undefined, shooter)?.timeOfImpact;
-      end.copy(camera.position).addScaledVector(direction, distance ?? RIFLE.range);
+      const distance = world.castRay(ray, spec.range, true, undefined, undefined, shooter)?.timeOfImpact;
+      end.copy(camera.position).addScaledVector(direction, distance ?? spec.range);
 
       muzzle.copy(from).applyQuaternion(camera.quaternion).add(camera.position);
       const effect = effects[next++ % POOL]!;

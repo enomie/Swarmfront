@@ -42,15 +42,28 @@ export const LANDING = {
   downSeconds: 3,
 } as const;
 
-export const RIFLE = {
-  roundsPerMagazine: 130,
-  magazines: 4,
-  roundsPerSecond: 11,
-  reloadSeconds: 2.3,
-  range: 300,
+export interface WeaponSpec {
+  roundsPerMagazine: number;
+  /** carried on the body, the loaded one included */
+  magazines: number;
+  roundsPerSecond: number;
+  /** false: one shot per press of the trigger */
+  isAutomatic: boolean;
+  reloadSeconds: number;
+  range: number;
   /** random deviation of a shot in radians */
-  spread: 0.008,
-} as const;
+  spread: number;
+}
+
+export const WEAPONS = {
+  rifle: { roundsPerMagazine: 130, magazines: 4, roundsPerSecond: 11, isAutomatic: true, reloadSeconds: 2.3, range: 300, spread: 0.008 },
+  pistol: { roundsPerMagazine: 20, magazines: 5, roundsPerSecond: 6, isAutomatic: false, reloadSeconds: 1.4, range: 120, spread: 0.012 },
+  launcher: { roundsPerMagazine: 1, magazines: 4, roundsPerSecond: 1, isAutomatic: false, reloadSeconds: 3, range: 300, spread: 0 },
+} as const satisfies Record<string, WeaponSpec>;
+
+export type WeaponId = keyof typeof WEAPONS;
+
+export const ROCKET_SPEED = 45;
 
 export const FLY_SPEED = 14;
 export const FLY_BOOST = 3;

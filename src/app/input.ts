@@ -4,6 +4,8 @@ import { LOOK_SPEED } from '../shared/config';
 export function createInput(canvas: HTMLElement) {
   const keys = new Set<string>();
   const presses: ((code: string) => void)[] = [];
+  const wheels: ((step: number) => void)[] = [];
+  let lastWheel = 0;
   const look = { yaw: 0, pitch: 0 };
   let isDragging = false;
   let isButtonDown = false;
@@ -30,6 +32,17 @@ export function createInput(canvas: HTMLElement) {
   });
   window.addEventListener('pointerup', () => (isDragging = isButtonDown = false));
   window.addEventListener('blur', () => (isButtonDown = false));
+  canvas.addEventListener(
+    'wheel',
+    (event) => {
+      event.preventDefault();
+      // one step per gesture, trackpads send many small events
+      if (event.deltaY === 0 || event.timeStamp - lastWheel < 180) return;
+      lastWheel = event.timeStamp;
+      for (const listener of wheels) listener(Math.sign(event.deltaY));
+    },
+    { passive: false },
+  );
   window.addEventListener('pointermove', (event) => {
     if (!isDragging && document.pointerLockElement !== canvas) return;
     look.yaw -= event.movementX * LOOK_SPEED;
@@ -43,6 +56,7 @@ export function createInput(canvas: HTMLElement) {
     isShift: (): boolean => keys.has('ShiftLeft') || keys.has('ShiftRight'),
     /** 1, 0 or -1 from two opposing keys */
     axis: (positive: string, negative: string): number => Number(keys.has(positive)) - Number(keys.has(negative)),
+    onWheel: (listener: (step: number) => void): void => void wheels.push(listener),
     onPress: (listener: (code: string) => void): void => void presses.push(listener),
   };
 }

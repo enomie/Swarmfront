@@ -1,7 +1,7 @@
 import { t } from '../app/i18n';
-import { RIFLE } from '../shared/config';
+import { WEAPONS, type WeaponId } from '../shared/config';
 import type { Jetpack } from '../player/jetpack';
-import type { Magazines } from '../weapon/magazines';
+import { WEAPON_IDS, type Arsenal } from '../weapon/arsenal';
 import './hud.css';
 
 const LOW = 0.2;
@@ -21,31 +21,50 @@ export function createHud() {
   const ring = element(root, 'hud-reload');
   const warning = element(root, 'hud-warning');
   const panel = element(root, 'hud-ammo');
-  element(panel, 'hud-weapon').textContent = t('rifle');
+  const list = element(panel, 'hud-weapons');
+  const names = WEAPON_IDS.map((id, i) => {
+    const node = element(list, 'hud-weapon');
+    node.textContent = `${i + 1} ${t(id)}`;
+    return node;
+  });
   const count = element(panel, 'hud-count');
   const bars = element(panel, 'hud-magazines');
-  const magazines = Array.from({ length: RIFLE.magazines }, () => element(element(bars, 'hud-magazine'), 'hud-fill'));
-  element(panel, 'hud-label').textContent = t('magazines');
+  const label = element(panel, 'hud-label');
+  let magazines: HTMLElement[] = [];
+  let shown: WeaponId | null = null;
+
+  /** one bar per magazine of the weapon */
+  const build = (id: WeaponId): void => {
+    shown = id;
+    bars.replaceChildren();
+    magazines = Array.from({ length: WEAPONS[id].magazines }, () => element(element(bars, 'hud-magazine'), 'hud-fill'));
+    label.textContent = t(id === 'launcher' ? 'rockets' : 'magazines');
+  };
 
   const jet = element(root, 'hud-jetpack');
   element(jet, 'hud-label').textContent = t('jetpack');
   const fuel = element(element(jet, 'hud-tank'), 'hud-fill');
 
   return {
-    update(state: Magazines, jetpack: Jetpack, isVisible: boolean): void {
+    update(arsenal: Arsenal, jetpack: Jetpack, isVisible: boolean): void {
+      const id = arsenal.current;
+      const state = arsenal.magazines[id];
+      const { roundsPerMagazine, reloadSeconds } = WEAPONS[id];
+      if (shown !== id) build(id);
+      names.forEach((node, i) => node.classList.toggle('is-selected', WEAPON_IDS[i] === id));
       fuel.style.width = `${jetpack.fuel * 100}%`;
       jet.classList.toggle('is-empty', jetpack.fuel < LOW);
       root.hidden = !isVisible;
       const isReloading = state.reloading > 0;
-      const isLow = state.loaded <= RIFLE.roundsPerMagazine * LOW;
+      const isLow = state.loaded <= roundsPerMagazine * LOW;
       count.textContent = String(state.loaded);
       root.classList.toggle('is-low', isLow);
       // the loaded magazine first, then the spares
       [state.loaded, ...state.spares].forEach((rounds, i) => {
-        magazines[i]!.style.height = `${(rounds / RIFLE.roundsPerMagazine) * 100}%`;
+        magazines[i]!.style.height = `${(rounds / roundsPerMagazine) * 100}%`;
       });
       ring.hidden = !isReloading;
-      ring.style.setProperty('--progress', String(1 - state.reloading / RIFLE.reloadSeconds));
+      ring.style.setProperty('--progress', String(1 - state.reloading / reloadSeconds));
       const isEmpty = state.loaded === 0 && state.spares.every((rounds) => rounds === 0);
       const key = isReloading ? 'reloading' : isEmpty ? 'outOfAmmo' : null;
       warning.textContent = key ? t(key) : '';

@@ -14,6 +14,11 @@ src/
 │   ├── hud.ts
 │   └── screen-dust.ts
 ├── player/
+│   ├── weapon-models/
+│   │   ├── kit.ts
+│   │   ├── launcher.ts
+│   │   ├── pistol.ts
+│   │   └── rifle.ts
 │   ├── jetpack.test.ts
 │   ├── jetpack.ts
 │   ├── landing-dust.ts
@@ -36,8 +41,11 @@ src/
 │   ├── surface-nets.test.ts
 │   └── surface-nets.ts
 ├── weapon/
+│   ├── arsenal.test.ts
+│   ├── arsenal.ts
 │   ├── magazines.test.ts
 │   ├── magazines.ts
+│   ├── rockets.ts
 │   └── shots.ts
 ├── world/
 │   ├── chunks.ts

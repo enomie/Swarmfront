@@ -1,4 +1,4 @@
-import { RIFLE } from '../shared/config';
+import type { WeaponSpec } from '../shared/config';
 
 /** Ammunition of one weapon. Magazines keep what is left in them. */
 export interface Magazines {
@@ -8,24 +8,28 @@ export interface Magazines {
   reloading: number;
   /** seconds until the next round can leave */
   cooldown: number;
+  wasTriggerHeld: boolean;
 }
 
-export const createMagazines = (): Magazines => ({
-  loaded: RIFLE.roundsPerMagazine,
-  spares: Array.from({ length: RIFLE.magazines - 1 }, () => RIFLE.roundsPerMagazine),
+export const createMagazines = (spec: WeaponSpec): Magazines => ({
+  loaded: spec.roundsPerMagazine,
+  spares: Array.from({ length: spec.magazines - 1 }, () => spec.roundsPerMagazine),
   reloading: 0,
   cooldown: 0,
+  wasTriggerHeld: false,
 });
 
 /** Starts a reload if a spare holds more than the loaded magazine. */
-export function reload(state: Magazines): boolean {
+export function reload(state: Magazines, spec: WeaponSpec): boolean {
   if (state.reloading > 0 || !state.spares.some((rounds) => rounds > state.loaded)) return false;
-  state.reloading = RIFLE.reloadSeconds;
+  state.reloading = spec.reloadSeconds;
   return true;
 }
 
 /** Advances time; returns how many rounds were fired in this step. */
-export function updateMagazines(state: Magazines, isTriggerHeld: boolean, seconds: number): number {
+export function updateMagazines(state: Magazines, spec: WeaponSpec, isTriggerHeld: boolean, seconds: number): number {
+  const isPulled = isTriggerHeld && (spec.isAutomatic || !state.wasTriggerHeld);
+  state.wasTriggerHeld = isTriggerHeld;
   if (state.reloading > 0) {
     state.reloading = Math.max(0, state.reloading - seconds);
     if (state.reloading === 0) {
@@ -38,12 +42,13 @@ export function updateMagazines(state: Magazines, isTriggerHeld: boolean, second
   }
   state.cooldown -= seconds;
   let fired = 0;
-  while (isTriggerHeld && state.cooldown <= 0 && state.loaded > 0) {
+  while (isPulled && state.cooldown <= 0 && state.loaded > 0) {
     state.loaded--;
     fired++;
-    state.cooldown += 1 / RIFLE.roundsPerSecond;
+    state.cooldown += 1 / spec.roundsPerSecond;
+    if (!spec.isAutomatic) break;
   }
   state.cooldown = Math.max(0, state.cooldown);
-  if (state.loaded === 0) reload(state);
+  if (state.loaded === 0) reload(state, spec);
   return fired;
 }

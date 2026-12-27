@@ -10,8 +10,9 @@ import { createHud } from './hud/hud';
 import { createScreenDust } from './hud/screen-dust';
 import { createLandingDust } from './player/landing-dust';
 import { createDust, DUST_CAVE, DUST_SAND } from './world/dust';
-import { LAMP_INTENSITY, RIFLE } from './shared/config';
-import { createMagazines, reload, updateMagazines } from './weapon/magazines';
+import { LAMP_INTENSITY, WEAPONS } from './shared/config';
+import { createArsenal, cycleWeapon, reloadWeapon, selectWeapon, switchLower, updateArsenal, WEAPON_IDS } from './weapon/arsenal';
+import { createRockets } from './weapon/rockets';
 import { createShots } from './weapon/shots';
 import './style.css';
 import { createChunks } from './world/chunks';
@@ -44,21 +45,27 @@ async function start(): Promise<void> {
   const walker = createWalker(RAPIER, world, input);
   const flyCamera = createFlyCamera(camera, input);
   const viewModel = createViewModel();
-  const magazines = createMagazines();
+  const arsenal = createArsenal();
   const dust = createDust();
   const shots = createShots(RAPIER, world, dust);
-  scene.add(shots.root, dust.root);
+  const rockets = createRockets(RAPIER, world, dust);
+  scene.add(shots.root, rockets.root, dust.root);
   const screenDust = createScreenDust();
   const landingDust = createLandingDust(dust, screenDust);
   const hud = createHud();
   let isFlying = false;
   input.onPress((code) => {
     if (code === 'KeyL') lamp.visible = !lamp.visible;
-    if (code === 'KeyR' && !isFlying && !walker.landing.isDown) reload(magazines);
+    if (code === 'KeyR' && !isFlying && !walker.landing.isDown) reloadWeapon(arsenal);
+    const id = WEAPON_IDS[['Digit1', 'Digit2', 'Digit3'].indexOf(code)];
+    if (id && !walker.landing.isDown) selectWeapon(arsenal, id);
     if (code !== 'KeyF') return;
     isFlying = !isFlying;
     // the soldier lands where the flight ended
     if (!isFlying) walker.teleport(camera.position.x, camera.position.y, camera.position.z);
+  });
+  input.onWheel((step) => {
+    if (!walker.landing.isDown) cycleWeapon(arsenal, step);
   });
   const up = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
   renderer.autoClear = false;
@@ -96,18 +103,24 @@ async function start(): Promise<void> {
     chunks.update(camera.position.x, camera.position.z);
     sky.update(camera.position);
 
-    const fired = updateMagazines(magazines, !isFlying && !walker.landing.isDown && input.isFiring(), seconds);
+    const isTriggerHeld = !isFlying && !walker.landing.isDown && input.isFiring();
+    const fired = updateArsenal(arsenal, isTriggerHeld, seconds);
     if (fired > 0) viewModel.muzzle(camera, tip);
-    for (let i = 0; i < fired; i++) shots.fire(camera, walker.collider, tip);
-    if (fired > 0) viewModel.shoot();
+    for (let i = 0; i < fired; i++) {
+      if (arsenal.current === 'launcher') rockets.fire(camera, walker.collider, tip);
+      else shots.fire(WEAPONS[arsenal.current], camera, walker.collider, tip);
+    }
+    if (fired > 0) viewModel.shoot(arsenal.current);
     shots.update(seconds);
-    hud.update(magazines, walker.jetpack, !isFlying);
+    rockets.update(seconds, walker.collider);
+    hud.update(arsenal, walker.jetpack, !isFlying);
 
     Object.assign(up.origin, walker.eyePosition(eye));
     const isUnderRock = world.castRay(up, 40, true, undefined, undefined, walker.collider) !== null;
     if (!isFlying) landingDust(seconds, walker.landing, walker.position, isUnderRock ? DUST_CAVE : DUST_SAND);
     dust.update(seconds);
     screenDust.update(seconds);
+    const magazines = arsenal.magazines[arsenal.shown];
     viewModel.update(
       seconds,
       {
@@ -115,8 +128,10 @@ async function start(): Promise<void> {
         yaw: input.look.yaw,
         pitch: input.look.pitch,
         isUnderRock,
-        lower: stance.lower,
-        reload: magazines.reloading > 0 ? 1 - magazines.reloading / RIFLE.reloadSeconds : 0,
+        weapon: arsenal.shown,
+        loaded: magazines.loaded,
+        lower: Math.min(1, stance.lower + switchLower(arsenal)),
+        reload: magazines.reloading > 0 ? 1 - magazines.reloading / WEAPONS[arsenal.shown].reloadSeconds : 0,
       },
       camera,
     );
@@ -132,7 +147,7 @@ async function start(): Promise<void> {
   });
 
   // lets the console and automated checks jump around
-  if (import.meta.env.DEV) Object.assign(window, { debug: { camera, input, walker, magazines, chunks, world, RAPIER, dust, screenDust } });
+  if (import.meta.env.DEV) Object.assign(window, { debug: { camera, input, walker, arsenal, chunks, world, RAPIER, dust, screenDust } });
 }
 
 void start();
