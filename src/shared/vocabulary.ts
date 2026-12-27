@@ -39,6 +39,9 @@ export const TERMS = {
   particle: 'Small flying thing: spark, chip or grain.',
   flame: 'Burning gas of an explosion: billow (fireball), tongue (jet) lick (small flame left burning) or core (solid ball in the middle).',
   weapon: 'What a soldier shoots with: rifle, pistol or rocket launcher. Not: gun.',
+  sound: 'Anything audible, buffered at game start and played by name. Not: sfx, clip.',
+  grunt: 'Voice sound of a soldier, made by speech-synthesis.',
+  listener: 'The ears in the 3D world: position and view direction of the camera.',
 } as const;
 
 export type Term = keyof typeof TERMS;

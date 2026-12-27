@@ -12,6 +12,62 @@ src/
 │   ├── menu.ts
 │   ├── toolbar.css
 │   └── toolbar.ts
+├── audio/
+│   ├── vendor/
+│   │   ├── beat-studio/
+│   │   │   ├── audio/
+│   │   │   │   ├── drumfits.js
+│   │   │   │   ├── genrepresets.js
+│   │   │   │   ├── master.js
+│   │   │   │   └── presets.js
+│   │   │   ├── synth2/
+│   │   │   │   ├── draw.js
+│   │   │   │   ├── dsp.js
+│   │   │   │   ├── effects.js
+│   │   │   │   ├── params.js
+│   │   │   │   └── resonators.js
+│   │   │   ├── kits.js
+│   │   │   └── report.js
+│   │   ├── kit/
+│   │   │   ├── engine.d.ts
+│   │   │   ├── engine.js
+│   │   │   ├── prebake-worker.js
+│   │   │   └── render.js
+│   │   ├── speech-synthesis/
+│   │   │   └── engine/
+│   │   │       ├── data/
+│   │   │       │   ├── index.js
+│   │   │       │   ├── letters.js
+│   │   │       │   ├── rewrites.js
+│   │   │       │   ├── sounds.js
+│   │   │       │   ├── throats.js
+│   │   │       │   └── voices.js
+│   │   │       ├── plan/
+│   │   │       │   ├── constants.js
+│   │   │       │   ├── noise-profile.js
+│   │   │       │   ├── plan-frames.js
+│   │   │       │   ├── plan-noises.js
+│   │   │       │   ├── shape-voice.js
+│   │   │       │   ├── throat.js
+│   │   │       │   └── track.js
+│   │   │       ├── synth/
+│   │   │       │   ├── filters.js
+│   │   │       │   ├── frames.js
+│   │   │       │   ├── render-frames.js
+│   │   │       │   └── source.js
+│   │   │       ├── text/
+│   │   │       │   ├── parse-text.js
+│   │   │       │   ├── phones.js
+│   │   │       │   ├── spelling.js
+│   │   │       │   └── symbols.js
+│   │   │       ├── audio-host.js
+│   │   │       ├── prosody.js
+│   │   │       ├── render-cache.js
+│   │   │       └── voice.js
+│   │   ├── README.md
+│   │   └── versions.json
+│   ├── game-audio.ts
+│   └── sounds.ts
 ├── hud/
 │   ├── dust-envelope.test.ts
 │   ├── dust-envelope.ts

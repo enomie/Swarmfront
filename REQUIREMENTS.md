@@ -33,6 +33,16 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - An indestructible base layer remains at the very bottom.
 - Impact effects and marks sit on the holes, never in mid air.
 
+## Audio
+
+- All sounds and voices are prepared and buffered at game start, so there are no frame drops during play.
+- A common audio base for all future games: an improvement benefits every project.
+- The preparation is independent of this game, so other games can integrate it.
+- Sounds come from Beat Studio, voices and grunts from speech-synthesis; the copies here are never edited.
+- New noises are Beat Studio presets, not synths of the game.
+- Sounds come from where they arise in the 3D world (impacts, flight and driving noises): left and right by direction, quieter with distance.
+- Every sound respects mute; audio starts only after a user gesture.
+
 ## Look and layout
 
 - First person with visible weapon and hands.

@@ -3,6 +3,7 @@ import { ACESFilmicToneMapping, PerspectiveCamera, PointLight, Scene, Vector3, W
 import { createFlyCamera } from './app/fly-camera';
 import { getLocale, onLocaleChange, t } from './app/i18n';
 import { createToolbar } from './app/toolbar';
+import { createAudio } from './audio/game-audio';
 import { createInput } from './app/input';
 import { createViewModel } from './player/view-model';
 import { createWalker } from './player/walker';
@@ -29,6 +30,7 @@ async function start(): Promise<void> {
     document.documentElement.lang = getLocale();
   });
   createToolbar();
+  const audio = createAudio();
   const hint = document.querySelector<HTMLElement>('#hint')!;
   await RAPIER.init();
   const renderer = new WebGPURenderer({ antialias: true });
@@ -117,6 +119,7 @@ async function start(): Promise<void> {
     camera.rotation.z = (isFlying ? 0 : stance.roll) + jolt.roll;
     const craters = chunks.update(camera.position.x, camera.position.z);
     sky.update(camera.position);
+    audio.follow(camera);
 
     const isTriggerHeld = !isFlying && !walker.landing.isDown && input.isFiring();
     const fired = updateArsenal(arsenal, isTriggerHeld, seconds);
@@ -167,7 +170,7 @@ async function start(): Promise<void> {
   });
 
   // lets the console and automated checks jump around
-  if (import.meta.env.DEV) Object.assign(window, { debug: { camera, input, walker, arsenal, chunks, blasts, world, RAPIER, dust, screenDust } });
+  if (import.meta.env.DEV) Object.assign(window, { debug: { audio, camera, input, walker, arsenal, chunks, blasts, world, RAPIER, dust, screenDust } });
 }
 
 void start();
