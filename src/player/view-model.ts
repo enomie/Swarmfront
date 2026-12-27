@@ -12,7 +12,7 @@ import { createRifle } from './weapon-models/rifle';
 const UP = new Vector3(0, 1, 0);
 /** distance at which the barrel line meets the line of sight */
 const AIM_DISTANCE = 12;
-const SCALE = 0.9;
+const SCALE: Record<WeaponId, number> = { rifle: 1.05, pistol: 0.9, launcher: 0.9 };
 
 export interface ViewState {
   weapon: WeaponId;
@@ -50,8 +50,8 @@ function createFlash(): Mesh {
 export function createViewModel() {
   const weapons: Record<WeaponId, WeaponModel> = { rifle: createRifle(), pistol: createPistol(), launcher: createLauncher() };
   const holder = new Group();
-  for (const { model } of Object.values(weapons)) {
-    model.scale.setScalar(SCALE);
+  for (const [id, { model }] of Object.entries(weapons)) {
+    model.scale.setScalar(SCALE[id as WeaponId]);
     holder.add(model);
   }
   const flash = createFlash();
@@ -121,7 +121,7 @@ export function createViewModel() {
       );
       // aiming turns the weapon around the eye, so the sights stay in line with the crosshair
       turned.setFromEuler(angles.set(Math.atan(slopeY), -Math.atan(slopeX), 0, 'YXZ'));
-      aimed.set(-held.sight.x * SCALE, -held.sight.y * SCALE, held.aimDepth).applyQuaternion(turned);
+      aimed.set(-held.sight.x * model.scale.x, -held.sight.y * model.scale.y, held.aimDepth).applyQuaternion(turned);
       model.position.lerp(aimed, state.aim);
       model.quaternion.slerp(turned, state.aim);
 

@@ -122,7 +122,7 @@ export const AIM = {
 export const VIEW_FOV = 70;
 /** `size` is the lens diameter as a share of the screen height */
 /** the lens appears at `appearsAt` of aiming, about as large as the sight on the rifle, and grows from there */
-export const SCOPE = { magnification: 4, size: 0.62, pixels: 640, appearsAt: 0.7, startScale: 0.52 } as const;
+export const SCOPE = { magnification: 4, size: 0.5, pixels: 640, appearsAt: 0.7, startScale: 0.5 } as const;
 /** size of the lens, 0..1 of the full one, while aiming comes in */
 export const scopeGrowth = (aim: number): number => {
   const share = Math.max(0, Math.min(1, (aim - SCOPE.appearsAt) / (0.98 - SCOPE.appearsAt)));

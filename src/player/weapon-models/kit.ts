@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, BufferGeometry, CapsuleGeometry, CylinderGeometry, Group, Mesh, MeshStandardNodeMaterial, Quaternion, Vector3,
+  BoxGeometry, BufferGeometry, CapsuleGeometry, CylinderGeometry, Group, type Material, Mesh, MeshStandardNodeMaterial, Quaternion, Vector3,
 } from 'three/webgpu';
 
 export type Point = [number, number, number];
@@ -50,7 +50,7 @@ export function createParts() {
   model.add(magazine, leftHand);
   let target = model;
 
-  const add = (geometry: BufferGeometry, surface: MeshStandardNodeMaterial, [x, y, z]: Point, tilt = 0): Mesh => {
+  const add = (geometry: BufferGeometry, surface: Material, [x, y, z]: Point, tilt = 0): Mesh => {
     const mesh = new Mesh(geometry, surface);
     mesh.position.set(x, y, z);
     mesh.rotation.x = tilt;
