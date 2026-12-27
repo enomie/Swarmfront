@@ -43,6 +43,12 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 - Blasts are kept in a list and survive reloading of chunks; the bedrock at the bottom cannot be destroyed.
 - Sharing the list in coop is not built yet.
 
+## Boulders
+
+- Loose rocks of several shapes stand in groups on the open ground, more of them at the foot of walls (settings: `src/shared/config.ts`).
+- The larger ones are solid and can be walked on; small rubble is only for looks.
+- A rocket blast takes a boulder away; shots only leave marks on it.
+
 ## View and interface
 
 - First person: weapon and hands are visible.
