@@ -13,6 +13,8 @@ src/
 │   ├── hud.css
 │   ├── hud.ts
 │   └── screen-dust.ts
+├── icons/
+│   └── .gitkeep
 ├── player/
 │   ├── weapon-models/
 │   │   ├── kit.ts

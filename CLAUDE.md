@@ -14,6 +14,11 @@ Full guidelines: https://github.com/enomie/General-Project-Guidelines (README.md
 - Never present your own idea as the user's wish.
 - When corrected, fix exactly that. No new layout ideas on top.
 
+## Icons
+- Central icon set: the `icons/` folder of the General-Project-Guidelines repo (local clone). Project icons live in `src/icons/`, one SVG file per icon.
+- Before drawing a new icon, look in the central set and reuse it if the function already exists.
+- New icons are SVG files (never only inline in code). Afterwards run `node scripts/icon-sync.mjs`; report conflicts and let me decide. Commit in the central repo only when I ask.
+
 ## Language
 - Code, comments, docs, commit messages: **English**. German only in translation files (`locales/de.json`, `README.de.md`).
 - No hard-coded UI strings; use i18n (EN source, DE translation) unless the project is dev-only.
