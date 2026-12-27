@@ -4,7 +4,7 @@ import { density } from './density';
 import { dentMesh } from './dents';
 import { settleRock } from './settle';
 import { bakeSky } from './sky-bake';
-import { meshChunk, type ChunkMesh } from './surface-nets';
+import { meshSamples, sampleChunk, type ChunkMesh } from './surface-nets';
 
 export interface ChunkBuild {
   /** as the world was generated; props are placed on it */
@@ -15,11 +15,25 @@ export interface ChunkBuild {
   mesh: ChunkMesh;
 }
 
-export function buildChunk(x: number, z: number, { craters, dents }: ChunkBlasts, base?: ChunkMesh): ChunkBuild {
-  const plain = base ?? meshChunk(x, z, density, undefined, settleRock);
+/** chunks whose samples are kept; a blasted chunk is often hit again */
+const CACHED_CHUNKS = 12;
+
+/** generated samples of recently blasted chunks, the oldest first */
+export type SampleCache = Map<string, Float32Array>;
+
+export function buildChunk(x: number, z: number, { craters, dents }: ChunkBlasts, base?: ChunkMesh, cache?: SampleCache): ChunkBuild {
+  const key = `${x},${z}`;
+  let samples = cache?.get(key);
+  const generated = (): Float32Array => (samples ??= sampleChunk(x, z, density, settleRock));
+  const plain = base ?? meshSamples(x, z, generated());
   const solid = craters.length === 0
     ? plain
-    : meshChunk(x, z, density, (value, px, py, pz) => carve(value, px, py, pz, craters), settleRock);
-  solid.sky ??= bakeSky(solid, x * CHUNK_SIZE, z * CHUNK_SIZE, craters);
+    : meshSamples(x, z, generated(), (value, px, py, pz) => carve(value, px, py, pz, craters));
+  solid.sky ??= bakeSky(solid, x * CHUNK_SIZE, z * CHUNK_SIZE, craters, plain);
+  if (cache && samples && craters.length > 0) {
+    cache.delete(key);
+    cache.set(key, samples);
+    if (cache.size > CACHED_CHUNKS) cache.delete(cache.keys().next().value!);
+  }
   return { base: plain, solid, mesh: dentMesh(solid, x * CHUNK_SIZE, z * CHUNK_SIZE, dents) };
 }

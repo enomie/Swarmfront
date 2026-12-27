@@ -18,19 +18,21 @@ const PAD = SMOOTHING.length + 2;
 const NX = CHUNK_SIZE + PAD * 2 + 1;
 const NY = MAX_Y - MIN_Y + 1;
 
-/** Surface nets: one vertex per cell the surface crosses, one quad per grid edge with a sign change. */
-export function meshChunk(
+const index = (i: number, j: number, k: number): number => i + NX * (k + NX * j);
+
+/**
+ * The field at every sample of a chunk, corrected by `settle`. This is the expensive half of meshing and
+ * stays the same however the world is changed later.
+ */
+export function sampleChunk(
   chunkX: number,
   chunkZ: number,
   field: (x: number, y: number, z: number, at: Column) => number = density,
-  /** what happened to the world since it was generated */
-  change?: (value: number, x: number, y: number, z: number) => number,
   /** corrects the generated rock before any change, see settle */
   settle?: (grid: SampleGrid) => void,
-): ChunkMesh {
+): Float32Array {
   const ox = chunkX * CHUNK_SIZE, oz = chunkZ * CHUNK_SIZE;
   const samples = new Float32Array(NX * NY * NX);
-  const index = (i: number, j: number, k: number): number => i + NX * (k + NX * j);
   for (let k = 0; k < NX; k++) {
     for (let i = 0; i < NX; i++) {
       const x = ox + i - PAD, z = oz + k - PAD;
@@ -50,6 +52,30 @@ export function meshChunk(
     };
     settle({ values: samples, width: NX, height: NY, sample });
   }
+  return samples;
+}
+
+/** Surface nets: one vertex per cell the surface crosses, one quad per grid edge with a sign change. */
+export function meshChunk(
+  chunkX: number,
+  chunkZ: number,
+  field: (x: number, y: number, z: number, at: Column) => number = density,
+  /** what happened to the world since it was generated */
+  change?: (value: number, x: number, y: number, z: number) => number,
+  settle?: (grid: SampleGrid) => void,
+): ChunkMesh {
+  return meshSamples(chunkX, chunkZ, sampleChunk(chunkX, chunkZ, field, settle), change);
+}
+
+/** The mesh of sampled terrain; `generated` is left as it is, so it can be meshed again. */
+export function meshSamples(
+  chunkX: number,
+  chunkZ: number,
+  generated: Float32Array,
+  change?: (value: number, x: number, y: number, z: number) => number,
+): ChunkMesh {
+  const ox = chunkX * CHUNK_SIZE, oz = chunkZ * CHUNK_SIZE;
+  const samples = change ? generated.slice() : generated;
   if (change) {
     for (let k = 0; k < NX; k++) {
       for (let i = 0; i < NX; i++) {

@@ -2,6 +2,8 @@
 const DISTANCES = [1, 2, 3.5, 5.5, 8, 12, 16];
 /** meters off the surface where the rays start */
 const OFF_SURFACE = 0.8;
+/** rock farther than this from a point cannot change what it sees; rock is looked up per whole meter */
+export const SKY_REACH = OFF_SURFACE + DISTANCES.at(-1)! + 1;
 
 /** straight up, and two rings of directions around it */
 const DIRECTIONS: readonly (readonly [number, number, number])[] = [

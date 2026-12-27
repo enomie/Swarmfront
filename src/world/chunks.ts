@@ -17,6 +17,8 @@ interface Chunk {
   craterCount: number;
   dentCount: number;
   collider: RAPIER.Collider | null;
+  /** the worker that may still hold the samples of this chunk */
+  builder?: Worker;
   /** presses further dents into the current mesh */
   denter?: ReturnType<typeof createDenter>;
   /** the drawn mesh with footprints on top, only while the viewer is near */
@@ -166,10 +168,12 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
   const idle: Worker[] = [];
   const workerCount = Math.max(1, Math.min(6, navigator.hardwareConcurrency - 2));
 
-  const send = (x: number, z: number, base?: MeshJob['base']): void => {
+  const send = (x: number, z: number, base?: MeshJob['base'], preferred?: Worker): void => {
     pending.add(`${x},${z}`);
     const job: MeshJob = { x, z, blasts: blasts.forChunk(x, z), base };
-    idle.pop()!.postMessage(job);
+    const at = preferred ? idle.indexOf(preferred) : -1;
+    const [worker] = idle.splice(at < 0 ? idle.length - 1 : at, 1);
+    worker!.postMessage(job);
   };
 
   const dispatch = (): void => {
@@ -177,7 +181,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
     for (const [key, chunk] of chunks) {
       if (idle.length === 0) return;
       if (!pending.has(key) && blasts.forChunk(chunk.x, chunk.z).craters.length !== chunk.craterCount) {
-        send(chunk.x, chunk.z, chunk.build.base);
+        send(chunk.x, chunk.z, chunk.build.base, chunk.builder);
       }
     }
     for (const [dx, dz] of offsets) {
@@ -195,7 +199,10 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
       const key = `${x},${z}`;
       pending.delete(key);
       const chunk = chunks.get(key);
-      if (chunk) replace(chunk, build, built);
+      if (chunk) {
+        chunk.builder = worker;
+        replace(chunk, build, built);
+      }
       else if (!isFar(x, z)) add(x, z, build, built);
       idle.push(worker);
       dispatch();
