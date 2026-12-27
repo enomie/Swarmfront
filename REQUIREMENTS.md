@@ -24,10 +24,14 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Jetpack: at most 5 seconds of fuel, 10 seconds to recharge; once empty the soldier falls.
 - Landing animation; a fall from too high knocks the soldier down for 3 seconds, with a swing on impact.
 - Dust on landings, in the world and as a cheap full screen overlay.
-- Impacts: sparks and chips on rock, sand spurts on sand, bullet holes; rockets with fireball, rubble, scorch mark and view shake.
+- Impacts: small explosions, sparks and chips on rock, sand spurts on sand, bullet holes; rockets with fireball, rubble, scorch mark and view shake.
 - Rocket explosions show flames with a short solid fireball in the middle (white, yellow, red), with very little dust; effects must not look generic.
 - Rockets blast real holes into the terrain, up to whole tunnels.
-- Pistol and rifle make tiny real holes.
+- Pistol and rifle shots burst in small explosions and blast real holes about half a meter across.
+- Repeated rocket hits form tubes a soldier can walk through.
+- Holes are permanent and shared by all players in coop.
+- An indestructible base layer remains at the very bottom.
+- Impact effects and marks sit on the holes, never in mid air.
 
 ## Look and layout
 

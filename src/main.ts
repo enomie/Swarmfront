@@ -18,6 +18,7 @@ import { createShake, startShake, updateShake } from './player/shake';
 import { createImpacts } from './world/impacts';
 import { createShots } from './weapon/shots';
 import './style.css';
+import { createBlastLog } from './terrain/blasts';
 import { createChunks } from './world/chunks';
 import { createTerrainMaterial } from './world/material';
 import { createSky } from './world/sky';
@@ -45,7 +46,8 @@ async function start(): Promise<void> {
   scene.add(camera);
 
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  const chunks = createChunks(RAPIER, world, createTerrainMaterial());
+  const blasts = createBlastLog();
+  const chunks = createChunks(RAPIER, world, createTerrainMaterial(), blasts);
   scene.add(chunks.root);
   const sky = createSky(scene);
   const input = createInput(renderer.domElement);
@@ -54,7 +56,7 @@ async function start(): Promise<void> {
   const viewModel = createViewModel();
   const arsenal = createArsenal();
   const dust = createDust();
-  const impacts = createImpacts(RAPIER, world, dust);
+  const impacts = createImpacts(RAPIER, world, dust, blasts);
   const shots = createShots(RAPIER, world, impacts);
   const shake = createShake();
   const rockets = createRockets(RAPIER, world, dust, impacts);
@@ -113,7 +115,7 @@ async function start(): Promise<void> {
     camera.rotation.x += jolt.pitch;
     camera.rotation.y += jolt.yaw;
     camera.rotation.z = (isFlying ? 0 : stance.roll) + jolt.roll;
-    chunks.update(camera.position.x, camera.position.z);
+    const craters = chunks.update(camera.position.x, camera.position.z);
     sky.update(camera.position);
 
     const isTriggerHeld = !isFlying && !walker.landing.isDown && input.isFiring();
@@ -128,6 +130,7 @@ async function start(): Promise<void> {
     rockets.update(seconds, walker.collider);
     const detonation = rockets.takeDetonation();
     if (detonation) startShake(shake, detonation.distanceTo(camera.position));
+    impacts.reshape(craters);
     impacts.update(seconds);
     hud.update(arsenal, walker.jetpack, !isFlying);
 
@@ -164,7 +167,7 @@ async function start(): Promise<void> {
   });
 
   // lets the console and automated checks jump around
-  if (import.meta.env.DEV) Object.assign(window, { debug: { camera, input, walker, arsenal, chunks, world, RAPIER, dust, screenDust } });
+  if (import.meta.env.DEV) Object.assign(window, { debug: { camera, input, walker, arsenal, chunks, blasts, world, RAPIER, dust, screenDust } });
 }
 
 void start();

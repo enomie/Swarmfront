@@ -59,6 +59,17 @@ export function createParticles(rapier: typeof RAPIER, world: RAPIER.World) {
       particle.size = size;
       particle.isResting = false;
     },
+    /** lets resting pieces fall whose ground was blasted away */
+    wake(center: { x: number; y: number; z: number }, radius: number): void {
+      for (const { items } of Object.values(pools)) {
+        for (const particle of items) {
+          const { x, y, z } = particle.mesh.position;
+          if (!particle.isResting || Math.hypot(x - center.x, y - center.y, z - center.z) > radius) continue;
+          particle.isResting = false;
+          particle.velocity.set(0, 0, 0);
+        }
+      }
+    },
     update(seconds: number): void {
       for (const [kind, { items }] of Object.entries(pools) as [ParticleKind, (typeof pools)[ParticleKind]][]) {
         for (const particle of items) {

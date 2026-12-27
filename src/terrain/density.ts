@@ -1,4 +1,4 @@
-import { MAX_Y, MIN_Y, SEED } from '../shared/config';
+import { BEDROCK_HEIGHT, MAX_Y, MIN_Y, SEED } from '../shared/config';
 import { noise2, noise3 } from './noise';
 
 const smooth = (from: number, to: number, value: number): number => {
@@ -71,7 +71,7 @@ function caves(x: number, y: number, z: number): number {
 /** Positive inside rock, negative in air; roughly meters near the surface. */
 export function density(x: number, y: number, z: number, at: Column = column(x, z)): number {
   // bedrock floor and open sky close the field
-  if (y <= MIN_Y + 2) return 1;
+  if (y <= MIN_Y + BEDROCK_HEIGHT) return 1;
   if (y >= MAX_Y - 2) return -1;
 
   let value = at.height - y;

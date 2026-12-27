@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { BEDROCK_HEIGHT, CHUNK_SIZE, MIN_Y } from '../shared/config';
+import { carve, createBlastLog, type Crater, type Dent } from './blasts';
+import { buildChunk } from './chunk-build';
+import { dentMesh, sinkIntoDents } from './dents';
+import { meshChunk, type ChunkMesh } from './surface-nets';
+
+const crater = (x: number, y: number, z: number): Crater => ({ kind: 'crater', x, y, z, radius: 2.2 });
+/** flat ground at height 8 */
+const flat = (_x: number, y: number): number => 8 - y;
+const dent = (x: number, z: number): Dent => ({ kind: 'dent', x, y: 8, z, radius: 0.08, depth: 0.04, nx: 0, ny: 1, nz: 0 });
+
+/** edges used by one triangle only, away from the outer rim of the given chunks */
+function openEdges(meshes: [ChunkMesh, number][], isInside: (x: number, z: number) => boolean): number {
+  const uses = new Map<string, number>();
+  for (const [{ positions, indices }, offset] of meshes) {
+    const key = (i: number): string => [positions[i * 3]! + offset, positions[i * 3 + 1]!, positions[i * 3 + 2]!].map((v) => v.toFixed(3)).join(' ');
+    for (let t = 0; t < indices.length; t += 3) {
+      for (let e = 0; e < 3; e++) {
+        const edge = [key(indices[t + e]!), key(indices[t + ((e + 1) % 3)]!)].sort().join('|');
+        uses.set(edge, (uses.get(edge) ?? 0) + 1);
+      }
+    }
+  }
+  return [...uses].filter(([edge, count]) => count % 2 !== 0 && edge.split('|').every((point) => {
+    const [x, , z] = point.split(' ').map(Number) as [number, number, number];
+    return isInside(x, z);
+  })).length;
+}
+
+describe('blasts', () => {
+  it('hollows out a crater but never the bedrock', () => {
+    expect(carve(1, 0, 0, 0, [crater(0, 0, 0)])).toBeLessThan(0);
+    expect(carve(1, 9, 0, 0, [crater(0, 0, 0)])).toBe(1);
+    const bottom = MIN_Y + BEDROCK_HEIGHT;
+    expect(carve(1, 0, bottom, 0, [crater(0, bottom, 0)])).toBe(1);
+  });
+
+  it('files a blast under every chunk it touches', () => {
+    const log = createBlastLog();
+    log.add(crater(CHUNK_SIZE, 0, 5));
+    expect(log.forChunk(0, 0).craters).toHaveLength(1);
+    expect(log.forChunk(1, 0).craters).toHaveLength(1);
+    expect(log.forChunk(2, 0).craters).toHaveLength(0);
+  });
+
+  it('builds the same crater again after a reload, without cracks at the seam', () => {
+    const log = createBlastLog();
+    log.add(crater(CHUNK_SIZE, 10, 16));
+    const [left, right] = [0, 1].map((x) => buildChunk(x, 0, log.forChunk(x, 0))) as [ReturnType<typeof buildChunk>, ReturnType<typeof buildChunk>];
+    expect(buildChunk(0, 0, log.forChunk(0, 0)).solid).toEqual(left.solid);
+    expect(openEdges([[left.solid, 0], [right.solid, CHUNK_SIZE]], (x, z) => Math.abs(x - CHUNK_SIZE) < 4 && z > 2 && z < CHUNK_SIZE - 2)).toBe(0);
+  });
+});
+
+describe('dents', () => {
+  const at = { x: 16.3, z: 16.4 };
+
+  it('presses a tiny hole into the surface', () => {
+    const { positions } = dentMesh(meshChunk(0, 0, flat), 0, 0, [dent(at.x, at.z)]);
+    let deepest = 8;
+    for (let i = 1; i < positions.length; i += 3) deepest = Math.min(deepest, positions[i]!);
+    expect(deepest).toBeLessThan(7.97);
+    expect(deepest).toBeGreaterThanOrEqual(7.959);
+    const point = { x: at.x, y: 8, z: at.z };
+    sinkIntoDents(point, [dent(at.x, at.z)]);
+    expect(point.y).toBeCloseTo(7.96);
+  });
+
+  it('keeps the surface closed, also across chunks', () => {
+    const dents = [dent(CHUNK_SIZE - 0.02, 16.5), dent(CHUNK_SIZE + 0.05, 16.52)];
+    const meshes = [0, 1].map((x): [ChunkMesh, number] => [dentMesh(meshChunk(x, 0, flat), x * CHUNK_SIZE, 0, dents), x * CHUNK_SIZE]);
+    expect(openEdges(meshes, (x, z) => Math.abs(x - CHUNK_SIZE) < 4 && z > 2 && z < CHUNK_SIZE - 2)).toBe(0);
+  });
+
+  it('gives the same surface one by one as all at once', () => {
+    const [a, b] = [dent(at.x, at.z), dent(at.x + 0.05, at.z)];
+    const ground = meshChunk(0, 0, flat);
+    // only the numbering of the vertices may differ
+    const points = ({ positions }: ChunkMesh): string[] =>
+      Array.from({ length: positions.length / 3 }, (_, i) => [0, 1, 2].map((n) => positions[i * 3 + n]!.toFixed(3)).join(' ')).sort();
+    expect(points(dentMesh(dentMesh(ground, 0, 0, [a]), 0, 0, [b]))).toEqual(points(dentMesh(ground, 0, 0, [a, b])));
+  });
+});

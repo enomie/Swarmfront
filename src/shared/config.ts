@@ -11,6 +11,18 @@ export const VIEW_RADIUS = 7;
 /** chunks around the viewer that get a physics collider */
 export const COLLIDER_RADIUS = 2;
 
+/** bottom layer that no blast removes, in meters above MIN_Y */
+export const BEDROCK_HEIGHT = 2;
+
+/** holes in the terrain, in meters */
+export const BLAST = {
+  craterRadius: 2.93,
+  /** how far the wall of a crater deviates from a sphere */
+  craterRoughness: 0.35,
+  dentRadius: 0.25,
+  dentDepth: 0.15,
+} as const;
+
 export const FOG_COLOR = 0xd9b48a;
 export const SKY_COLOR = 0x8fa7c4;
 

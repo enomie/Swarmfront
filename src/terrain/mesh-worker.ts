@@ -1,7 +1,17 @@
-import { meshChunk } from './surface-nets';
+import type { ChunkBlasts } from './blasts';
+import { buildChunk } from './chunk-build';
+import type { ChunkMesh } from './surface-nets';
 
-self.onmessage = (event: MessageEvent<{ x: number; z: number }>) => {
-  const { x, z } = event.data;
-  const mesh = meshChunk(x, z);
-  self.postMessage({ x, z, mesh }, { transfer: [mesh.positions.buffer, mesh.normals.buffer, mesh.indices.buffer] });
+export interface MeshJob {
+  x: number;
+  z: number;
+  blasts: ChunkBlasts;
+  /** known from an earlier build, saves meshing it again */
+  base?: ChunkMesh;
+}
+
+self.onmessage = (event: MessageEvent<MeshJob>) => {
+  const { x, z, blasts, base } = event.data;
+  // copied instead of transferred: the three meshes share buffers where nothing was blasted
+  self.postMessage({ x, z, blasts, build: buildChunk(x, z, blasts, base) });
 };

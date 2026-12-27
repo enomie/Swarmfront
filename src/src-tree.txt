@@ -50,8 +50,12 @@ src/
 │   ├── config.ts
 │   └── vocabulary.ts
 ├── terrain/
+│   ├── blasts.test.ts
+│   ├── blasts.ts
+│   ├── chunk-build.ts
 │   ├── density.test.ts
 │   ├── density.ts
+│   ├── dents.ts
 │   ├── mesh-worker.ts
 │   ├── noise.ts
 │   ├── surface-nets.test.ts

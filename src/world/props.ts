@@ -83,7 +83,7 @@ export function createProps() {
   const ATTEMPTS = 90;
 
   return {
-    scatter(chunkX: number, chunkZ: number, data: ChunkMesh): Group {
+    scatter(chunkX: number, chunkZ: number, data: ChunkMesh, isGone: (x: number, y: number, z: number) => boolean): Group {
       const { positions, normals } = data;
       const matrices: Matrix4[][] = kinds.map(() => []);
       const count = positions.length / 3;
@@ -102,6 +102,8 @@ export function createProps() {
         // most are small, a few are large
         scale.setScalar(min + (max - min) * roll(2) ** 2);
         turn.setFromAxisAngle(UP, roll(3) * Math.PI * 2);
+        // checked last, so the other props stay where they were
+        if (isGone(chunkX * CHUNK_SIZE + point.x, point.y, chunkZ * CHUNK_SIZE + point.z)) continue;
         matrices[kind]!.push(new Matrix4().compose(point, turn, scale));
       }
       const group = new Group();

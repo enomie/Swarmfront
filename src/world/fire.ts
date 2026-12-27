@@ -5,6 +5,7 @@ import {
   dot, float, materialOpacity, mix, mx_fractal_noise_float, normalView, positionLocal, positionViewDirection,
   smoothstep, texture, uniform, vec3,
 } from 'three/tsl';
+import { BEDROCK_HEIGHT, MIN_Y } from '../shared/config';
 import { dustTexture } from './dust-texture';
 import { FIREBALL_SECONDS, swell } from './fire-timing';
 
@@ -81,14 +82,14 @@ export function createFire() {
   });
   let next = 0;
 
-  const flashes = Array.from({ length: 3 }, () => {
+  const flashes = Array.from({ length: 10 }, () => {
     const flashMaterial = new SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending });
     flashMaterial.opacityNode = texture(dustTexture).a.mul(materialOpacity);
     flashMaterial.color.setRGB(6, 3.6, 1.4);
     const sprite = new Sprite(flashMaterial);
     sprite.visible = false;
     root.add(sprite);
-    return { sprite, material: flashMaterial, age: 0 };
+    return { sprite, material: flashMaterial, age: 0, size: 1 };
   });
   let nextFlash = 0;
 
@@ -119,10 +120,12 @@ export function createFire() {
 
   return {
     root,
-    explode(point: Vector3, normal: Vector3): void {
+    /** `hollow` is the radius of the crater under the explosion, 0 without one */
+    explode(point: Vector3, normal: Vector3, hollow: number): void {
       const flash = flashes[nextFlash++ % flashes.length]!;
       flash.sprite.position.copy(point).addScaledVector(normal, 1.5);
       flash.age = 0;
+      flash.size = 1;
       at.copy(point).addScaledVector(normal, 1);
       start('core', at, velocity.set(0, 0, 0), 0.6, 2.3, FIREBALL_SECONDS);
       // heart of the flames, then lobes bursting around it, slightly one after another
@@ -143,8 +146,26 @@ export function createFire() {
       for (let i = 0; i < 9; i++) {
         const offset = random();
         offset.addScaledVector(normal, -offset.dot(normal)).multiplyScalar(0.4 + Math.random() * 1.6);
-        at.copy(point).add(offset).addScaledVector(normal, 0.1);
+        // down on the wall of the crater, not in the air above it
+        const sunk = Math.sqrt(Math.max(0, hollow * hollow - offset.lengthSq()));
+        at.copy(point).add(offset).addScaledVector(normal, 0.1 - sunk);
+        at.y = Math.max(at.y, MIN_Y + BEDROCK_HEIGHT);
         start('lick', at, velocity.copy(normal).lerp(UP, 0.7), 0.1, 0.16 + Math.random() * 0.2, 0.15 + Math.random() * 0.2, 0.08);
+      }
+    },
+    /** the little explosion of a shot */
+    burst(point: Vector3, normal: Vector3, power: number): void {
+      const flash = flashes[nextFlash++ % flashes.length]!;
+      flash.sprite.position.copy(point).addScaledVector(normal, 0.2);
+      flash.age = 0;
+      flash.size = 0.13 * power;
+      at.copy(point).addScaledVector(normal, 0.1);
+      start('core', at, velocity.set(0, 0, 0), 0.08 * power, 0.24 * power, 0.12);
+      for (let i = 0; i < 3; i++) {
+        const direction = random().addScaledVector(normal, 1.2).normalize();
+        at.copy(point).addScaledVector(direction, 0.15);
+        velocity.copy(direction).multiplyScalar(1 + Math.random() * 1.5);
+        start('billow', at, velocity, 0.08, (0.2 + Math.random() * 0.15) * power, 0.14 + Math.random() * 0.1);
       }
     },
     update(seconds: number): void {
@@ -183,7 +204,7 @@ export function createFire() {
         const left = 1 - flash.age / 0.14;
         flash.sprite.visible = left > 0;
         if (left <= 0) continue;
-        flash.sprite.scale.setScalar(9 + (1 - left) * 8);
+        flash.sprite.scale.setScalar((9 + (1 - left) * 8) * flash.size);
         flash.material.opacity = left;
       }
     },

@@ -38,8 +38,10 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 
 ## Destructible terrain
 
-- Planned: rockets blast real holes into ground and rock.
-- Repeated hits can blast whole tunnels.
+- Rockets blast real craters into ground and rock; repeated hits make tunnels.
+- Shots burst in small explosions and press dents into the surface.
+- Blasts are kept in a list and survive reloading of chunks; the bedrock at the bottom cannot be destroyed.
+- Sharing the list in coop is not built yet.
 
 ## View and interface
 

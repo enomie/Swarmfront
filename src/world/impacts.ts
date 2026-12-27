@@ -1,5 +1,8 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Color, Group, Vector3 } from 'three/webgpu';
+import { BLAST, CHUNK_SIZE } from '../shared/config';
+import type { BlastLog, Crater } from '../terrain/blasts';
+import { sinkIntoDents } from '../terrain/dents';
 import { createDecals } from './decals';
 import { DUST_SAND, type Dust } from './dust';
 import { createFire } from './fire';
@@ -9,11 +12,15 @@ import { surfaceKind } from './surface';
 const ROCK_DUST = new Color(0x9a7455);
 
 /** What shots and explosions leave behind, depending on sand or rock. */
-export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust) {
+export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, blasts: BlastLog) {
   const root = new Group();
   const particles = createParticles(rapier, world);
-  const holes = createDecals(rapier, world, 80, 1, 14);
-  const scorches = createDecals(rapier, world, 8, 10, 30);
+  const sink = (point: Vector3): void => {
+    sinkIntoDents(point, blasts.forChunk(Math.floor(point.x / CHUNK_SIZE), Math.floor(point.z / CHUNK_SIZE)).dents);
+  };
+  // fine enough to follow a dent
+  const holes = createDecals(rapier, world, 80, 8, 14, sink);
+  const scorches = createDecals(rapier, world, 8, 10, 30, sink);
   const fire = createFire();
   root.add(particles.root, holes.root, scorches.root, fire.root);
   const velocity = new Vector3(), at = new Vector3();
@@ -35,27 +42,37 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
     root,
     /** `power` scales with the weapon */
     bullet(point: Vector3, normal: Vector3, incoming: Vector3, power: number): void {
+      // before the mark, which lies down in the dent
+      blasts.add({
+        kind: 'dent', x: point.x, y: point.y, z: point.z, nx: normal.x, ny: normal.y, nz: normal.z,
+        radius: BLAST.dentRadius, depth: BLAST.dentDepth,
+      });
+      fire.burst(point, normal, power);
       if (surfaceKind(normal.y) === 'sand') {
         upward.set(0, 1.6, 0).add(normal).normalize();
-        spray('grain', point, upward, Math.round(9 * power), 5 * power, 0.35, 0.028, 0.7);
+        spray('grain', point, upward, Math.round(18 * power), 6 * power, 0.45, 0.04, 0.8);
         at.copy(point).addScaledVector(normal, 0.1);
         velocity.copy(upward).multiplyScalar(3.5 * power);
-        dust.puff({ at, velocity, size: [0.12, 0.7 * power], life: 0.55, opacity: 0.85, color: DUST_SAND });
-        holes.add(point, normal, 0.2 * power, 0x6a4a2c, 0.55);
+        dust.puff({ at, velocity, size: [0.25, 1.1 * power], life: 0.6, opacity: 0.85, color: DUST_SAND });
+        spray('chip', point, normal, Math.round(5 * power), 5, 0.7, 0.04, 2);
+        holes.add(point, normal, BLAST.dentRadius * 2, 0x6a4a2c, 0.55);
         return;
       }
       // sparks fly off where the bullet would bounce
       bounce.copy(incoming).reflect(normal).add(normal).normalize();
-      spray('spark', point, bounce, Math.round(9 * power), 12, 0.6, 1, 0.25);
-      spray('chip', point, normal, Math.round(4 * power), 4, 0.7, 0.03, 2.5);
+      spray('spark', point, bounce, Math.round(14 * power), 14, 0.7, 1, 0.3);
+      spray('chip', point, normal, Math.round(9 * power), 6, 0.8, 0.045, 2.5);
       at.copy(point).addScaledVector(normal, 0.1);
-      dust.puff({ at, size: [0.1, 0.6 * power], life: 0.6, opacity: 0.7, color: ROCK_DUST });
-      holes.add(point, normal, 0.17 * power, 0x140c07, 0.95);
+      dust.puff({ at, size: [0.2, 1 * power], life: 0.6, opacity: 0.7, color: ROCK_DUST });
+      holes.add(point, normal, BLAST.dentRadius * 2, 0x140c07, 0.8);
     },
-    explosion(point: Vector3, normal: Vector3): void {
+    /** `isHit` is false for a rocket that burst in the air */
+    explosion(point: Vector3, normal: Vector3, isHit: boolean): void {
       const isSand = surfaceKind(normal.y) === 'sand';
       const ground = isSand ? DUST_SAND : ROCK_DUST;
-      fire.explode(point, normal);
+      const radius = isHit ? BLAST.craterRadius : 0;
+      if (isHit) blasts.add({ kind: 'crater', x: point.x, y: point.y, z: point.z, radius });
+      fire.explode(point, normal, radius);
       // only a little dust, the flames are the show
       for (let i = 0; i < 5; i++) {
         velocity.set(Math.random() - 0.5, 0, Math.random() - 0.5).normalize().multiplyScalar(6).addScaledVector(normal, 1);
@@ -65,7 +82,16 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       spray('spark', point, normal, 40, 22, 1, 1.5, 0.55);
       spray('chip', point, normal, 34, 11, 0.8, 0.13, 6);
       if (isSand) spray('grain', point, normal, 20, 12, 0.7, 0.06, 1.3);
-      scorches.add(point, normal, 5, 0x170f0a, 0.85);
+      scorches.add(point, normal, 6.7, 0x170f0a, 0.85);
+    },
+    /** settles what lies around new craters */
+    reshape(craters: Crater[]): void {
+      for (const crater of craters) {
+        const reach = crater.radius + BLAST.craterRoughness;
+        holes.redrape(crater, reach);
+        scorches.redrape(crater, reach);
+        particles.wake(crater, reach);
+      }
     },
     update(seconds: number): void {
       particles.update(seconds);
