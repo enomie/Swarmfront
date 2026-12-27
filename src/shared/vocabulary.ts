@@ -48,7 +48,7 @@ export const TERMS = {
   footprint: 'Shoe shaped dent of a footstep in sand, only a flat mark on other ground. All of a match are kept in the footprint log. Not: track, trace.',
   skyView: 'Share of the sky a surface point sees, calculated with the terrain; darkens caves. Not: occlusion, ao.',
   grunt: 'Voice sound of a soldier, made by speech-synthesis.',
-  settle: 'Correction of the generated rock: floating pieces are removed, thin slabs thickened.',
+  settle: 'Correction of the generated rock: thin walls are smoothed, floating pieces removed, thin slabs thickened.',
   viewLink: 'Position and view direction of the viewer in the URL, to open the same sight again. Not: bookmark, permalink.',
   aiming: 'Looking over the sights or through the scope while the right mouse button is held. Not: ads, zooming.',
   scope: 'Magnifying optic of the rifle, seen as a lens in the middle of the view. Not: sniper overlay.',

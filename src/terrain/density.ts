@@ -12,6 +12,15 @@ export interface Column {
 /** rock hill that always stands next to the start and carries the start tunnel */
 const START_HILL = { x: 0, z: -46, radius: 36, height: 20 } as const;
 
+/** how wide the crease is rounded where a hollow meets rock */
+const ROUNDING = 6;
+
+/** minimum with a rounded crease */
+const roundedMin = (a: number, b: number): number => {
+  const h = Math.max(ROUNDING - Math.abs(a - b), 0) / ROUNDING;
+  return Math.min(a, b) - (h * h * ROUNDING) / 4;
+};
+
 /** Everything that only depends on x and z. */
 export function column(x: number, z: number): Column {
   // domain warp: keeps mesas and canyons from looking round
@@ -44,7 +53,7 @@ function startTunnel(x: number, y: number, z: number, value: number): number {
   const { from, to, radius } = START_TUNNEL;
   // far from it a lower bound of the distance is enough: it changes neither the rock nor the caves
   const away = Math.max(Math.abs(x) - 7, from[1] - 16 - y, y - from[1] - 9, z - from[2], to[2] - z);
-  if (away > 16 && away - 10 >= value) return radius + 5 - away;
+  if (away > 16 && away - 10 >= value + ROUNDING) return radius + 5 - away;
   const dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
   const px = x - from[0], py = y - from[1], pz = z - from[2];
   const t = clamp((px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz), 0, 1);
@@ -77,6 +86,6 @@ export function density(x: number, y: number, z: number, at: Column = column(x, 
   }
   const tunnel = startTunnel(x, y, z, value);
   // solid shell around the start tunnel, so noise caves cannot remove its roof
-  if (value > -2 && tunnel < -6) value = Math.min(value, -caves(x, y, z));
-  return Math.min(value, -tunnel);
+  if (value > -2 && tunnel < -6) value = roundedMin(value, -caves(x, y, z));
+  return roundedMin(value, -tunnel);
 }

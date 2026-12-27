@@ -144,6 +144,8 @@ src/
 │   ├── sky-bake.ts
 │   ├── sky-view.test.ts
 │   ├── sky-view.ts
+│   ├── smooth-walls.test.ts
+│   ├── smooth-walls.ts
 │   ├── surface-nets.test.ts
 │   └── surface-nets.ts
 ├── weapon/

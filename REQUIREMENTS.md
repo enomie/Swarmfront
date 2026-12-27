@@ -13,6 +13,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Endless landscape with mountains and canyons, mostly sandy colors.
 - Generated rock never floats in the air; rock bridges and thin slabs have a minimum thickness.
 - Mountain walls have no terrain steps.
+- Rock walls have no thin skins, pinholes or narrow tears; cave openings are rounded generously.
 - The terrain has no jagged corners; smoothing it must not cost frame rate.
 - No plants for now; the owner will have them made anew later.
 - Real caves; a spider can crawl on walls and ceilings.

@@ -1,6 +1,7 @@
 import { CHUNK_SIZE, MAX_Y, MIN_Y } from '../shared/config';
 import { column, density, type Column } from './density';
 import type { SampleGrid } from './settle';
+import { smoothedSamples } from './smooth-walls';
 
 export interface ChunkMesh {
   /** relative to the chunk corner, y is world height */
@@ -17,6 +18,8 @@ const SMOOTHING = [0.6, 0.6];
 const PAD = SMOOTHING.length + 2;
 const NX = CHUNK_SIZE + PAD * 2 + 1;
 const NY = MAX_Y - MIN_Y + 1;
+/** edge of the squares sampled beyond a chunk */
+const BLOCK = 8;
 
 const index = (i: number, j: number, k: number): number => i + NX * (k + NX * j);
 
@@ -38,7 +41,7 @@ const AROUND = [0, 1, 2].map((axis) => {
 
 /**
  * The field at every sample of a chunk, corrected by `settle`. This is the expensive half of meshing and
- * stays the same however the world is changed later.
+ * stays the same however the world is changed later. With `settle` thin walls are smoothed first.
  */
 export function sampleChunk(
   chunkX: number,
@@ -48,26 +51,30 @@ export function sampleChunk(
   settle?: (grid: SampleGrid) => void,
 ): Float32Array {
   const ox = chunkX * CHUNK_SIZE, oz = chunkZ * CHUNK_SIZE;
-  const samples = new Float32Array(NX * NY * NX);
-  for (let k = 0; k < NX; k++) {
-    for (let i = 0; i < NX; i++) {
-      const x = ox + i - PAD, z = oz + k - PAD;
-      const at = column(x, z);
-      for (let j = 0; j < NY; j++) samples[index(i, j, k)] = field(x, j + MIN_Y, z, at);
+  if (!settle) {
+    const samples = new Float32Array(NX * NY * NX);
+    for (let k = 0; k < NX; k++) {
+      for (let i = 0; i < NX; i++) {
+        const x = ox + i - PAD, z = oz + k - PAD;
+        const at = column(x, z);
+        for (let j = 0; j < NY; j++) samples[index(i, j, k)] = field(x, j + MIN_Y, z, at);
+      }
     }
+    return samples;
   }
-  if (settle) {
-    const columns = new Map<string, Column>();
-    const sample = (i: number, j: number, k: number): number => {
-      if (i >= 0 && i < NX && k >= 0 && k < NX) return samples[index(i, j, k)]!;
-      const x = ox + i - PAD, z = oz + k - PAD;
-      const key = `${x},${z}`;
-      let at = columns.get(key);
-      if (!at) columns.set(key, (at = column(x, z)));
-      return field(x, j + MIN_Y, z, at);
-    };
-    settle({ values: samples, width: NX, height: NY, sample });
-  }
+  const samples = smoothedSamples(field, ox - PAD, oz - PAD, NX, NY);
+  /** squares beyond the chunk, only needed to follow a piece of rock that may be floating */
+  const beyond = new Map<string, Float32Array>();
+  const sample = (i: number, j: number, k: number): number => {
+    if (i >= 0 && i < NX && k >= 0 && k < NX) return samples[index(i, j, k)]!;
+    const x = ox + i - PAD, z = oz + k - PAD;
+    const bx = Math.floor(x / BLOCK), bz = Math.floor(z / BLOCK);
+    const key = `${bx},${bz}`;
+    let block = beyond.get(key);
+    if (!block) beyond.set(key, (block = smoothedSamples(field, bx * BLOCK, bz * BLOCK, BLOCK, NY)));
+    return block[x - bx * BLOCK + BLOCK * (z - bz * BLOCK + BLOCK * j)]!;
+  };
+  settle({ values: samples, width: NX, height: NY, sample });
   return samples;
 }
 
