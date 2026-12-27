@@ -34,3 +34,18 @@ export function coverMark(depths: readonly (number | null)[], side: number, cell
   });
   return cover;
 }
+
+/**
+ * The triangles of a mark whose corners all have ground: any other would hang as a dark sheet in the air.
+ * The remaining corners next to a dropped one are faded out, so no hard edge shows.
+ */
+export function trimMark(cover: readonly number[], indices: readonly number[]): { indices: number[]; fade: number[] } {
+  const kept: number[] = [];
+  const fade = [...cover];
+  for (let t = 0; t < indices.length; t += 3) {
+    const triangle = indices.slice(t, t + 3);
+    if (triangle.every((at) => cover[at]! > 0)) kept.push(...triangle);
+    else for (const at of triangle) fade[at] = 0;
+  }
+  return { indices: kept, fade };
+}

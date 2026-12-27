@@ -83,7 +83,8 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
     /** `target` is null for a rocket that burst in the air */
     explosion(point: Vector3, normal: Vector3, target: RAPIER.Collider | null): void {
       const isHit = target !== null;
-      const isSand = surfaceKind(normal.y, isHit && isBoulder(target)) === 'sand';
+      const isOnBoulder = isHit && isBoulder(target);
+      const isSand = surfaceKind(normal.y, isOnBoulder) === 'sand';
       const ground = isSand ? DUST_SAND : ROCK_DUST;
       const radius = isHit ? BLAST.craterRadius : 0;
       if (isHit) blasts.add({ kind: 'crater', x: point.x, y: point.y, z: point.z, radius });
@@ -99,7 +100,8 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       spray('chip', point, normal, 34, 11, 0.8, 0.13, 6);
       if (isSand) spray('grain', point, normal, 20, 12, 0.7, 0.06, 1.3);
       // a rocket that burst in the air leaves no soot
-      if (isHit) scorches.add(point, normal, 6.7, 0x170f0a, 0.85);
+      // the boulder is blown away, so its soot falls onto the ground below, not along the face that was hit
+      if (isHit) scorches.add(point, isOnBoulder ? upward.set(0, 1, 0) : normal, 6.7, 0x170f0a, 0.85);
     },
     /** settles what lies around new craters */
     reshape(craters: Crater[]): void {

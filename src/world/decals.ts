@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicNode
 import { attribute, materialOpacity, texture, uv } from 'three/tsl';
 import type { Crater } from '../terrain/blasts';
 import { dustTexture } from './dust-texture';
-import { coverMark, fateOfMark } from './mark-cover';
+import { coverMark, fateOfMark, trimMark } from './mark-cover';
 import { aimRay } from './rays';
 
 const FADE_SECONDS = 3;
@@ -41,8 +41,8 @@ export function createDecals(
     const material = new MeshBasicNodeMaterial({
       transparent: true, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2,
     });
-    // fades out towards a corner that is left out, steeply, so little hangs over the edge
-    material.opacityNode = shape.mul(2.2).clamp(0, 1).mul(materialOpacity).mul(attribute('cover', 'float').pow(3));
+    // fades out towards an edge of the ground
+    material.opacityNode = shape.mul(2.2).clamp(0, 1).mul(materialOpacity).mul(attribute('cover', 'float'));
     const mesh = new Mesh(geometry, material);
     mesh.visible = false;
     mesh.frustumCulled = false;
@@ -77,7 +77,9 @@ export function createDecals(
         position.setXYZ(j * side + i, point.x, point.y, point.z);
       }
     }
-    cover.array.set(coverMark(depths, side, size / segments));
+    const trimmed = trimMark(coverMark(depths, side, size / segments), indices);
+    cover.array.set(trimmed.fade);
+    mark.mesh.geometry.setIndex(trimmed.indices);
     position.needsUpdate = true;
     cover.needsUpdate = true;
   };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverMark, fateOfMark } from './mark-cover';
+import { coverMark, fateOfMark, trimMark } from './mark-cover';
 
 const mark = { x: 0, y: 0, z: 0, size: 1, born: 5 };
 const crater = (x: number, id: number) => ({ x, y: 0, z: 0, id });
@@ -28,5 +28,16 @@ describe('coverMark', () => {
   });
   it('does not stretch over a drop', () => {
     expect(coverMark([0, 0, 0, 0, 0, 9, 0, 9, 9], 3, 1)).toEqual([1, 1, 0, 1, 0, 0, 0, 0, 1]);
+  });
+});
+
+describe('trimMark', () => {
+  // two quads side by side, corners 0 1 2 above 3 4 5
+  const indices = [0, 1, 3, 1, 4, 3, 1, 2, 4, 2, 5, 4];
+  it('draws a covered mark as it is', () => {
+    expect(trimMark([1, 1, 1, 1, 1, 1], indices)).toEqual({ indices, fade: [1, 1, 1, 1, 1, 1] });
+  });
+  it('draws no triangle that reaches a corner without ground, and fades out before it', () => {
+    expect(trimMark([1, 1, 0, 1, 1, 0], indices)).toEqual({ indices: [0, 1, 3, 1, 4, 3], fade: [1, 0, 0, 1, 0, 0] });
   });
 });
