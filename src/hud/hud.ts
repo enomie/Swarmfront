@@ -28,6 +28,11 @@ const icon = (parent: HTMLElement, svg: string): HTMLElement => {
   return node;
 };
 
+/** writing the same text again would still replace the node and lay the page out anew */
+const setText = (node: HTMLElement, text: string): void => {
+  if (node.textContent !== text) node.textContent = text;
+};
+
 /** Helmet visor: crosshair, ammunition, magazines and reload progress. */
 export function createHud() {
   const root = element(document.body, 'hud');
@@ -91,7 +96,7 @@ export function createHud() {
       root.hidden = !isVisible;
       const isReloading = state.reloading > 0;
       const isLow = state.loaded <= roundsPerMagazine * LOW;
-      count.textContent = String(state.loaded);
+      setText(count, String(state.loaded));
       root.classList.toggle('is-low', isLow);
       // the loaded magazine first, then the spares
       [state.loaded, ...state.spares].forEach((rounds, i) => {
@@ -101,7 +106,7 @@ export function createHud() {
       ring.style.setProperty('--progress', String(1 - state.reloading / reloadSeconds));
       const isEmpty = state.loaded === 0 && state.spares.every((rounds) => rounds === 0);
       const key = isReloading ? 'hud.reloading' : isEmpty ? 'hud.out-of-ammo' : null;
-      warning.textContent = key ? t(key) : '';
+      setText(warning, key ? t(key) : '');
     },
   };
 }

@@ -32,6 +32,13 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
   const chunks = new Map<string, Chunk>();
   const pending = new Set<string>();
   let centerX = 0, centerZ = 0;
+  /** chunks came or went or the viewer changed chunks, so there may be work on the whole set */
+  let isDirty = true;
+  /** a chunk may miss dents that were logged while it was built */
+  let areDentsStale = false;
+  let seenBlasts = 0;
+  let ready = 0;
+  let isFirst = true;
 
   const offsets: [number, number][] = [];
   for (let x = -VIEW_RADIUS; x <= VIEW_RADIUS; x++) {
@@ -58,6 +65,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
     props.scatter(x, z, build.base, (px, py, pz) => craters.some((c) => Math.hypot(px - c.x, py - c.y, pz - c.z) < c.radius));
 
   const add = (x: number, z: number, build: ChunkBuild, built: ChunkBlasts): void => {
+    isDirty = areDentsStale = true;
     const mesh = new Mesh(createGeometry(build.mesh), material);
     mesh.castShadow = mesh.receiveShadow = true;
     const group = new Group();
@@ -104,6 +112,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
 
   /** swaps in the new shape; the old one stayed until now, so nobody falls through */
   const replace = (chunk: Chunk, build: ChunkBuild, built: ChunkBlasts): void => {
+    isDirty = areDentsStale = true;
     const { craters } = built;
     const fresh = craters.slice(chunk.craterCount);
     carved.push(...fresh);
@@ -210,8 +219,8 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
     idle.push(worker);
   }
 
-  /** builds at most one collider per call, nearest first */
-  const updateColliders = (): void => {
+  /** builds at most one collider per call, nearest first; true if it built one */
+  const updateColliders = (): boolean => {
     for (const chunk of chunks.values()) {
       const isNear = Math.max(Math.abs(chunk.x - centerX), Math.abs(chunk.z - centerZ)) <= COLLIDER_RADIUS;
       if (!isNear && chunk.collider) {
@@ -224,27 +233,39 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
       const chunk = chunks.get(`${centerX + dx},${centerZ + dz}`);
       if (!chunk || chunk.collider || chunk.build.solid.indices.length === 0) continue;
       chunk.collider = createCollider(chunk);
-      return;
+      return true;
     }
+    return false;
   };
 
   return {
     root,
     /** returns the craters that changed the collision, so effects can settle on the new surface */
     update(x: number, z: number): Crater[] {
-      centerX = Math.floor(x / CHUNK_SIZE);
-      centerZ = Math.floor(z / CHUNK_SIZE);
-      for (const [key, chunk] of chunks) if (isFar(chunk.x, chunk.z)) remove(key, chunk);
-      updateColliders();
+      const nextX = Math.floor(x / CHUNK_SIZE), nextZ = Math.floor(z / CHUNK_SIZE);
+      const hasMoved = nextX !== centerX || nextZ !== centerZ;
+      const hasNewBlasts = blasts.all.length !== seenBlasts;
+      centerX = nextX;
+      centerZ = nextZ;
+      seenBlasts = blasts.all.length;
+      if (isDirty || hasMoved) {
+        for (const [key, chunk] of chunks) if (isFar(chunk.x, chunk.z)) remove(key, chunk);
+        ready = offsets.filter(([dx, dz]) => chunks.has(`${centerX + dx},${centerZ + dz}`)).length / offsets.length;
+        // one collider per frame, so stay dirty while there are more to build
+        isDirty = updateColliders();
+      }
       world.step();
-      updateDents();
+      if (areDentsStale || hasNewBlasts) updateDents();
+      areDentsStale = false;
       updatePrints(x, z);
-      dispatch();
+      // a finished worker takes its next job by itself
+      if (hasMoved || hasNewBlasts || isFirst) dispatch();
+      isFirst = false;
       const changed = carved;
       carved = [];
       return changed;
     },
     /** share of the visible chunks that are ready */
-    progress: (): number => offsets.filter(([x, z]) => chunks.has(`${centerX + x},${centerZ + z}`)).length / offsets.length,
+    progress: (): number => ready,
   };
 }

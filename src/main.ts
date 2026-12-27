@@ -32,14 +32,15 @@ import { createTerrainMaterial } from './world/material';
 import { createSky } from './world/sky';
 
 async function start(): Promise<void> {
+  const hint = document.querySelector<HTMLElement>('#hint')!;
   onLocaleChange(() => {
     document.title = t('app.title');
+    hint.textContent = t('app.loading');
     document.documentElement.lang = getLocale();
   });
   createToolbar();
   const audio = createAudio();
   const jetpackSound = createJetpackSound(audio);
-  const hint = document.querySelector<HTMLElement>('#hint')!;
   await RAPIER.init();
   const renderer = new WebGPURenderer({ antialias: true });
   await renderer.init();
@@ -153,7 +154,6 @@ async function start(): Promise<void> {
     if (!isFlying) {
       camera.position.y -= stance.drop;
       camera.rotation.x += stance.pitch;
-      camera.rotation.z = stance.roll;
     }
     const jolt = updateShake(shake, seconds);
     camera.rotation.x += jolt.pitch;
@@ -247,7 +247,6 @@ async function start(): Promise<void> {
       },
       camera,
     );
-    hint.textContent = t('app.loading');
     hint.hidden = chunks.progress() >= 1;
 
     renderer.clear();

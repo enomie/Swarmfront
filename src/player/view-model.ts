@@ -54,6 +54,7 @@ export function createViewModel() {
     model.scale.setScalar(SCALE[id as WeaponId]);
     holder.add(model);
   }
+  const models = Object.values(weapons);
   const flash = createFlash();
   let held = weapons.rifle;
   let recoil = 0, kick = 1;
@@ -93,7 +94,7 @@ export function createViewModel() {
     },
     update(seconds: number, state: ViewState, view: PerspectiveCamera): void {
       held = weapons[state.weapon];
-      for (const weapon of Object.values(weapons)) weapon.model.visible = weapon === held;
+      for (const weapon of models) weapon.model.visible = weapon === held;
       const { model, magazine, leftHand, rest, tip, grab } = held;
       if (flash.parent !== model) model.add(flash);
       flash.position.copy(tip);
@@ -146,7 +147,7 @@ export function createViewModel() {
 
       // same sun direction as in the world, dimmed under rock
       shade += ((state.isUnderRock ? 0.3 : 1) - shade) * (1 - Math.exp(-3 * seconds));
-      sun.position.set(0.5, 0.75, 0.35).applyQuaternion(view.quaternion.clone().invert());
+      sun.position.set(0.5, 0.75, 0.35).applyQuaternion(turned.copy(view.quaternion).invert());
       sun.intensity = 2.4 * shade;
       sky.intensity = 1.6 * shade;
       fill.intensity = 1.6 * shade;
