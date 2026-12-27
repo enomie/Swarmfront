@@ -181,6 +181,9 @@ src/
 │   ├── props.test.ts
 │   ├── props.ts
 │   ├── rays.ts
+│   ├── sand-grain.test.ts
+│   ├── sand-grain.ts
+│   ├── sand.ts
 │   ├── sky.ts
 │   ├── surface.test.ts
 │   └── surface.ts

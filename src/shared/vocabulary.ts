@@ -16,6 +16,8 @@ export const TERMS = {
   strata: 'Horizontal rock layers. Not: stripes, bands.',
   prop: 'Scattered object standing on the terrain: boulder. Not: decoration.',
   boulder: 'A loose rock standing on the terrain; kinds: block, slab, pillar, rubble (small, not solid). Not: stone.',
+  sandRipple: 'Wind line on level sand, only shading. Not: wave, dune.',
+  sandGrain: 'Near surface grain of the sand.',
   flyCamera: 'Free flying viewer camera.',
   soldier: 'The human character a player or NPC controls. Not: trooper, marine.',
   walker: 'Movement of a soldier on foot, including collision.',

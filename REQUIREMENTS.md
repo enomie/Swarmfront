@@ -15,6 +15,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Mountain walls have no terrain steps.
 - Rock walls have no thin skins, pinholes or narrow tears; cave openings are rounded generously.
 - The terrain has no jagged corners; smoothing it must not cost frame rate.
+- Sand has a near grain, and wind ripples with relief where it is flat; this must be fast in the first person view.
 - No plants for now; the owner will have them made anew later.
 - Many rocks, large ones too.
 - Much cooler rocks that fit the terrain, lying and standing: at least three different instanced shapes, rotated and resized.
