@@ -1,0 +1,5 @@
+{
+  "title": "Canyon terrain",
+  "controls": "Drag: look · WASD: fly · Space / C: up / down · Shift: faster · L: lamp",
+  "loading": "Building terrain …"
+}

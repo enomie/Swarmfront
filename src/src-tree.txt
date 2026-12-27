@@ -1,0 +1,25 @@
+src/
+├── app/
+│   ├── locales/
+│   │   ├── de.json
+│   │   └── en.json
+│   ├── fly-camera.ts
+│   ├── i18n.test.ts
+│   └── i18n.ts
+├── shared/
+│   ├── config.ts
+│   └── vocabulary.ts
+├── terrain/
+│   ├── density.test.ts
+│   ├── density.ts
+│   ├── mesh-worker.ts
+│   ├── noise.ts
+│   ├── surface-nets.test.ts
+│   └── surface-nets.ts
+├── world/
+│   ├── chunks.ts
+│   ├── material.ts
+│   ├── props.ts
+│   └── sky.ts
+├── main.ts
+└── style.css

@@ -1,0 +1,27 @@
+import { Color, DoubleSide, MeshStandardNodeMaterial } from 'three/webgpu';
+import { color, float, mix, mx_noise_float, normalWorld, positionWorld, sin, smoothstep, vec3 } from 'three/tsl';
+
+/** Sand on flat ground, layered rock on walls and ceilings, darker under ground. */
+export function createTerrainMaterial(): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({ roughness: 0.95 });
+  material.shadowSide = DoubleSide;
+  const at = positionWorld;
+
+  const warp = mx_noise_float(at.mul(0.08)).mul(1.6);
+  const height = at.y.add(warp);
+  const broad = sin(height.mul(0.9)).mul(0.5).add(0.5);
+  const fine = mx_noise_float(vec3(at.x.mul(0.05), height.mul(1.7), at.z.mul(0.05))).mul(0.5).add(0.5);
+  const rock = mix(mix(color(new Color(0x6e4a32)), color(new Color(0xa9774c)), broad), color(new Color(0xc99c69)), smoothstep(0.55, 0.8, fine))
+    .mul(mx_noise_float(at.mul(0.9)).mul(0.12).add(1));
+
+  const ripple = sin(at.x.mul(3.1).add(at.z.mul(1.3)).add(mx_noise_float(at.mul(0.25)).mul(5))).mul(0.025);
+  const sand = mix(color(new Color(0xc98f5c)), color(new Color(0xe2bd85)), mx_noise_float(at.mul(0.03)).mul(0.5).add(0.5))
+    .mul(ripple.add(1))
+    .mul(mx_noise_float(at.mul(2.5)).mul(0.06).add(1));
+
+  const flat = smoothstep(0.72, 0.9, normalWorld.y.add(mx_noise_float(at.mul(0.35)).mul(0.08)));
+  // cave light: the deeper, the less sky light arrives
+  const depth = smoothstep(float(-26), float(-4), at.y).mul(0.45).add(0.55);
+  material.colorNode = mix(rock, sand, flat).mul(depth);
+  return material;
+}
