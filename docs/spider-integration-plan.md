@@ -12,6 +12,7 @@ Spiders, animals and destructible plants in Swarmfront. All of it comes from the
 |---|---|
 | Creature motion and data | `spider`, `src/core/`, `src/shared/` |
 | Creature drawing | `spider`, `src/render/`, separated from the demo scenery |
+| Animals (being built on `feat/tiger`) | `spider`, `src/animals/` |
 | Plant system, new plant shapes | `spider`, `src/plants/` |
 | Common building blocks of both | `spider`, one new module |
 | Alien plant species, where things spawn and grow, AI, damage, sounds | Swarmfront |
@@ -29,7 +30,7 @@ Each step ends runnable, tested, committed, and is shown to the owner before the
 
 | Step | Project | Content | Visible afterwards |
 |---|---|---|---|
-| 1 | spider | Review the creature and plant code; report the findings, the owner decides what gets fixed | A list of findings |
+| 1 | spider | Review the creature, animal and plant code; report the findings, the owner decides what gets fixed | A list of findings |
 | 2 | spider | Common building blocks in one module; split the large creature files into clear parts, behavior unchanged | Nothing new: spider behaves as before |
 | 3 | spider | Separate creature drawing from the demo scenery; move the generic part of plant breaking into `src/plants/` | Nothing new |
 | 4 | Swarmfront | Sync script and first copy; one spider walks the canyon, its walls and caves | A spider |
