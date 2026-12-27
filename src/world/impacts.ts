@@ -2,12 +2,11 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Color, Group, Vector3 } from 'three/webgpu';
 import { createDecals } from './decals';
 import { DUST_SAND, type Dust } from './dust';
+import { createFire } from './fire';
 import { createParticles, type ParticleKind } from './particles';
 import { surfaceKind } from './surface';
 
 const ROCK_DUST = new Color(0x9a7455);
-const SMOKE = new Color(0x8d877f);
-const FIRE = new Color(0xff8a1f);
 
 /** What shots and explosions leave behind, depending on sand or rock. */
 export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust) {
@@ -15,7 +14,8 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
   const particles = createParticles(rapier, world);
   const holes = createDecals(rapier, world, 80, 1, 14);
   const scorches = createDecals(rapier, world, 8, 10, 30);
-  root.add(particles.root, holes.root, scorches.root);
+  const fire = createFire();
+  root.add(particles.root, holes.root, scorches.root, fire.root);
   const velocity = new Vector3(), at = new Vector3();
 
   /** throws `count` particles into the half space around `direction` */
@@ -55,20 +55,21 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
     explosion(point: Vector3, normal: Vector3): void {
       const isSand = surfaceKind(normal.y) === 'sand';
       const ground = isSand ? DUST_SAND : ROCK_DUST;
-      for (let i = 0; i < 34; i++) {
-        velocity.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize()
-          .addScaledVector(normal, 0.7).multiplyScalar(5 + Math.random() * 11);
-        const color = i < 10 ? FIRE : i < 20 ? SMOKE : ground;
-        const size: [number, number] = [0.7, 3 + Math.random() * 3];
-        dust.puff({ at: point, velocity, size, life: i < 10 ? 0.45 : 1.6 + Math.random(), opacity: 0.75, color });
+      fire.explode(point, normal);
+      // only a little dust, the flames are the show
+      for (let i = 0; i < 5; i++) {
+        velocity.set(Math.random() - 0.5, 0, Math.random() - 0.5).normalize().multiplyScalar(6).addScaledVector(normal, 1);
+        dust.puff({ at: point, velocity, size: [0.5, 2.2], life: 0.9, opacity: 0.3, color: ground });
       }
+      // embers
       spray('spark', point, normal, 40, 22, 1, 1.5, 0.55);
       spray('chip', point, normal, 34, 11, 0.8, 0.13, 6);
-      if (isSand) spray('grain', point, normal, 60, 12, 0.7, 0.06, 1.3);
+      if (isSand) spray('grain', point, normal, 20, 12, 0.7, 0.06, 1.3);
       scorches.add(point, normal, 5, 0x170f0a, 0.85);
     },
     update(seconds: number): void {
       particles.update(seconds);
+      fire.update(seconds);
       holes.update(seconds);
       scorches.update(seconds);
     },

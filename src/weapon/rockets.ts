@@ -1,13 +1,13 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import {
-  Color, ConeGeometry, Group, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PointLight, SphereGeometry, Vector3,
+  Color, ConeGeometry, Group, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PointLight, Vector3,
 } from 'three/webgpu';
 import { ROCKET_SPEED, WEAPONS } from '../shared/config';
 import type { Dust } from '../world/dust';
+import { blastGlow } from '../world/fire-timing';
 import type { Impacts } from '../world/impacts';
 
 const POOL = 6;
-const BLAST_SECONDS = 0.55;
 const SMOKE = new Color(0x8d877f);
 
 /** Flying projectiles of the launcher, with smoke trail and explosion. */
@@ -21,11 +21,8 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
     root.add(mesh);
     return { mesh, direction: new Vector3(), travelled: 0 };
   });
-  const ball = new Mesh(new SphereGeometry(1, 14, 10), new MeshBasicNodeMaterial({ color: 0xffc36a, transparent: true }));
-  const light = new PointLight(0xff9a3c, 0, 45, 1.5);
-  const core = new Mesh(ball.geometry, new MeshBasicNodeMaterial({ color: 0xfff6d0, transparent: true }));
-  ball.visible = core.visible = false;
-  root.add(ball, core, light);
+  const light = new PointLight(0xff8a2c, 0, 55, 1.5);
+  root.add(light);
   let next = 0, blast = Infinity;
 
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 });
@@ -38,9 +35,7 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
     blast = 0;
     detonation = where.copy(point);
     // lifted off the surface, or half of the fireball is buried
-    ball.position.copy(point).addScaledVector(surfaceNormal, 0.8);
-    core.position.copy(ball.position);
-    light.position.copy(ball.position);
+    light.position.copy(point).addScaledVector(surfaceNormal, 1.5);
     impacts.explosion(point, surfaceNormal);
   };
 
@@ -90,15 +85,7 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
         }
       }
       blast += seconds;
-      const t = blast / BLAST_SECONDS;
-      ball.visible = t < 1;
-      core.visible = t < 0.4;
-      light.intensity = t < 1 ? 500 * (1 - t) : 0;
-      if (t >= 1) return;
-      ball.scale.setScalar(1 + 4.2 * Math.sqrt(t));
-      core.scale.setScalar(0.8 + 4 * t);
-      (ball.material as MeshBasicNodeMaterial).opacity = 0.9 * (1 - t);
-      (core.material as MeshBasicNodeMaterial).opacity = Math.max(0, 1 - t * 2.5);
+      light.intensity = 700 * blastGlow(blast);
     },
   };
 }

@@ -68,6 +68,9 @@ src/
 │   ├── decals.ts
 │   ├── dust-texture.ts
 │   ├── dust.ts
+│   ├── fire-timing.test.ts
+│   ├── fire-timing.ts
+│   ├── fire.ts
 │   ├── impacts.ts
 │   ├── material.ts
 │   ├── particles.ts

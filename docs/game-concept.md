@@ -33,7 +33,7 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 
 - Shots: sparks and chips on rock, a spurt of sand on sand, holes that fade.
 - Rockets: fireball, flying rocks, scorch mark, the view shakes if the blast is close.
-- Planned: rocket explosions show flames, with very little dust.
+- Rocket explosions are flames (boiling fireball, jets, short afterburn) with very little dust.
 - No damage from explosions yet.
 
 ## Destructible terrain

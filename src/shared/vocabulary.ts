@@ -33,6 +33,7 @@ export const TERMS = {
   locale: 'The language of the interface.',
   decal: 'Mark left on the terrain: bullet hole or scorch.',
   particle: 'Small flying thing: spark, chip or grain.',
+  flame: 'Burning gas of an explosion: billow (fireball), tongue (jet) or lick (small flame left burning).',
   weapon: 'What a soldier shoots with: rifle, pistol or rocket launcher. Not: gun.',
 } as const;
 
