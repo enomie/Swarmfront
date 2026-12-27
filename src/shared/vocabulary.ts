@@ -15,6 +15,7 @@ export const TERMS = {
   mesa: 'Flat topped rock mountain with layered walls.',
   strata: 'Horizontal rock layers. Not: stripes, bands.',
   prop: 'Scattered object standing on the terrain: boulder. Not: decoration.',
+  boulder: 'A loose rock standing on the terrain; kinds: block, slab, pillar, rubble (small, not solid). Not: stone.',
   flyCamera: 'Free flying viewer camera.',
   soldier: 'The human character a player or NPC controls. Not: trooper, marine.',
   walker: 'Movement of a soldier on foot, including collision.',

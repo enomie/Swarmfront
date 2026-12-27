@@ -28,7 +28,8 @@ interface Chunk {
 /** Loads chunks around the viewer, unloads far ones, and keeps colliders close by. */
 export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, material: Material, blasts: BlastLog, footprints: FootprintLog,) {
   const root = new Group();
-  const props = createProps();
+  const props = createProps(rapier, world, material);
+  root.add(props.root);
   const chunks = new Map<string, Chunk>();
   const pending = new Set<string>();
   let centerX = 0, centerZ = 0;
@@ -60,17 +61,14 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
     return geometry;
   };
 
-  /** props whose ground was blasted away are gone */
-  const scatterProps = (x: number, z: number, build: ChunkBuild, craters: Crater[]): Group =>
-    props.scatter(x, z, build.base, (px, py, pz) => craters.some((c) => Math.hypot(px - c.x, py - c.y, pz - c.z) < c.radius));
-
   const add = (x: number, z: number, build: ChunkBuild, built: ChunkBlasts): void => {
     isDirty = areDentsStale = true;
     const mesh = new Mesh(createGeometry(build.mesh), material);
     mesh.castShadow = mesh.receiveShadow = true;
     const group = new Group();
     group.position.set(x * CHUNK_SIZE, 0, z * CHUNK_SIZE);
-    group.add(mesh, scatterProps(x, z, build, built.craters));
+    group.add(mesh);
+    props.set(`${x},${z}`, x, z, build.base, built.craters);
     root.add(group);
     chunks.set(`${x},${z}`, {
       x, z, group, build, craterCount: built.craters.length, dentCount: built.dents.length, collider: null,
@@ -89,7 +87,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
     release(chunk);
     if (chunk.collider) world.removeCollider(chunk.collider, false);
     (chunk.group.children[0] as Mesh).geometry.dispose();
-    props.release(chunk.group.children[1] as Group);
+    props.remove(key);
     root.remove(chunk.group);
     chunks.delete(key);
   };
@@ -123,9 +121,10 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
     chunk.craterCount = craters.length;
     chunk.dentCount = built.dents.length;
     redraw(chunk);
-    props.release(chunk.group.children[1] as Group);
-    chunk.group.remove(chunk.group.children[1]!);
-    chunk.group.add(scatterProps(chunk.x, chunk.z, build, craters));
+    // prints on a boulder that is gone would hang in the air
+    for (const { position, reach } of props.set(`${chunk.x},${chunk.z}`, chunk.x, chunk.z, build.base, craters)) {
+      footprints.erase(position, reach * 1.3);
+    }
     if (!chunk.collider) return;
     world.removeCollider(chunk.collider, false);
     chunk.collider = createCollider(chunk);
@@ -228,10 +227,13 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
         world.removeCollider(chunk.collider, false);
         chunk.collider = null;
       }
+      if (!isNear) props.setSolid(`${chunk.x},${chunk.z}`, false);
     }
     for (const [dx, dz] of offsets) {
       if (Math.max(Math.abs(dx), Math.abs(dz)) > COLLIDER_RADIUS) continue;
       const chunk = chunks.get(`${centerX + dx},${centerZ + dz}`);
+      // the boulders of a chunk are solid from the same frame on as its ground
+      if (chunk) props.setSolid(`${chunk.x},${chunk.z}`, true);
       if (!chunk || chunk.collider || chunk.build.solid.indices.length === 0) continue;
       chunk.collider = createCollider(chunk);
       return true;
@@ -241,6 +243,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
 
   return {
     root,
+    isBoulder: props.isBoulder,
     /** returns the craters that changed the collision, so effects can settle on the new surface */
     update(x: number, z: number): Crater[] {
       const nextX = Math.floor(x / CHUNK_SIZE), nextZ = Math.floor(z / CHUNK_SIZE);
@@ -255,6 +258,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
         // one collider per frame, so stay dirty while there are more to build
         isDirty = updateColliders();
       }
+      props.update(centerX, centerZ);
       world.step();
       if (areDentsStale || hasNewBlasts) updateDents();
       areDentsStale = false;

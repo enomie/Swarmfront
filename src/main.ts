@@ -65,14 +65,14 @@ async function start(): Promise<void> {
   scene.add(chunks.root);
   const sky = createSky(scene);
   const input = createInput(renderer.domElement);
-  const walker = createWalker(RAPIER, world, input);
+  const walker = createWalker(RAPIER, world, input, chunks.isBoulder);
   const flyCamera = createFlyCamera(camera, input);
   const viewModel = createViewModel();
   const arsenal = createArsenal();
   const footsteps = createFootsteps();
   const dust = createDust();
-  const impacts = createImpacts(RAPIER, world, dust, blasts, audio);
-  const footprints = createFootprints(RAPIER, world, footprintLog);
+  const impacts = createImpacts(RAPIER, world, dust, blasts, audio, chunks.isBoulder);
+  const footprints = createFootprints(RAPIER, world, footprintLog, chunks.isBoulder);
   const shots = createShots(RAPIER, world, impacts);
   const shake = createShake();
   const rockets = createRockets(RAPIER, world, dust, impacts, audio);

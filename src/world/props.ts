@@ -1,82 +1,155 @@
+import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import {
-  BufferGeometry, Color, DodecahedronGeometry, Group, InstancedMesh,
-  Matrix4, MeshStandardNodeMaterial, Quaternion, Vector3,
+  BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, type Material,
 } from 'three/webgpu';
-import { BufferAttribute } from 'three/webgpu';
-import { CHUNK_SIZE, SEED } from '../shared/config';
-import { column } from '../terrain/density';
-import { random } from '../terrain/noise';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { BOULDER } from '../shared/config';
+import type { Crater } from '../terrain/blasts';
 import type { ChunkMesh } from '../terrain/surface-nets';
+import { isBlasted, placeBoulders, type Boulder } from './boulder-placement';
+import { BOULDER_KINDS, boulderSurface, type BoulderKind } from './boulder-shapes';
 
-const UP = new Vector3(0, 1, 0);
-
-function paint(geometry: BufferGeometry, color: number): BufferGeometry {
-  const flat = geometry.index ? geometry.toNonIndexed() : geometry;
-  const { r, g, b } = new Color(color);
-  const colors = new Float32Array(flat.getAttribute('position').count * 3);
-  for (let i = 0; i < colors.length; i += 3) colors.set([r, g, b], i);
-  flat.setAttribute('color', new BufferAttribute(colors, 3));
-  flat.deleteAttribute('uv');
-  return flat;
-}
-
-function boulder(): BufferGeometry {
-  const geometry = new DodecahedronGeometry(1, 1);
+function createGeometry(kind: BoulderKind, detail: number): BufferGeometry {
+  const ball = new IcosahedronGeometry(1, detail);
+  ball.deleteAttribute('normal');
+  ball.deleteAttribute('uv');
+  const geometry = mergeVertices(ball);
+  const surface = boulderSurface(kind);
   const position = geometry.getAttribute('position');
-  const point = new Vector3();
   for (let i = 0; i < position.count; i++) {
-    point.fromBufferAttribute(position, i);
-    // hashed from the position, so shared corners stay together
-    point.multiplyScalar(0.75 + random(Math.round(point.x * 50), Math.round(point.y * 50), Math.round(point.z * 50), SEED) * 0.5);
-    position.setXYZ(i, point.x, point.y * 0.65, point.z);
+    position.setXYZ(i, ...surface(position.getX(i), position.getY(i), position.getZ(i)));
   }
   geometry.computeVertexNormals();
-  return paint(geometry, 0x8a6a4c);
+  // the terrain material asks how much sky a point sees; boulders stand in the open
+  geometry.setAttribute('sky', new BufferAttribute(new Float32Array(position.count).fill(1), 1));
+  return geometry;
 }
 
-/** Boulders, placed on the flat parts of a chunk. */
-export function createProps() {
-  const material = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
-  const geometry = boulder();
-  /** places tried per chunk */
-  const ATTEMPTS = 90;
-  /** part of the places that gets a boulder */
-  const BOULDER_SHARE = 0.45;
-  const MIN_SIZE = 0.3, MAX_SIZE = 1.8;
+interface Placed extends Boulder {
+  matrix: Matrix4;
+}
+
+interface Patch {
+  x: number;
+  z: number;
+  boulders: Placed[];
+  colliders: RAPIER.Collider[] | null;
+}
+
+/**
+ * The boulders of all chunks. Each kind is one instanced mesh per level of detail, so their number
+ * costs no draw calls; they wear the terrain material, so rock layers and sand run across them.
+ */
+export function createProps(rapier: typeof RAPIER, world: RAPIER.World, material: Material) {
+  const root = new Group();
+  const createPool = (geometry: BufferGeometry, capacity: number, hasShadow: boolean): InstancedMesh => {
+    const mesh = new InstancedMesh(geometry, material, capacity);
+    mesh.count = 0;
+    mesh.visible = false;
+    mesh.frustumCulled = false;
+    mesh.castShadow = hasShadow;
+    mesh.receiveShadow = true;
+    root.add(mesh);
+    return mesh;
+  };
+  const kinds = Object.fromEntries(BOULDER_KINDS.map((kind) => {
+    const isRubble = kind === 'rubble';
+    return [kind, {
+      near: createPool(createGeometry(kind, isRubble ? 1 : BOULDER.nearDetail), BOULDER.nearCapacity, !isRubble),
+      far: isRubble ? null : createPool(createGeometry(kind, BOULDER.farDetail), BOULDER.farCapacity, false),
+      // the corners of the collider
+      hull: createGeometry(kind, BOULDER.farDetail).getAttribute('position').array as Float32Array,
+    }];
+  })) as Record<BoulderKind, { near: InstancedMesh; far: InstancedMesh | null; hull: Float32Array }>;
+
+  const patches = new Map<string, Patch>();
+  const handles = new Set<number>();
+  let isDirty = false;
+  let drawnX = 0, drawnZ = 0;
+
+  const createCollider = ({ kind, position, turn, scale }: Placed): RAPIER.Collider | null => {
+    const points = kinds[kind].hull.map((value, i) => value * scale.getComponent(i % 3));
+    const desc = rapier.ColliderDesc.convexHull(points);
+    if (!desc) return null;
+    const collider = world.createCollider(desc.setTranslation(position.x, position.y, position.z).setRotation(turn));
+    handles.add(collider.handle);
+    return collider;
+  };
+
+  const dropColliders = (patch: Patch): void => {
+    for (const collider of patch.colliders ?? []) {
+      handles.delete(collider.handle);
+      world.removeCollider(collider, false);
+    }
+    patch.colliders = null;
+  };
+
+  /** rubble has no collider, or soldiers would stumble over every piece */
+  const addColliders = (patch: Patch): void => {
+    patch.colliders = patch.boulders.filter((b) => b.kind !== 'rubble').map(createCollider).filter((c) => c !== null);
+  };
+
+  const fill = (centerX: number, centerZ: number): void => {
+    for (const { near, far } of Object.values(kinds)) {
+      near.count = 0;
+      if (far) far.count = 0;
+    }
+    for (const patch of patches.values()) {
+      const distance = Math.max(Math.abs(patch.x - centerX), Math.abs(patch.z - centerZ));
+      for (const { kind, matrix } of patch.boulders) {
+        const { near, far } = kinds[kind];
+        const range = far ? BOULDER.nearRange : BOULDER.rubbleRange;
+        const mesh = distance <= range ? near : far;
+        if (mesh && mesh.count < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.count++, matrix);
+      }
+    }
+    for (const { near, far } of Object.values(kinds)) {
+      for (const mesh of [near, far]) {
+        if (!mesh) continue;
+        mesh.visible = mesh.count > 0;
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+    }
+  };
 
   return {
-    scatter(chunkX: number, chunkZ: number, data: ChunkMesh, isGone: (x: number, y: number, z: number) => boolean): Group {
-      const { positions, normals } = data;
-      const matrices: Matrix4[] = [];
-      const count = positions.length / 3;
-      const point = new Vector3(), scale = new Vector3(), turn = new Quaternion();
-      for (let n = 0; n < ATTEMPTS && count > 0; n++) {
-        const roll = (salt: number): number => random(chunkX, chunkZ, n * 8 + salt, SEED);
-        const i = Math.floor(roll(0) * count) * 3;
-        point.set(positions[i]!, positions[i + 1]!, positions[i + 2]!);
-        if (normals[i + 1]! < 0.85) continue;
-        // only on the open ground, never inside caves
-        const ground = column(chunkX * CHUNK_SIZE + point.x, chunkZ * CHUNK_SIZE + point.z).height;
-        if (Math.abs(point.y - ground) > 2.5) continue;
-        if (roll(1) > BOULDER_SHARE) continue;
-        // most are small, a few are large
-        scale.setScalar(MIN_SIZE + (MAX_SIZE - MIN_SIZE) * roll(2) ** 2);
-        turn.setFromAxisAngle(UP, roll(3) * Math.PI * 2);
-        // checked last, so the other boulders stay where they were
-        if (isGone(chunkX * CHUNK_SIZE + point.x, point.y, chunkZ * CHUNK_SIZE + point.z)) continue;
-        matrices.push(new Matrix4().compose(point, turn, scale));
+    root,
+    /** (re)places the boulders of a chunk; returns those that a crater took away */
+    set(key: string, x: number, z: number, ground: ChunkMesh, craters: readonly Crater[]): Boulder[] {
+      const old = patches.get(key);
+      const all = placeBoulders(x, z, ground).map((b) => ({ ...b, matrix: new Matrix4().compose(b.position, b.turn, b.scale) }));
+      const patch: Patch = { x, z, boulders: all.filter((b) => !isBlasted(b, craters)), colliders: null };
+      patches.set(key, patch);
+      isDirty = true;
+      const gone = old ? old.boulders.filter((b) => isBlasted(b, craters)) : [];
+      if (old?.colliders) {
+        dropColliders(old);
+        addColliders(patch);
       }
-      const group = new Group();
-      if (matrices.length > 0) {
-        const mesh = new InstancedMesh(geometry, material, matrices.length);
-        matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
-        mesh.castShadow = mesh.receiveShadow = true;
-        group.add(mesh);
-      }
-      return group;
+      return gone;
     },
-    release(group: Group): void {
-      for (const mesh of group.children) (mesh as InstancedMesh).dispose();
+    remove(key: string): void {
+      const patch = patches.get(key);
+      if (!patch) return;
+      dropColliders(patch);
+      patches.delete(key);
+      isDirty = true;
+    },
+    /** colliders only close to the viewer */
+    setSolid(key: string, isSolid: boolean): void {
+      const patch = patches.get(key);
+      if (!patch || isSolid === (patch.colliders !== null)) return;
+      if (isSolid) addColliders(patch);
+      else dropColliders(patch);
+    },
+    isBoulder: (collider: RAPIER.Collider): boolean => handles.has(collider.handle),
+    /** draws anew when chunks came or went or the viewer changed chunks */
+    update(centerX: number, centerZ: number): void {
+      if (!isDirty && centerX === drawnX && centerZ === drawnZ) return;
+      isDirty = false;
+      drawnX = centerX;
+      drawnZ = centerZ;
+      fill(centerX, centerZ);
     },
   };
 }

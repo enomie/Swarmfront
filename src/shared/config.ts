@@ -25,6 +25,32 @@ export const BLAST = {
   dentDepth: 0.15,
 } as const;
 
+/** where the soldier starts; boulders keep this far off */
+export const SPAWN = { x: 0, z: 8, clearance: 5 } as const;
+
+/** groups of boulders, lengths in meters, ranges in chunks */
+export const BOULDER = {
+  /** places tried per chunk for a large one */
+  groups: 16,
+  /** part of the places that gets one, on open ground and at the foot of a wall */
+  openShare: 0.3,
+  wallShare: 0.8,
+  wallDistance: 7,
+  wallHeight: 4,
+  /** smallest and largest scale */
+  size: { block: [0.6, 2.4], slab: [0.7, 2.2], pillar: [0.7, 1.9], rubble: [0.12, 0.45] },
+  /** most extra rubble pieces around a large one */
+  rubble: 6,
+  /** part of the height that is under ground */
+  sunk: 0.22,
+  nearRange: 1,
+  rubbleRange: 2,
+  nearDetail: 5,
+  farDetail: 1,
+  nearCapacity: 1500,
+  farCapacity: 3000,
+} as const;
+
 export const FOG_COLOR = 0xd9b48a;
 export const SKY_COLOR = 0x8fa7c4;
 

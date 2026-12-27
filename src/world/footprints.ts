@@ -79,7 +79,7 @@ function createSoles(color: DataTexture, relief: DataTexture, depth: number): In
 /** Marks of boot prints: in the dent where the terrain has one, flat otherwise. */
 export function createFootprints(
   rapier: typeof RAPIER, world: RAPIER.World,
-  log: FootprintLog,
+  log: FootprintLog, isBoulder: (collider: RAPIER.Collider) => boolean,
 ) {
   const root = new Group();
   const color = createTexture((u, v) => [255, 255, 255, sole(u, v) * 255]);
@@ -114,7 +114,7 @@ export function createFootprints(
         log.add({
           x: foot.x, y: position.y - hit.timeOfImpact, z: foot.z, nx, ny, nz,
           yaw, scale: foot.scale,
-          sky: skyView(foot.x, position.y - hit.timeOfImpact, foot.z, nx, ny, nz, isRock), isSoft: surfaceKind(ny) === 'sand',
+          sky: skyView(foot.x, position.y - hit.timeOfImpact, foot.z, nx, ny, nz, isRock), isSoft: surfaceKind(ny, isBoulder(hit.collider)) === 'sand',
         });
       }
     },

@@ -36,12 +36,12 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
   let detonation: Vector3 | null = null;
   const where = new Vector3();
 
-  const explode = (point: Vector3, surfaceNormal: Vector3, isHit: boolean): void => {
+  const explode = (point: Vector3, surfaceNormal: Vector3, hit: RAPIER.Collider | null): void => {
     blast = 0;
     detonation = where.copy(point);
     // lifted off the surface, or half of the fireball is buried
     light.position.copy(point).addScaledVector(surfaceNormal, 1.5);
-    impacts.explosion(point, surfaceNormal, isHit);
+    impacts.explosion(point, surfaceNormal, hit);
   };
 
   return {
@@ -93,7 +93,7 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
           if (hit) normal.set(hit.normal.x, hit.normal.y, hit.normal.z);
           else normal.copy(direction).negate();
           if (normal.dot(direction) > 0) normal.negate();
-          explode(position, normal, hit !== null);
+          explode(position, normal, hit?.collider ?? null);
         }
       }
       blast += seconds;

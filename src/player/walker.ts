@@ -1,7 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three/webgpu';
 import type { Input } from '../app/input';
-import { JETPACK, MIN_Y, SOLDIER } from '../shared/config';
+import { JETPACK, MIN_Y, SOLDIER, SPAWN } from '../shared/config';
 import { column } from '../terrain/density';
 import { surfaceKind, type SurfaceKind } from '../world/surface';
 import { createJetpack, updateJetpack } from './jetpack';
@@ -10,7 +10,7 @@ import { steer } from './movement';
 import { aimRay } from '../world/rays';
 
 /** A soldier on foot: a capsule moved by Rapier's character controller. */
-export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: Input) {
+export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: Input, isBoulder: (collider: RAPIER.Collider) => boolean) {
   const { radius, halfHeight, eye } = SOLDIER;
   const controller = world.createCharacterController(0.02);
   controller.setMaxSlopeClimbAngle((52 * Math.PI) / 180);
@@ -34,7 +34,7 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
     isWaiting = true;
   };
   const spawn = (x: number, z: number): void => teleport(x, column(x, z).height + 2, z);
-  spawn(0, 8);
+  spawn(SPAWN.x, SPAWN.z);
 
   return {
     teleport,
@@ -48,7 +48,7 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
     /** what the feet stand on */
     ground(): SurfaceKind {
       const hit = world.castRayAndGetNormal(aimRay(down, position), halfHeight + radius + 0.5, true, undefined, undefined, collider);
-      return surfaceKind(hit?.normal.y ?? 1);
+      return surfaceKind(hit?.normal.y ?? 1, hit !== null && isBoulder(hit.collider));
     },
     eyePosition: (out: Vector3): Vector3 => out.copy(position).setY(position.y + eye),
     update(seconds: number): void {

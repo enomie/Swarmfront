@@ -159,6 +159,9 @@ src/
 │   ├── scope.ts
 │   └── shots.ts
 ├── world/
+│   ├── boulder-placement.test.ts
+│   ├── boulder-placement.ts
+│   ├── boulder-shapes.ts
 │   ├── chunks.ts
 │   ├── decals.ts
 │   ├── dust-texture.ts

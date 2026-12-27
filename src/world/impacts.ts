@@ -14,7 +14,7 @@ const ROCK_DUST = new Color(0x9a7455);
 const RICOCHETS = ['ricochetHigh1', 'ricochetHigh2', 'ricochetLow1', 'ricochetLow2', 'ricochetBuzz'];
 
 /** What shots and explosions leave behind, depending on sand or rock. */
-export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, blasts: BlastLog, audio: Audio) {
+export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, blasts: BlastLog, audio: Audio, isBoulder: (collider: RAPIER.Collider) => boolean) {
   const root = new Group();
   const particles = createParticles(rapier, world);
   const sink = (point: Vector3): void => {
@@ -44,13 +44,17 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
   return {
     root,
     /** `power` scales with the weapon */
-    bullet(point: Vector3, normal: Vector3, incoming: Vector3, power: number): void {
+    bullet(point: Vector3, normal: Vector3, incoming: Vector3, power: number, target: RAPIER.Collider): void {
       // before the mark, which lies down in the dent
-      blasts.add({
-        kind: 'dent', x: point.x, y: point.y, z: point.z, nx: normal.x, ny: normal.y, nz: normal.z,
-        radius: BLAST.dentRadius, depth: BLAST.dentDepth,
-      });
-      const isSand = surfaceKind(normal.y) === 'sand';
+      // a boulder takes only the mark: a dent would sink it below the surface
+      const isHard = isBoulder(target);
+      if (!isHard) {
+        blasts.add({
+          kind: 'dent', x: point.x, y: point.y, z: point.z, nx: normal.x, ny: normal.y, nz: normal.z,
+          radius: BLAST.dentRadius, depth: BLAST.dentDepth,
+        });
+      }
+      const isSand = surfaceKind(normal.y, isHard) === 'sand';
       fire.burst(point, normal, power);
       audio.playAt(isSand ? 'impactSand' : 'impactRock', point);
       // only rock throws a bullet off, and not every time
@@ -76,9 +80,10 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       dust.puff({ at, size: [0.2, 1 * power], life: 0.6, opacity: 0.7, color: ROCK_DUST });
       holes.add(point, normal, BLAST.dentRadius * 2, 0x140c07, 0.8);
     },
-    /** `isHit` is false for a rocket that burst in the air */
-    explosion(point: Vector3, normal: Vector3, isHit: boolean): void {
-      const isSand = surfaceKind(normal.y) === 'sand';
+    /** `target` is null for a rocket that burst in the air */
+    explosion(point: Vector3, normal: Vector3, target: RAPIER.Collider | null): void {
+      const isHit = target !== null;
+      const isSand = surfaceKind(normal.y, isHit && isBoulder(target)) === 'sand';
       const ground = isSand ? DUST_SAND : ROCK_DUST;
       const radius = isHit ? BLAST.craterRadius : 0;
       if (isHit) blasts.add({ kind: 'crater', x: point.x, y: point.y, z: point.z, radius });
