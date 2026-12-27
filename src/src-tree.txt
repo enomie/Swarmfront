@@ -11,7 +11,9 @@ src/
 │   ├── input.ts
 │   ├── menu.ts
 │   ├── toolbar.css
-│   └── toolbar.ts
+│   ├── toolbar.ts
+│   ├── view-link.test.ts
+│   └── view-link.ts
 ├── audio/
 │   ├── vendor/
 │   │   ├── beat-studio/

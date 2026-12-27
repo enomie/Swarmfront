@@ -2,6 +2,7 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { ACESFilmicToneMapping, PerspectiveCamera, PointLight, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { createFlyCamera } from './app/fly-camera';
 import { getLocale, onLocaleChange, t } from './app/i18n';
+import { formatViewLink, parseViewLink } from './app/view-link';
 import { createToolbar } from './app/toolbar';
 import { createAudio } from './audio/game-audio';
 import { createJetpackSound } from './player/jetpack-sound';
@@ -85,6 +86,23 @@ async function start(): Promise<void> {
     // the soldier lands where the flight ended
     if (!isFlying) walker.teleport(camera.position.x, camera.position.y, camera.position.z);
   });
+  const openViewLink = (): void => {
+    const view = parseViewLink(location.hash);
+    if (!view) return;
+    isFlying = view.isFlying;
+    input.look.yaw = view.yaw;
+    input.look.pitch = view.pitch;
+    if (isFlying) camera.position.set(view.x, view.y, view.z);
+    else walker.teleport(view.x, view.y, view.z);
+  };
+  openViewLink();
+  window.addEventListener('hashchange', openViewLink);
+  // replacing the entry neither fills the history nor fires hashchange
+  setInterval(() => {
+    const { x, y, z } = isFlying ? camera.position : walker.position;
+    const link = formatViewLink({ x, y, z, yaw: input.look.yaw, pitch: input.look.pitch, isFlying });
+    if (link !== location.hash) history.replaceState(null, '', link);
+  }, 500);
   input.onWheel((step) => {
     if (!walker.landing.isDown) cycleWeapon(arsenal, step);
   });
