@@ -3,8 +3,9 @@
   "magazines": "Magazines",
   "reloading": "Reloading",
   "outOfAmmo": "Out of ammunition",
+  "jetpack": "Jetpack",
   "title": "Canyon terrain",
-  "controls": "Click: mouse look · WASD: walk · Space: jump · Shift: run · Left button: fire · R: reload · L: lamp · F: fly",
+  "controls": "Click: mouse look · WASD: walk · Space: jump, hold: jetpack · Shift: run · Left button: fire · R: reload · L: lamp · F: fly",
   "flyControls": "WASD: fly · Space / C: up / down · Shift: faster · L: lamp · F: walk",
   "loading": "Building terrain …"
 }

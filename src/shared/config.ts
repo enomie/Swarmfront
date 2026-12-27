@@ -23,6 +23,15 @@ export const FALL_GRAVITY = 16;
 /** capsule of a soldier and the height of the eyes above its centre */
 export const SOLDIER = { radius: 0.35, halfHeight: 0.55, eye: 0.7 } as const;
 
+export const JETPACK = {
+  burnSeconds: 5,
+  rechargeSeconds: 10,
+  /** holding jump longer than this starts the thrust */
+  delaySeconds: 0.22,
+  acceleration: 30,
+  riseSpeed: 6,
+} as const;
+
 export const RIFLE = {
   roundsPerMagazine: 130,
   magazines: 4,

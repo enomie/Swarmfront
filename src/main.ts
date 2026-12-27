@@ -86,7 +86,7 @@ async function start(): Promise<void> {
     for (let i = 0; i < fired; i++) shots.fire(camera, walker.collider, tip);
     if (fired > 0) viewModel.shoot();
     shots.update(seconds);
-    hud.update(magazines, !isFlying);
+    hud.update(magazines, walker.jetpack, !isFlying);
 
     Object.assign(up.origin, walker.eyePosition(eye));
     viewModel.update(

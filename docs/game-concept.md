@@ -38,6 +38,7 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 ## Controls
 
 - WASD: move, Space: jump, Shift: run.
+- Holding Space: jetpack with limited fuel that recharges; shown in the helmet.
 - 1, 2, 3 or mouse wheel: choose weapon (proposed order: rifle, pistol, rocket launcher).
 
 ## Reloading

@@ -11,6 +11,8 @@ src/
 │   ├── hud.css
 │   └── hud.ts
 ├── player/
+│   ├── jetpack.test.ts
+│   ├── jetpack.ts
 │   ├── movement.test.ts
 │   ├── movement.ts
 │   ├── reload-motion.test.ts

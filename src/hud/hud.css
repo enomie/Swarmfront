@@ -108,3 +108,28 @@
 .is-low .hud-warning {
   color: #ffb13d;
 }
+
+.hud-jetpack {
+  position: absolute;
+  left: 5%;
+  bottom: 9%;
+  padding: 10px 14px;
+  font-size: 12px;
+  border-left: 2px solid var(--visor);
+  background: linear-gradient(to right, rgb(6 24 30 / 65%), transparent);
+}
+
+.hud-tank {
+  width: 140px;
+  height: 10px;
+  margin-top: 6px;
+  border: 1px solid var(--visor);
+}
+
+.hud-tank .hud-fill {
+  height: 100%;
+}
+
+.is-empty .hud-fill {
+  background: #ffb13d;
+}

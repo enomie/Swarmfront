@@ -21,6 +21,8 @@ export const TERMS = {
   tracer: 'Short visible streak of a shot.',
   impact: 'Where a shot hits, with its dust.',
   hud: 'The interface in the helmet visor. Not: ui, overlay.',
+  jetpack: 'Back-mounted thruster of a soldier, started by holding jump.',
+  fuel: 'What the jetpack burns. Not: energy, charge.',
   weapon: 'What a soldier shoots with: rifle, pistol or rocket launcher. Not: gun.',
 } as const;
 

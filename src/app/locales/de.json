@@ -3,8 +3,9 @@
   "magazines": "Magazine",
   "reloading": "Lädt nach",
   "outOfAmmo": "Keine Munition",
+  "jetpack": "Jetpack",
   "title": "Canyon-Terrain",
-  "controls": "Klick: Maussteuerung · WASD: gehen · Leertaste: springen · Shift: laufen · Linke Taste: schießen · R: nachladen · L: Lampe · F: fliegen",
+  "controls": "Klick: Maussteuerung · WASD: gehen · Leertaste: springen, halten: Jetpack · Shift: laufen · Linke Taste: schießen · R: nachladen · L: Lampe · F: fliegen",
   "flyControls": "WASD: fliegen · Leertaste / C: hoch / runter · Shift: schneller · L: Lampe · F: gehen",
   "loading": "Terrain wird gebaut …"
 }

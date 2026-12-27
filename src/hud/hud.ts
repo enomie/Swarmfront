@@ -1,5 +1,6 @@
 import { t } from '../app/i18n';
 import { RIFLE } from '../shared/config';
+import type { Jetpack } from '../player/jetpack';
 import type { Magazines } from '../weapon/magazines';
 import './hud.css';
 
@@ -26,8 +27,14 @@ export function createHud() {
   const magazines = Array.from({ length: RIFLE.magazines }, () => element(element(bars, 'hud-magazine'), 'hud-fill'));
   element(panel, 'hud-label').textContent = t('magazines');
 
+  const jet = element(root, 'hud-jetpack');
+  element(jet, 'hud-label').textContent = t('jetpack');
+  const fuel = element(element(jet, 'hud-tank'), 'hud-fill');
+
   return {
-    update(state: Magazines, isVisible: boolean): void {
+    update(state: Magazines, jetpack: Jetpack, isVisible: boolean): void {
+      fuel.style.width = `${jetpack.fuel * 100}%`;
+      jet.classList.toggle('is-empty', jetpack.fuel < LOW);
       root.hidden = !isVisible;
       const isReloading = state.reloading > 0;
       const isLow = state.loaded <= RIFLE.roundsPerMagazine * LOW;
