@@ -105,19 +105,19 @@ export function createFire() {
         const direction = random().addScaledVector(normal, 0.8).normalize();
         at.copy(point).addScaledVector(normal, 0.6).addScaledVector(direction, 0.8 + Math.random());
         velocity.copy(direction).multiplyScalar(2.5 + Math.random() * 3);
-        start('billow', at, velocity, 0.25, 0.9 + Math.random() * 1.1, 0.6 + Math.random() * 0.7, Math.random() * 0.12);
+        start('billow', at, velocity, 0.25, 0.9 + Math.random() * 1.1, 0.3 + Math.random() * 0.35, Math.random() * 0.05);
       }
       // jets of flame
       for (let i = 0; i < 11; i++) {
         velocity.copy(random()).addScaledVector(normal, 0.9).normalize().multiplyScalar(14 + Math.random() * 12);
-        start('tongue', at.copy(point).addScaledVector(normal, 0.4), velocity, 0.15, 0.35 + Math.random() * 0.35, 0.25 + Math.random() * 0.25);
+        start('tongue', at.copy(point).addScaledVector(normal, 0.4), velocity, 0.15, 0.35 + Math.random() * 0.35, 0.15 + Math.random() * 0.15);
       }
       // what is left burning on the ground
       for (let i = 0; i < 9; i++) {
         const offset = random();
         offset.addScaledVector(normal, -offset.dot(normal)).multiplyScalar(0.4 + Math.random() * 1.6);
         at.copy(point).add(offset).addScaledVector(normal, 0.1);
-        start('lick', at, velocity.copy(normal).lerp(UP, 0.7), 0.1, 0.16 + Math.random() * 0.2, 1.2 + Math.random() * 1.8, 0.3);
+        start('lick', at, velocity.copy(normal).lerp(UP, 0.7), 0.1, 0.16 + Math.random() * 0.2, 0.3 + Math.random() * 0.45, 0.15);
       }
     },
     update(seconds: number): void {
