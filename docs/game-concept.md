@@ -11,15 +11,20 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 
 - Creatures keep spawning all the time.
 - Spawning is never visible to any player.
-- Several kinds of spiders: fast and slow ones, large ones.
+- Several kinds of spiders: speed (fast to slow) and size (large to small) depend on the kind.
 - Other creatures of this world besides spiders.
 - Spiders come from the separate `spider` project (not integrated yet).
 
 ## Weapons and ammunition
 
-- Futuristic ballistic weapons.
-- 130 rounds per magazine, 4 magazines carried on the body.
+- Futuristic ballistic weapons: rifle, pistol and rocket launcher.
+- Rifle: 130 rounds per magazine, 4 magazines carried on the body.
 - When empty, the soldier has to walk to a supply point to restock.
+
+## Controls
+
+- WASD: move, Space: jump, Shift: run.
+- 1, 2, 3 or mouse wheel: choose weapon (proposed order: rifle, pistol, rocket launcher).
 
 ## Open questions
 
@@ -30,4 +35,4 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 - Supply points: proposal: one at the base, a few outposts further out.
 - Is the loaded magazine one of the 4? Proposal: yes.
 - Friendly fire? Proposal: off.
-- Small spiders as a further kind? (The request mentions "slow" twice.)
+- Ammunition of pistol and rocket launcher? Proposal: pistol with several magazines, only few rockets, both restocked at supply points.
