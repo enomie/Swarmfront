@@ -70,6 +70,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 ## Look and layout
 
 - First person with visible weapon and hands.
+- Hands grip anatomically correctly: the supporting hand on the rifle has its thumb on the left.
 - Icons for jetpack, pistol, rifle, rocket launcher, ammunition and lamp.
 - The interface is built into the helmet.
 - Muzzle flash sits at the barrel tip, in line with the barrel.

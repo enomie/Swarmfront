@@ -56,15 +56,15 @@ export function createRifle(): WeaponModel {
   box(0.07, 0.12, 0.2, shell, [0, -0.02, 0.26]); // stock
   rightArm([0, -0.11, 0.1]);
 
-  // left hand under the handguard, the fingers on the side the eye sees
+  // left hand under the handguard: fingers round the right side, thumb along the left
   into(leftHand);
   limb([-0.055, -0.07, -0.31], [0.015, -0.07, -0.31], 0.034);
   for (let i = 0; i < 4; i++) {
     const z = -0.375 + i * 0.037;
-    limb([-0.052, -0.062, z], [-0.05, 0.022, z], 0.016);
-    limb([-0.05, 0.022, z], [-0.022, 0.046, z], 0.015);
+    limb([0.052, -0.062, z], [0.05, 0.022, z], 0.016);
+    limb([0.05, 0.022, z], [0.022, 0.046, z], 0.015);
   }
-  limb([0.04, -0.055, -0.28], [0.046, 0.01, -0.32], 0.016); // thumb
+  limb([-0.046, -0.055, -0.28], [-0.048, 0.012, -0.33], 0.016); // thumb
   limb([-0.065, -0.085, -0.29], [-0.17, -0.15, -0.11], 0.04);
   limb([-0.17, -0.15, -0.11], [-0.36, -0.28, 0.18], 0.062, MATERIALS.armor);
 
