@@ -1,0 +1,55 @@
+# Requirements
+
+What the project owner wants. Rules for keeping this file: see CLAUDE.md.
+One requirement per line, grouped by topic. Replace outdated lines, do not append contradictions.
+
+## Purpose
+
+- A first person shooter in an endless canyon landscape: futuristic human soldiers against spiders and other creatures.
+
+## Features
+
+- Endless landscape with mountains and canyons, mostly sandy colors.
+- Real caves; a spider can crawl on walls and ceilings.
+- Cooperative play with up to 12 soldiers; single player with 11 NPC comrades.
+- One player hosts, the others connect directly (WebRTC).
+- Creatures keep spawning, never visibly.
+- Several kinds of spiders, fast to slow and large to small.
+- Spiders come from the separate `spider` project.
+- Futuristic ballistic weapons: rifle, pistol, rocket launcher.
+- Rifle: 130 rounds per magazine, 4 magazines on the body.
+- Launcher: 5 rockets per magazine, 5 magazines.
+- Empty magazines are reloaded automatically; without ammunition the soldier restocks at a supply point.
+- Reloading is visibly a change of magazine, with uneven, lively timing.
+- Jetpack: at most 5 seconds of fuel, 10 seconds to recharge; once empty the soldier falls.
+- Landing animation; a fall from too high knocks the soldier down for 3 seconds, with a swing on impact.
+- Dust on landings, in the world and as a cheap full screen overlay.
+- Impacts: sparks and chips on rock, sand spurts on sand, bullet holes; rockets with fireball, rubble, scorch mark and view shake.
+- Rocket explosions show flames, with very little dust.
+- Rockets blast real holes into the terrain, up to whole tunnels.
+
+## Look and layout
+
+- First person with visible weapon and hands.
+- The interface is built into the helmet.
+- Muzzle flash sits at the barrel tip, in line with the barrel.
+- No flickering surfaces.
+- Top right menu as described in the General Project Guidelines.
+
+## Controls
+
+- WASD to move, Space to jump, hold Space for the jetpack, Shift to run.
+- Keys 1, 2, 3 choose pistol, rifle, launcher; the mouse wheel too.
+
+## Technical
+
+- Three.js for rendering, Rapier for physics.
+- UI texts in English and German.
+
+## Open questions
+
+- Are open coop slots filled with NPCs?
+- What is the goal of a match?
+- How do damage, death and revival work?
+- Where are the supply points?
+- Friendly fire?

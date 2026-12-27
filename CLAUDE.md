@@ -3,8 +3,9 @@
 Full guidelines: https://github.com/enomie/General-Project-Guidelines (README.md). Short version below.
 
 ## Before every task
+- **Requirements.** Read `REQUIREMENTS.md` first. When I say how something should be, record it there right away and tell me in one line. Only my wishes (your ideas after I agree); replace outdated entries, ask on contradictions; no values unless the value is the requirement.
 - **Clarify before building.** No guesswork, no building without a coherent concept. Think it through first; if you find the likely answer yourself, confirm it ("Do you mean this: …?"). Ask when still unclear or hard to undo; decide trivia yourself and state the assumption. For bigger tasks, summarize the plan and wait for an OK.
-- **Reuse before building.** Read `src/src-tree.txt` and `src/vocabulary.ts` (or `docs/vocabulary.md`), search the code, and say what already exists. Use it, extend it, and only then create something new. No parallel systems; replace old code when superseding it.
+- **Reuse before building.** Read `src/src-tree.txt` and `src/shared/vocabulary.ts`, search the code, and say what already exists. Use it, extend it, and only then create something new. No parallel systems; replace old code when superseding it.
 - **Vocabulary first.** One name per concept. Add new terms to the vocabulary before using them in code.
 
 ## Do only what was asked
@@ -18,6 +19,11 @@ Full guidelines: https://github.com/enomie/General-Project-Guidelines (README.md
 - Central icon set: the `icons/` folder of the General-Project-Guidelines repo (local clone). Project icons live in `src/icons/`, one SVG file per icon.
 - Before drawing a new icon, look in the central set and reuse it if the function already exists.
 - New icons are SVG files (never only inline in code). Afterwards run `node scripts/icon-sync.mjs`; report conflicts and let me decide. Commit in the central repo only when I ask.
+
+## Standard menu (top right)
+- Order: language (`DE | EN` segmented, active marked), audio mute (icon shows state), fullscreen (icon shows action, hidden if unsupported), menu. Include what the project has.
+- Square buttons, semi-transparent dark surface, light icons from the central set; comfortable touch targets. HTML buttons with translated labels, over the canvas in games.
+- Extend an existing toolbar, never build a second one.
 
 ## Language
 - Code, comments, docs, commit messages: **English**. German only in translation files (`locales/de.json`, `README.de.md`).
