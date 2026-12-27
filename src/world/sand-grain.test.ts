@@ -10,6 +10,12 @@ describe('sand grain', () => {
     expect(Math.abs(at(0, 5, 1) - expected)).toBeLessThan(2);
   });
 
+  it('has no lattice: the step from one cell to the next keeps changing', () => {
+    const steps = new Set<number>();
+    for (let x = 0; x < GRAIN_SIZE - 1; x++) steps.add(at(x + 1, 9, 0) - at(x, 9, 0));
+    expect(steps.size).toBeGreaterThan(GRAIN_SIZE / 2);
+  });
+
   it('is level on average', () => {
     let sum = 0;
     for (let i = 1; i < data.length; i += 4) sum += data[i]!;

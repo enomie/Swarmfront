@@ -14,14 +14,19 @@ const LEVEL = { from: 0.9, full: 0.98 } as const;
 const RIPPLE_HEIGHT = 0.038;
 const GRAIN_HEIGHT = 0.35;
 /** edge of one grain tile in meters */
-const GRAIN_TILE = 2.6;
+const GRAIN_TILE = 5.3;
 
-/** curved wind lines: direction, spacing, bend length and bend, offset, share; lengths in meters */
-const LINES = [
-  { x: 0.88, z: 0.47, spacing: 0.32, bendLength: 4.8, bend: 1.35, phase: 0.4, share: 0.52 },
-  { x: 0.76, z: 0.65, spacing: 0.54, bendLength: 7.2, bend: 0.95, phase: 1.9, share: 0.33 },
-  { x: 0.91, z: 0.42, spacing: 1.75, bendLength: 14, bend: 1.1, phase: 3.2, share: 0.15 },
+/** the fine lines are gone sooner, far away they only look like hatching */
+const FINE_FADE = { start: 5, end: 18 } as const;
+
+/** wandering wind lines: direction, spacing, bend length and bend, offset, share; lengths in meters */
+const FINE_LINES = [
+  { x: 0.99, z: 0.14, spacing: 0.34, bendLength: 2.3, bend: 2.4, phase: 0.4, share: 0.34 },
+  { x: 0.62, z: 0.78, spacing: 0.53, bendLength: 3.7, bend: 2.1, phase: 1.9, share: 0.3 },
 ] as const;
+const BROAD_LINE = { x: 0.91, z: 0.42, spacing: 1.75, bendLength: 8, bend: 2.2, phase: 3.2, share: 0.15 } as const;
+/** length of the patches in which one or the other fine line wins, in meters */
+const PATCH = 4.3;
 
 const grainTexture = new DataTexture(buildGrain(), GRAIN_SIZE, GRAIN_SIZE);
 grainTexture.wrapS = grainTexture.wrapT = RepeatWrapping;
@@ -33,29 +38,39 @@ grainTexture.needsUpdate = true;
 /** shade, slope x and slope z of the grain at this place, each 0..1 */
 export const sandGrain = texture(grainTexture, positionWorld.xz.div(GRAIN_TILE));
 
-/** Height, slope x and slope z of one wind line, exact, so no neighbours have to be sampled. */
-function windLine({ x, z, spacing, bendLength, bend, phase, share }: (typeof LINES)[number]): Node<'vec3'> {
+/** Slope in x and z of one wind line, exact, so no neighbours have to be sampled. */
+function windLine({ x, z, spacing, bendLength, bend, phase, share }: (typeof FINE_LINES)[number] | typeof BROAD_LINE): Node<'vec2'> {
   const wave = (2 * Math.PI) / spacing, curve = (2 * Math.PI) / bendLength;
   const at = positionWorld.xz;
   const across = at.x.mul(-z * curve).add(at.y.mul(x * curve)).add(phase);
-  const arg = at.x.mul(x * wave).add(at.y.mul(z * wave)).add(sin(across).mul(bend));
+  // a second bend of unrelated length keeps the first from repeating
+  const second = across.mul(2.31).add(at.x.mul(x * curve * 0.73)).add(at.y.mul(z * curve * 0.73));
+  const arg = at.x.mul(x * wave).add(at.y.mul(z * wave)).add(sin(across).mul(bend)).add(sin(second).mul(bend * 0.35));
   const bendSlope = cos(across).mul(bend * curve);
+  const secondSlope = cos(second).mul(bend * 0.35 * curve);
   const c = cos(arg).mul(share * spacing);
-  return vec3(sin(arg).mul(share * spacing), c.mul(bendSlope.mul(-z).add(x * wave)), c.mul(bendSlope.mul(x).add(z * wave)));
+  return vec2(
+    c.mul(bendSlope.mul(-z).add(secondSlope.mul(-z * 2.31 + x * 0.73)).add(x * wave)),
+    c.mul(bendSlope.mul(x).add(secondSlope.mul(x * 2.31 + z * 0.73)).add(z * wave)),
+  );
 }
 
 /** Terrain normal in view space, with wind ripples and grain on near sand; `sand` is 1 on sand, 0 on rock. */
 export function sandNormal(sand: Node<'float'>): Node<'vec3'> {
   const tilted = Fn(() => {
     const slope = vec2(0, 0).toVar();
-    const near = float(1).sub(smoothstep(FADE.start, FADE.end, length(positionWorld.xz.sub(cameraPosition.xz))));
+    const distance = length(positionWorld.xz.sub(cameraPosition.xz));
+    const near = float(1).sub(smoothstep(FADE.start, FADE.end, distance));
     const amount = near.mul(sand).toVar();
     const grain = sandGrain.toVar();
     // far sand and rock skip the ripples
     If(amount.greaterThan(0), () => {
-      const lines = windLine(LINES[0]).add(windLine(LINES[1])).add(windLine(LINES[2])).toVar();
+      const at = positionWorld.xz.mul((2 * Math.PI) / PATCH);
+      const patch = sin(at.x.add(sin(at.y.mul(0.7)).mul(2))).mul(sin(at.y.mul(0.83).add(1.7))).mul(0.5).add(0.5).toVar();
+      const fine = windLine(FINE_LINES[0]).mul(patch).add(windLine(FINE_LINES[1]).mul(float(1).sub(patch))).mul(1.6);
+      const lines = windLine(BROAD_LINE).add(fine.mul(float(1).sub(smoothstep(FINE_FADE.start, FINE_FADE.end, distance))));
       const level = smoothstep(LEVEL.from, LEVEL.full, normalWorldGeometry.y);
-      slope.assign(lines.yz.mul(level.mul(RIPPLE_HEIGHT)).add(grain.yz.sub(0.5).mul(GRAIN_HEIGHT)).mul(amount));
+      slope.assign(lines.mul(level.mul(RIPPLE_HEIGHT)).add(grain.yz.sub(0.5).mul(GRAIN_HEIGHT)).mul(amount));
     });
     return normalWorldGeometry.sub(vec3(slope.x, 0, slope.y)).normalize();
   })();
