@@ -143,7 +143,7 @@ export function createViewModel() {
     update(
       seconds: number,
       /** `reload` runs from 0 to 1, and is 0 when not reloading */
-      state: { speed: number; yaw: number; pitch: number; isUnderRock: boolean; reload: number },
+      state: { speed: number; yaw: number; pitch: number; isUnderRock: boolean; reload: number; lower: number },
       view: PerspectiveCamera,
     ): void {
       const ease = 1 - Math.exp(-10 * seconds);
@@ -167,6 +167,11 @@ export function createViewModel() {
       flash.visible = recoil > 0.6;
       model.position.z += recoil * 0.035;
       recoil *= Math.exp(-28 * seconds);
+
+      // landing: the weapon sags, or drops out of the picture during a fall
+      model.position.y -= 0.45 * state.lower;
+      model.rotation.x -= 0.6 * state.lower;
+      model.rotation.z += 0.5 * state.lower;
 
       const pose = reloadPose(state.reload);
       model.rotation.x += 0.3 * pose.tilt + 0.09 * pose.jolt;

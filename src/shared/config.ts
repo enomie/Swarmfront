@@ -32,6 +32,14 @@ export const JETPACK = {
   riseSpeed: 6,
 } as const;
 
+export const LANDING = {
+  /** impact speeds in m/s: below `soft` nothing happens, above `hard` the soldier falls over */
+  soft: 3,
+  hard: 13,
+  dipSeconds: 0.45,
+  downSeconds: 3,
+} as const;
+
 export const RIFLE = {
   roundsPerMagazine: 130,
   magazines: 4,

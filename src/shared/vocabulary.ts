@@ -23,6 +23,7 @@ export const TERMS = {
   hud: 'The interface in the helmet visor. Not: ui, overlay.',
   jetpack: 'Back-mounted thruster of a soldier, started by holding jump.',
   fuel: 'What the jetpack burns. Not: energy, charge.',
+  landing: 'Touching the ground after being airborne; a hard one knocks the soldier down. Not: impact (that is a shot).',
   weapon: 'What a soldier shoots with: rifle, pistol or rocket launcher. Not: gun.',
 } as const;
 

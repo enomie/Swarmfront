@@ -5,6 +5,7 @@ import { t } from './app/i18n';
 import { createInput } from './app/input';
 import { createViewModel } from './player/view-model';
 import { createWalker } from './player/walker';
+import { landingPose } from './player/landing';
 import { createHud } from './hud/hud';
 import { RIFLE } from './shared/config';
 import { createMagazines, reload, updateMagazines } from './weapon/magazines';
@@ -47,7 +48,7 @@ async function start(): Promise<void> {
   let isFlying = false;
   input.onPress((code) => {
     if (code === 'KeyL') lamp.visible = !lamp.visible;
-    if (code === 'KeyR' && !isFlying) reload(magazines);
+    if (code === 'KeyR' && !isFlying && !walker.landing.isDown) reload(magazines);
     if (code !== 'KeyF') return;
     isFlying = !isFlying;
     // the soldier lands where the flight ended
@@ -78,10 +79,16 @@ async function start(): Promise<void> {
       walker.update(seconds);
       walker.eyePosition(camera.position);
     }
+    const stance = landingPose(walker.landing);
+    if (!isFlying) {
+      camera.position.y -= stance.drop;
+      camera.rotation.x += stance.pitch;
+      camera.rotation.z = stance.roll;
+    }
     chunks.update(camera.position.x, camera.position.z);
     sky.update(camera.position);
 
-    const fired = updateMagazines(magazines, !isFlying && input.isFiring(), seconds);
+    const fired = updateMagazines(magazines, !isFlying && !walker.landing.isDown && input.isFiring(), seconds);
     if (fired > 0) viewModel.muzzle(camera, tip);
     for (let i = 0; i < fired; i++) shots.fire(camera, walker.collider, tip);
     if (fired > 0) viewModel.shoot();
@@ -96,6 +103,7 @@ async function start(): Promise<void> {
         yaw: input.look.yaw,
         pitch: input.look.pitch,
         isUnderRock: world.castRay(up, 40, true, undefined, undefined, walker.collider) !== null,
+        lower: stance.lower,
         reload: magazines.reloading > 0 ? 1 - magazines.reloading / RIFLE.reloadSeconds : 0,
       },
       camera,

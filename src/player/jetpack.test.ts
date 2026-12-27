@@ -31,4 +31,12 @@ describe('jetpack', () => {
     run(state, false, JETPACK.rechargeSeconds / 2);
     expect(state.fuel).toBeCloseTo(1);
   });
+
+  it('stays off after running empty until the key is pressed again', () => {
+    const state = createJetpack();
+    run(state, true, JETPACK.burnSeconds + 1);
+    expect(run(state, true, 3)).toBe(0);
+    run(state, false, 0.1);
+    expect(run(state, true, 1)).toBeGreaterThan(0);
+  });
 });
