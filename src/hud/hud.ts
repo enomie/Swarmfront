@@ -1,4 +1,4 @@
-import { t } from '../app/i18n';
+import { onLocaleChange, t } from '../app/i18n';
 import { WEAPONS, type WeaponId } from '../shared/config';
 import type { Jetpack } from '../player/jetpack';
 import { WEAPON_IDS, type Arsenal } from '../weapon/arsenal';
@@ -22,14 +22,10 @@ export function createHud() {
   const warning = element(root, 'hud-warning');
   const panel = element(root, 'hud-ammo');
   const list = element(panel, 'hud-weapons');
-  const names = WEAPON_IDS.map((id, i) => {
-    const node = element(list, 'hud-weapon');
-    node.textContent = `${i + 1} ${t(id)}`;
-    return node;
-  });
+  const names = WEAPON_IDS.map(() => element(list, 'hud-weapon'));
   const count = element(panel, 'hud-count');
   const bars = element(panel, 'hud-magazines');
-  element(panel, 'hud-label').textContent = t('magazines');
+  const magazinesLabel = element(panel, 'hud-label');
   let magazines: HTMLElement[] = [];
   let shown: WeaponId | null = null;
 
@@ -41,8 +37,14 @@ export function createHud() {
   };
 
   const jet = element(root, 'hud-jetpack');
-  element(jet, 'hud-label').textContent = t('jetpack');
+  const jetpackLabel = element(jet, 'hud-label');
   const fuel = element(element(jet, 'hud-tank'), 'hud-fill');
+
+  onLocaleChange(() => {
+    names.forEach((node, i) => (node.textContent = `${i + 1} ${t(`weapon.${WEAPON_IDS[i]!}`)}`));
+    magazinesLabel.textContent = t('hud.magazines');
+    jetpackLabel.textContent = t('hud.jetpack');
+  });
 
   return {
     update(arsenal: Arsenal, jetpack: Jetpack, isVisible: boolean): void {
@@ -65,7 +67,7 @@ export function createHud() {
       ring.hidden = !isReloading;
       ring.style.setProperty('--progress', String(1 - state.reloading / reloadSeconds));
       const isEmpty = state.loaded === 0 && state.spares.every((rounds) => rounds === 0);
-      const key = isReloading ? 'reloading' : isEmpty ? 'outOfAmmo' : null;
+      const key = isReloading ? 'hud.reloading' : isEmpty ? 'hud.out-of-ammo' : null;
       warning.textContent = key ? t(key) : '';
     },
   };

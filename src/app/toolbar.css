@@ -1,0 +1,91 @@
+.toolbar {
+  z-index: 2;
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+}
+
+.toolbar-button {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  background: rgb(0 0 0 / 45%);
+  font: inherit;
+  cursor: pointer;
+}
+
+.toolbar-button[hidden],
+.menu[hidden] {
+  display: none;
+}
+
+.toolbar-button svg {
+  width: 22px;
+  height: 22px;
+}
+
+.toolbar-segment {
+  display: flex;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.toolbar-segment .toolbar-button {
+  border-radius: 0;
+}
+
+.toolbar-segment .toolbar-button[aria-pressed='true'] {
+  color: #000;
+  background: rgb(255 255 255 / 85%);
+}
+
+.menu {
+  z-index: 2;
+  box-sizing: border-box;
+  position: fixed;
+  top: 64px;
+  right: 12px;
+  width: min(340px, calc(100vw - 24px));
+  max-height: calc(100vh - 76px);
+  overflow-y: auto;
+  padding: 4px 16px 12px;
+  border-radius: 6px;
+  color: #fff;
+  background: rgb(0 0 0 / 75%);
+}
+
+.menu-close {
+  float: right;
+  margin: 8px -8px 0 0;
+}
+
+.menu h2 {
+  font-size: 15px;
+}
+
+.menu h3 {
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.menu dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+}
+
+.menu dd {
+  margin: 0;
+}
+
+.menu ul {
+  padding-left: 18px;
+}

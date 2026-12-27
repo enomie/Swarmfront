@@ -1,7 +1,8 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { ACESFilmicToneMapping, PerspectiveCamera, PointLight, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { createFlyCamera } from './app/fly-camera';
-import { t } from './app/i18n';
+import { getLocale, onLocaleChange, t } from './app/i18n';
+import { createToolbar } from './app/toolbar';
 import { createInput } from './app/input';
 import { createViewModel } from './player/view-model';
 import { createWalker } from './player/walker';
@@ -22,7 +23,11 @@ import { createTerrainMaterial } from './world/material';
 import { createSky } from './world/sky';
 
 async function start(): Promise<void> {
-  document.title = t('title');
+  onLocaleChange(() => {
+    document.title = t('app.title');
+    document.documentElement.lang = getLocale();
+  });
+  createToolbar();
   const hint = document.querySelector<HTMLElement>('#hint')!;
   await RAPIER.init();
   const renderer = new WebGPURenderer({ antialias: true });
@@ -146,7 +151,8 @@ async function start(): Promise<void> {
       },
       camera,
     );
-    hint.textContent = chunks.progress() < 1 ? t('loading') : t(isFlying ? 'flyControls' : 'controls');
+    hint.textContent = t('app.loading');
+    hint.hidden = chunks.progress() >= 1;
 
     renderer.clear();
     renderer.render(scene, camera);

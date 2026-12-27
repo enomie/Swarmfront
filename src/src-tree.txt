@@ -3,10 +3,15 @@ src/
 │   ├── locales/
 │   │   ├── de.json
 │   │   └── en.json
+│   ├── audio.test.ts
+│   ├── audio.ts
 │   ├── fly-camera.ts
 │   ├── i18n.test.ts
 │   ├── i18n.ts
-│   └── input.ts
+│   ├── input.ts
+│   ├── menu.ts
+│   ├── toolbar.css
+│   └── toolbar.ts
 ├── hud/
 │   ├── dust-envelope.test.ts
 │   ├── dust-envelope.ts
@@ -14,7 +19,14 @@ src/
 │   ├── hud.ts
 │   └── screen-dust.ts
 ├── icons/
-│   └── .gitkeep
+│   ├── fullscreen-enter.svg
+│   ├── fullscreen-exit.svg
+│   ├── lucide-license.txt
+│   ├── menu.svg
+│   ├── tabler-license.txt
+│   ├── volume-off.svg
+│   ├── volume-on.svg
+│   └── x.svg
 ├── player/
 │   ├── weapon-models/
 │   │   ├── kit.ts
@@ -30,6 +42,8 @@ src/
 │   ├── movement.ts
 │   ├── reload-motion.test.ts
 │   ├── reload-motion.ts
+│   ├── shake.test.ts
+│   ├── shake.ts
 │   ├── view-model.ts
 │   └── walker.ts
 ├── shared/
@@ -51,10 +65,15 @@ src/
 │   └── shots.ts
 ├── world/
 │   ├── chunks.ts
+│   ├── decals.ts
 │   ├── dust-texture.ts
 │   ├── dust.ts
+│   ├── impacts.ts
 │   ├── material.ts
+│   ├── particles.ts
 │   ├── props.ts
-│   └── sky.ts
+│   ├── sky.ts
+│   ├── surface.test.ts
+│   └── surface.ts
 ├── main.ts
 └── style.css
