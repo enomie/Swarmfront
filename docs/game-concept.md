@@ -1,6 +1,6 @@
 # Game concept
 
-A first person shooter in the endless canyon landscape: futuristic human soldiers against spiders and other creatures living in this world. Own name, creatures, soldiers and weapons; the reference pictures only guide the mood. Status: concept only, nothing of this is built yet.
+A first person shooter in the endless canyon landscape: futuristic human soldiers against spiders and other creatures living in this world. Own name, creatures, soldiers and weapons; the reference pictures only guide the mood. Status: walking in first person with rifle and hands is built; everything else is concept only.
 
 ## Players
 

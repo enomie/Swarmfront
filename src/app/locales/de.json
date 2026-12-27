@@ -1,5 +1,6 @@
 {
   "title": "Canyon-Terrain",
-  "controls": "Ziehen: umsehen · WASD: fliegen · Leertaste / C: hoch / runter · Shift: schneller · L: Lampe",
+  "controls": "Klick: Maussteuerung · WASD: gehen · Leertaste: springen · Shift: laufen · L: Lampe · F: fliegen",
+  "flyControls": "WASD: fliegen · Leertaste / C: hoch / runter · Shift: schneller · L: Lampe · F: gehen",
   "loading": "Terrain wird gebaut …"
 }

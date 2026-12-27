@@ -1,5 +1,6 @@
 {
   "title": "Canyon terrain",
-  "controls": "Drag: look · WASD: fly · Space / C: up / down · Shift: faster · L: lamp",
+  "controls": "Click: mouse look · WASD: walk · Space: jump · Shift: run · L: lamp · F: fly",
+  "flyControls": "WASD: fly · Space / C: up / down · Shift: faster · L: lamp · F: walk",
   "loading": "Building terrain …"
 }

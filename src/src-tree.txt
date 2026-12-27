@@ -5,7 +5,13 @@ src/
 │   │   └── en.json
 │   ├── fly-camera.ts
 │   ├── i18n.test.ts
-│   └── i18n.ts
+│   ├── i18n.ts
+│   └── input.ts
+├── player/
+│   ├── movement.test.ts
+│   ├── movement.ts
+│   ├── view-model.ts
+│   └── walker.ts
 ├── shared/
 │   ├── config.ts
 │   └── vocabulary.ts

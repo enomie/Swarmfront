@@ -11,5 +11,6 @@ Port: see `vite.config.ts`. `npm test` runs the tests, `npm run build` writes `d
 
 - `src/terrain/` – density field and meshing (runs in workers)
 - `src/world/` – chunk streaming and colliders, material, props, sky
-- `src/app/` – viewer camera and texts
+- `src/player/` – walking and the first person view of weapon and hands
+- `src/app/` – input, fly camera and texts
 - `src/shared/` – settings and vocabulary

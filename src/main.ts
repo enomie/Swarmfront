@@ -1,7 +1,10 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
-import { ACESFilmicToneMapping, PerspectiveCamera, PointLight, Scene, WebGPURenderer } from 'three/webgpu';
+import { ACESFilmicToneMapping, PerspectiveCamera, PointLight, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { createFlyCamera } from './app/fly-camera';
 import { t } from './app/i18n';
+import { createInput } from './app/input';
+import { createViewModel } from './player/view-model';
+import { createWalker } from './player/walker';
 import './style.css';
 import { createChunks } from './world/chunks';
 import { createTerrainMaterial } from './world/material';
@@ -20,7 +23,7 @@ async function start(): Promise<void> {
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(70, 1, 0.1, 600);
-  camera.position.set(0, 9, 12);
+  camera.rotation.order = 'YXZ';
   const lamp = new PointLight(0xffd9a0, 60, 40, 1.6);
   camera.add(lamp);
   scene.add(camera);
@@ -29,28 +32,68 @@ async function start(): Promise<void> {
   const chunks = createChunks(RAPIER, world, createTerrainMaterial());
   scene.add(chunks.root);
   const sky = createSky(scene);
-  const flyCamera = createFlyCamera(camera, renderer.domElement, () => (lamp.visible = !lamp.visible));
+  const input = createInput(renderer.domElement);
+  const walker = createWalker(RAPIER, world, input);
+  const flyCamera = createFlyCamera(camera, input);
+  const viewModel = createViewModel();
+  let isFlying = false;
+  input.onPress((code) => {
+    if (code === 'KeyL') lamp.visible = !lamp.visible;
+    if (code !== 'KeyF') return;
+    isFlying = !isFlying;
+    // the soldier lands where the flight ended
+    if (!isFlying) walker.teleport(camera.position.x, camera.position.y, camera.position.z);
+  });
+  const up = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+  renderer.autoClear = false;
 
   const resize = (): void => {
     renderer.setSize(window.innerWidth, window.innerHeight);
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
+    viewModel.camera.aspect = camera.aspect;
+    viewModel.camera.updateProjectionMatrix();
   };
   window.addEventListener('resize', resize);
   resize();
 
   let last = performance.now();
+  const eye = new Vector3();
   renderer.setAnimationLoop((now: number) => {
-    flyCamera.update(Math.min(0.1, (now - last) / 1000));
+    const seconds = Math.min(0.05, (now - last) / 1000);
     last = now;
+    camera.rotation.set(input.look.pitch, input.look.yaw, 0);
+    if (isFlying) flyCamera.update(seconds);
+    else {
+      walker.update(seconds);
+      walker.eyePosition(camera.position);
+    }
     chunks.update(camera.position.x, camera.position.z);
     sky.update(camera.position);
-    hint.textContent = chunks.progress() < 1 ? t('loading') : t('controls');
+
+    Object.assign(up.origin, walker.eyePosition(eye));
+    viewModel.update(
+      seconds,
+      {
+        speed: walker.isGrounded() ? walker.speed() : 0,
+        yaw: input.look.yaw,
+        pitch: input.look.pitch,
+        isUnderRock: world.castRay(up, 40, true) !== null,
+      },
+      camera,
+    );
+    hint.textContent = chunks.progress() < 1 ? t('loading') : t(isFlying ? 'flyControls' : 'controls');
+
+    renderer.clear();
     renderer.render(scene, camera);
+    if (!isFlying) {
+      renderer.clearDepth();
+      renderer.render(viewModel.scene, viewModel.camera);
+    }
   });
 
   // lets the console and automated checks jump around
-  if (import.meta.env.DEV) Object.assign(window, { debug: { camera, flyCamera, chunks, world, RAPIER } });
+  if (import.meta.env.DEV) Object.assign(window, { debug: { camera, input, walker, chunks, world, RAPIER } });
 }
 
 void start();

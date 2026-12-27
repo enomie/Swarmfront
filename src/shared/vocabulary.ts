@@ -12,6 +12,10 @@ export const TERMS = {
   strata: 'Horizontal rock layers. Not: stripes, bands.',
   prop: 'Scattered object standing on the terrain: boulder, shrub or coral tree. Not: decoration.',
   flyCamera: 'Free flying viewer camera.',
+  soldier: 'The human character a player or NPC controls. Not: trooper, marine.',
+  walker: 'Movement of a soldier on foot, including collision.',
+  viewModel: 'Weapon and hands as seen in first person. Not: fpsArms, gunMesh.',
+  weapon: 'What a soldier shoots with: rifle, pistol or rocket launcher. Not: gun.',
 } as const;
 
 export type Term = keyof typeof TERMS;
