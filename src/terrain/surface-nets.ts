@@ -1,5 +1,6 @@
 import { CHUNK_SIZE, MAX_Y, MIN_Y } from '../shared/config';
 import { column, density, type Column } from './density';
+import type { SampleGrid } from './settle';
 
 export interface ChunkMesh {
   /** relative to the chunk corner, y is world height */
@@ -22,6 +23,10 @@ export function meshChunk(
   chunkX: number,
   chunkZ: number,
   field: (x: number, y: number, z: number, at: Column) => number = density,
+  /** what happened to the world since it was generated */
+  change?: (value: number, x: number, y: number, z: number) => number,
+  /** corrects the generated rock before any change, see settle */
+  settle?: (grid: SampleGrid) => void,
 ): ChunkMesh {
   const ox = chunkX * CHUNK_SIZE, oz = chunkZ * CHUNK_SIZE;
   const samples = new Float32Array(NX * NY * NX);
@@ -31,6 +36,28 @@ export function meshChunk(
       const x = ox + i - PAD, z = oz + k - PAD;
       const at = column(x, z);
       for (let j = 0; j < NY; j++) samples[index(i, j, k)] = field(x, j + MIN_Y, z, at);
+    }
+  }
+  if (settle) {
+    const columns = new Map<string, Column>();
+    const sample = (i: number, j: number, k: number): number => {
+      if (i >= 0 && i < NX && k >= 0 && k < NX) return samples[index(i, j, k)]!;
+      const x = ox + i - PAD, z = oz + k - PAD;
+      const key = `${x},${z}`;
+      let at = columns.get(key);
+      if (!at) columns.set(key, (at = column(x, z)));
+      return field(x, j + MIN_Y, z, at);
+    };
+    settle({ values: samples, width: NX, height: NY, sample });
+  }
+  if (change) {
+    for (let k = 0; k < NX; k++) {
+      for (let i = 0; i < NX; i++) {
+        for (let j = 0; j < NY; j++) {
+          const at = index(i, j, k);
+          samples[at] = change(samples[at]!, ox + i - PAD, j + MIN_Y, oz + k - PAD);
+        }
+      }
     }
   }
 

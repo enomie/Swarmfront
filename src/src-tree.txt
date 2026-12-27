@@ -130,6 +130,8 @@ src/
 │   ├── footprint-dent.test.ts
 │   ├── mesh-worker.ts
 │   ├── noise.ts
+│   ├── settle.test.ts
+│   ├── settle.ts
 │   ├── shoe.ts
 │   ├── sky-bake.ts
 │   ├── sky-view.test.ts
