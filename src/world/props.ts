@@ -54,23 +54,24 @@ export function createProps(rapier: typeof RAPIER, world: RAPIER.World, material
   };
   const kinds = Object.fromEntries(BOULDER_KINDS.map((kind) => {
     const isRubble = kind === 'rubble';
+    const near = createGeometry(kind, isRubble ? 1 : BOULDER.nearDetail);
     return [kind, {
-      near: createPool(createGeometry(kind, isRubble ? 1 : BOULDER.nearDetail), BOULDER.nearCapacity, !isRubble),
+      near: createPool(near, BOULDER.nearCapacity, !isRubble),
       far: isRubble ? null : createPool(createGeometry(kind, BOULDER.farDetail), BOULDER.farCapacity, false),
-      // the corners of the collider
-      hull: createGeometry(kind, BOULDER.farDetail).getAttribute('position').array as Float32Array,
+      // the collider has the shape that is seen, so hits and their marks lie on the surface
+      corners: near.getAttribute('position').array as Float32Array,
+      faces: new Uint32Array(near.index!.array),
     }];
-  })) as Record<BoulderKind, { near: InstancedMesh; far: InstancedMesh | null; hull: Float32Array }>;
+  })) as Record<BoulderKind, { near: InstancedMesh; far: InstancedMesh | null; corners: Float32Array; faces: Uint32Array }>;
 
   const patches = new Map<string, Patch>();
   const handles = new Set<number>();
   let isDirty = false;
   let drawnX = 0, drawnZ = 0;
 
-  const createCollider = ({ kind, position, turn, scale }: Placed): RAPIER.Collider | null => {
-    const points = kinds[kind].hull.map((value, i) => value * scale.getComponent(i % 3));
-    const desc = rapier.ColliderDesc.convexHull(points);
-    if (!desc) return null;
+  const createCollider = ({ kind, position, turn, scale }: Placed): RAPIER.Collider => {
+    const { corners, faces } = kinds[kind];
+    const desc = rapier.ColliderDesc.trimesh(corners.map((value, i) => value * scale.getComponent(i % 3)), faces);
     const collider = world.createCollider(desc.setTranslation(position.x, position.y, position.z).setRotation(turn));
     handles.add(collider.handle);
     return collider;
@@ -86,7 +87,7 @@ export function createProps(rapier: typeof RAPIER, world: RAPIER.World, material
 
   /** rubble has no collider, or soldiers would stumble over every piece */
   const addColliders = (patch: Patch): void => {
-    patch.colliders = patch.boulders.filter((b) => b.kind !== 'rubble').map(createCollider).filter((c) => c !== null);
+    patch.colliders = patch.boulders.filter((b) => b.kind !== 'rubble').map(createCollider);
   };
 
   const fill = (centerX: number, centerZ: number): void => {

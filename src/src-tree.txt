@@ -178,6 +178,7 @@ src/
 │   ├── mark-cover.ts
 │   ├── material.ts
 │   ├── particles.ts
+│   ├── props.test.ts
 │   ├── props.ts
 │   ├── rays.ts
 │   ├── sky.ts
