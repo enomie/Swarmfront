@@ -25,7 +25,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Landing animation; a fall from too high knocks the soldier down for 3 seconds, with a swing on impact.
 - Dust on landings, in the world and as a cheap full screen overlay.
 - Impacts: sparks and chips on rock, sand spurts on sand, bullet holes; rockets with fireball, rubble, scorch mark and view shake.
-- Rocket explosions show flames, with very little dust; effects must not look generic.
+- Rocket explosions show flames with a short solid fireball in the middle (white, yellow, red), with very little dust; effects must not look generic.
 - Rockets blast real holes into the terrain, up to whole tunnels.
 
 ## Look and layout

@@ -8,8 +8,9 @@ import {
 import { dustTexture } from './dust-texture';
 import { FIREBALL_SECONDS, swell } from './fire-timing';
 
-/** billow: the rolling fireball, tongue: a jet of flame shooting out, lick: a small flame left burning */
-type FlameKind = 'billow' | 'tongue' | 'lick';
+/** billow: the rolling fireball, tongue: a jet of flame shooting out, lick: a small flame left burning,
+ *  core: the solid ball of fire in the middle */
+type FlameKind = 'billow' | 'tongue' | 'lick' | 'core';
 
 const UP = new Vector3(0, 1, 0);
 
@@ -48,10 +49,29 @@ function createFlameMaterial(): MeshBasicNodeMaterial {
   return material;
 }
 
+/** A solid ball that turns from white over yellow to red while it lives. */
+function createCoreMaterial(): MeshBasicNodeMaterial {
+  const progress = uniform(0).onObjectUpdate(({ object }) => object!.userData.progress as number);
+  const seed = uniform(0).onObjectUpdate(({ object }) => object!.userData.seed as number);
+  const lumps = mx_fractal_noise_float(positionLocal.mul(2.2).add(vec3(seed, seed.sub(progress), seed)), 3, 2, 0.5);
+
+  const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+  material.positionNode = positionLocal.mul(float(1).add(lumps.mul(0.22)));
+  // the lumps run a little ahead or behind, so the surface is not one flat color
+  const age = progress.add(lumps.mul(0.18)).clamp(0, 1);
+  let color = mix(vec3(10, 9.5, 8), vec3(6, 3.4, 0.3), smoothstep(0.08, 0.38, age));
+  color = mix(color, vec3(1.8, 0.09, 0), smoothstep(0.42, 0.75, age));
+  material.colorNode = color;
+  const facing = dot(normalView, positionViewDirection).abs();
+  material.opacityNode = smoothstep(0, 0.3, facing).mul(float(1).sub(smoothstep(0.7, 1, progress)));
+  return material;
+}
+
 export function createFire() {
   const root = new Group();
   const geometry = new IcosahedronGeometry(1, 12);
   const material = createFlameMaterial();
+  const coreMaterial = createCoreMaterial();
   const flames = Array.from({ length: 90 }, () => {
     const mesh = new Mesh(geometry, material);
     mesh.visible = false;
@@ -77,6 +97,9 @@ export function createFire() {
   ): void => {
     const flame = flames[next++ % flames.length]!;
     flame.kind = kind;
+    flame.mesh.material = kind === 'core' ? coreMaterial : material;
+    // the flames are drawn over the core
+    flame.mesh.renderOrder = kind === 'core' ? -1 : 0;
     flame.velocity.copy(velocity);
     flame.from = from;
     flame.to = to;
@@ -87,7 +110,7 @@ export function createFire() {
     flame.mesh.userData.progress = 0;
     flame.mesh.userData.detail = kind === 'lick' ? 0.4 : 1;
     flame.mesh.quaternion.identity();
-    if (kind !== 'billow') flame.mesh.quaternion.setFromUnitVectors(UP, velocity.clone().normalize());
+    if (kind === 'tongue' || kind === 'lick') flame.mesh.quaternion.setFromUnitVectors(UP, velocity.clone().normalize());
     flame.mesh.visible = false;
   };
 
@@ -100,7 +123,9 @@ export function createFire() {
       const flash = flashes[nextFlash++ % flashes.length]!;
       flash.sprite.position.copy(point).addScaledVector(normal, 1.5);
       flash.age = 0;
-      // heart of the fireball, then lobes bursting around it, slightly one after another
+      at.copy(point).addScaledVector(normal, 1);
+      start('core', at, velocity.set(0, 0, 0), 0.6, 2.3, FIREBALL_SECONDS);
+      // heart of the flames, then lobes bursting around it, slightly one after another
       at.copy(point).addScaledVector(normal, 0.9);
       start('billow', at, velocity.copy(normal).multiplyScalar(2.2), 0.5, 2.7, FIREBALL_SECONDS);
       for (let i = 0; i < 8; i++) {
@@ -140,6 +165,10 @@ export function createFire() {
           continue;
         }
         mesh.userData.progress = t;
+        if (kind === 'core') {
+          mesh.scale.setScalar(size);
+          continue;
+        }
         mesh.position.addScaledVector(speed, seconds);
         speed.multiplyScalar(Math.exp(-seconds * (kind === 'tongue' ? 7 : 3.5)));
         if (kind === 'billow') {
