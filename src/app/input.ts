@@ -6,6 +6,9 @@ export function createInput(canvas: HTMLElement) {
   const presses: ((code: string) => void)[] = [];
   const look = { yaw: 0, pitch: 0 };
   let isDragging = false;
+  let isButtonDown = false;
+  /** some embedded views never grant the lock; the button then fires while dragging */
+  let isLockRefused = false;
 
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Space') event.preventDefault();
@@ -14,12 +17,19 @@ export function createInput(canvas: HTMLElement) {
   });
   window.addEventListener('keyup', (event) => keys.delete(event.code));
   window.addEventListener('blur', () => keys.clear());
-  canvas.addEventListener('pointerdown', () => {
+  const refuse = (): void => void (isLockRefused = true);
+  document.addEventListener('pointerlockerror', refuse);
+  canvas.addEventListener('pointerdown', (event) => {
     isDragging = true;
-    // refused in some embedded views; dragging still works there
-    void Promise.resolve(canvas.requestPointerLock()).catch(() => undefined);
+    if (document.pointerLockElement === canvas || isLockRefused) {
+      if (event.button === 0) isButtonDown = true;
+      return;
+    }
+    // the click that locks the mouse does not fire
+    void Promise.resolve(canvas.requestPointerLock()).catch(refuse);
   });
-  window.addEventListener('pointerup', () => (isDragging = false));
+  window.addEventListener('pointerup', () => (isDragging = isButtonDown = false));
+  window.addEventListener('blur', () => (isButtonDown = false));
   window.addEventListener('pointermove', (event) => {
     if (!isDragging && document.pointerLockElement !== canvas) return;
     look.yaw -= event.movementX * LOOK_SPEED;
@@ -28,6 +38,7 @@ export function createInput(canvas: HTMLElement) {
 
   return {
     look,
+    isFiring: (): boolean => isButtonDown,
     isDown: (code: string): boolean => keys.has(code),
     isShift: (): boolean => keys.has('ShiftLeft') || keys.has('ShiftRight'),
     /** 1, 0 or -1 from two opposing keys */

@@ -31,6 +31,7 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
 
   return {
     teleport,
+    collider,
     position,
     isGrounded: (): boolean => isGrounded,
     /** horizontal speed that was actually reached */

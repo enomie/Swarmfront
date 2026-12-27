@@ -23,5 +23,15 @@ export const FALL_GRAVITY = 16;
 /** capsule of a soldier and the height of the eyes above its centre */
 export const SOLDIER = { radius: 0.35, halfHeight: 0.55, eye: 0.7 } as const;
 
+export const RIFLE = {
+  roundsPerMagazine: 130,
+  magazines: 4,
+  roundsPerSecond: 11,
+  reloadSeconds: 2.4,
+  range: 300,
+  /** random deviation of a shot in radians */
+  spread: 0.008,
+} as const;
+
 export const FLY_SPEED = 14;
 export const FLY_BOOST = 3;

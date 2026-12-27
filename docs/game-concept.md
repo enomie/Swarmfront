@@ -1,6 +1,6 @@
 # Game concept
 
-A first person shooter in the endless canyon landscape: futuristic human soldiers against spiders and other creatures living in this world. Own name, creatures, soldiers and weapons; the reference pictures only guide the mood. Status: walking in first person with rifle and hands is built; everything else is concept only.
+A first person shooter in the endless canyon landscape: futuristic human soldiers against spiders and other creatures living in this world. Own name, creatures, soldiers and weapons; the reference pictures only guide the mood. Status: walking in first person, firing and reloading the rifle and the ammunition display are built; everything else is concept only.
 
 ## Players
 
@@ -40,12 +40,16 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 - WASD: move, Space: jump, Shift: run.
 - 1, 2, 3 or mouse wheel: choose weapon (proposed order: rifle, pistol, rocket launcher).
 
+## Reloading
+
+- R reloads; magazines keep their remaining rounds, the fullest spare is loaded next.
+- The loaded magazine counts as one of the magazines on the body.
+
 ## Open questions
 
 - Do open slots in coop get filled with NPCs? Proposal: yes, always 12 soldiers.
 - Goal of a match? Proposal: hold and supply a base, survive growing waves.
 - Damage and death? Proposal: wounded soldiers can be revived by comrades, otherwise they return at the base.
 - Supply points: proposal: one at the base, a few outposts further out.
-- Is the loaded magazine one of the 4? Proposal: yes.
 - Friendly fire? Proposal: off.
 - Ammunition of pistol and rocket launcher? Proposal: pistol with several magazines, only few rockets, both restocked at supply points.

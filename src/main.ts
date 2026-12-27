@@ -5,6 +5,10 @@ import { t } from './app/i18n';
 import { createInput } from './app/input';
 import { createViewModel } from './player/view-model';
 import { createWalker } from './player/walker';
+import { createHud } from './hud/hud';
+import { RIFLE } from './shared/config';
+import { createMagazines, reload, updateMagazines } from './weapon/magazines';
+import { createShots } from './weapon/shots';
 import './style.css';
 import { createChunks } from './world/chunks';
 import { createTerrainMaterial } from './world/material';
@@ -36,9 +40,14 @@ async function start(): Promise<void> {
   const walker = createWalker(RAPIER, world, input);
   const flyCamera = createFlyCamera(camera, input);
   const viewModel = createViewModel();
+  const magazines = createMagazines();
+  const shots = createShots(RAPIER, world);
+  scene.add(shots.root);
+  const hud = createHud();
   let isFlying = false;
   input.onPress((code) => {
     if (code === 'KeyL') lamp.visible = !lamp.visible;
+    if (code === 'KeyR' && !isFlying) reload(magazines);
     if (code !== 'KeyF') return;
     isFlying = !isFlying;
     // the soldier lands where the flight ended
@@ -71,6 +80,12 @@ async function start(): Promise<void> {
     chunks.update(camera.position.x, camera.position.z);
     sky.update(camera.position);
 
+    const fired = updateMagazines(magazines, !isFlying && input.isFiring(), seconds);
+    for (let i = 0; i < fired; i++) shots.fire(camera, walker.collider);
+    if (fired > 0) viewModel.shoot();
+    shots.update(seconds);
+    hud.update(magazines, !isFlying);
+
     Object.assign(up.origin, walker.eyePosition(eye));
     viewModel.update(
       seconds,
@@ -78,7 +93,8 @@ async function start(): Promise<void> {
         speed: walker.isGrounded() ? walker.speed() : 0,
         yaw: input.look.yaw,
         pitch: input.look.pitch,
-        isUnderRock: world.castRay(up, 40, true) !== null,
+        isUnderRock: world.castRay(up, 40, true, undefined, undefined, walker.collider) !== null,
+        reload: magazines.reloading > 0 ? 1 - magazines.reloading / RIFLE.reloadSeconds : 0,
       },
       camera,
     );
@@ -93,7 +109,7 @@ async function start(): Promise<void> {
   });
 
   // lets the console and automated checks jump around
-  if (import.meta.env.DEV) Object.assign(window, { debug: { camera, input, walker, chunks, world, RAPIER } });
+  if (import.meta.env.DEV) Object.assign(window, { debug: { camera, input, walker, magazines, chunks, world, RAPIER } });
 }
 
 void start();

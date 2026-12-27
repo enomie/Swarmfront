@@ -7,6 +7,9 @@ src/
 │   ├── i18n.test.ts
 │   ├── i18n.ts
 │   └── input.ts
+├── hud/
+│   ├── hud.css
+│   └── hud.ts
 ├── player/
 │   ├── movement.test.ts
 │   ├── movement.ts
@@ -22,6 +25,10 @@ src/
 │   ├── noise.ts
 │   ├── surface-nets.test.ts
 │   └── surface-nets.ts
+├── weapon/
+│   ├── magazines.test.ts
+│   ├── magazines.ts
+│   └── shots.ts
 ├── world/
 │   ├── chunks.ts
 │   ├── material.ts

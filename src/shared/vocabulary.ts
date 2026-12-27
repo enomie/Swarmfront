@@ -15,6 +15,12 @@ export const TERMS = {
   soldier: 'The human character a player or NPC controls. Not: trooper, marine.',
   walker: 'Movement of a soldier on foot, including collision.',
   viewModel: 'Weapon and hands as seen in first person. Not: fpsArms, gunMesh.',
+  round: 'A single shot of ammunition. Not: bullet, ammo count.',
+  magazine: 'Holds rounds; the loaded one plus the spares on the body. Not: clip.',
+  reload: 'Swapping the loaded magazine. Restocking at a supply point is something else.',
+  tracer: 'Short visible streak of a shot.',
+  impact: 'Where a shot hits, with its dust.',
+  hud: 'The interface in the helmet visor. Not: ui, overlay.',
   weapon: 'What a soldier shoots with: rifle, pistol or rocket launcher. Not: gun.',
 } as const;
 

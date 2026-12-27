@@ -1,0 +1,110 @@
+.hud {
+  --visor: #6fe6f2;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: var(--visor);
+  font-family: ui-monospace, Menlo, monospace;
+  text-shadow: 0 0 6px rgb(0 0 0 / 80%);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hud[hidden],
+.hud [hidden] {
+  display: none;
+}
+
+/* rim of the helmet */
+.hud-visor {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 72% at 50% 50%, transparent 70%, rgb(6 12 16 / 35%) 86%, rgb(4 8 10 / 85%) 100%);
+}
+
+.hud-crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  translate: -50% -50%;
+  border: 1.5px solid var(--visor);
+  border-radius: 50%;
+  box-shadow: 0 0 4px rgb(0 0 0 / 70%);
+}
+
+.hud-crosshair::after {
+  content: '';
+  position: absolute;
+  inset: 6.5px;
+  border-radius: 50%;
+  background: var(--visor);
+}
+
+.hud-reload {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: conic-gradient(var(--visor) calc(var(--progress) * 1turn), rgb(111 230 242 / 18%) 0);
+  mask: radial-gradient(circle, transparent 26px, #000 27px);
+}
+
+.hud-warning {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + 48px);
+  text-align: center;
+  font-size: 14px;
+}
+
+.hud-ammo {
+  position: absolute;
+  right: 5%;
+  bottom: 6%;
+  padding: 10px 14px;
+  text-align: right;
+  font-size: 12px;
+  border-right: 2px solid var(--visor);
+  background: linear-gradient(to left, rgb(6 24 30 / 65%), transparent);
+}
+
+.hud-count {
+  font-size: 46px;
+  line-height: 1.1;
+}
+
+.hud-magazines {
+  display: flex;
+  justify-content: flex-end;
+  gap: 5px;
+  margin: 4px 0;
+}
+
+.hud-magazine {
+  display: flex;
+  align-items: flex-end;
+  width: 11px;
+  height: 30px;
+  border: 1px solid var(--visor);
+}
+
+.hud-magazine:first-child {
+  border-width: 2px;
+  margin-right: 5px;
+}
+
+.hud-fill {
+  width: 100%;
+  background: var(--visor);
+}
+
+.is-low .hud-count,
+.is-low .hud-warning {
+  color: #ffb13d;
+}

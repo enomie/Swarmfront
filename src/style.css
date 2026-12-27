@@ -10,6 +10,7 @@ canvas {
 }
 
 #hint {
+  z-index: 1;
   position: fixed;
   left: 12px;
   bottom: 10px;

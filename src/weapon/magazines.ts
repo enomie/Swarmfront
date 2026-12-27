@@ -1,0 +1,48 @@
+import { RIFLE } from '../shared/config';
+
+/** Ammunition of one weapon. Magazines keep what is left in them. */
+export interface Magazines {
+  loaded: number;
+  spares: number[];
+  /** seconds left of a running reload, 0 otherwise */
+  reloading: number;
+  /** seconds until the next round can leave */
+  cooldown: number;
+}
+
+export const createMagazines = (): Magazines => ({
+  loaded: RIFLE.roundsPerMagazine,
+  spares: Array.from({ length: RIFLE.magazines - 1 }, () => RIFLE.roundsPerMagazine),
+  reloading: 0,
+  cooldown: 0,
+});
+
+/** Starts a reload if a spare holds more than the loaded magazine. */
+export function reload(state: Magazines): boolean {
+  if (state.reloading > 0 || !state.spares.some((rounds) => rounds > state.loaded)) return false;
+  state.reloading = RIFLE.reloadSeconds;
+  return true;
+}
+
+/** Advances time; returns how many rounds were fired in this step. */
+export function updateMagazines(state: Magazines, isTriggerHeld: boolean, seconds: number): number {
+  if (state.reloading > 0) {
+    state.reloading = Math.max(0, state.reloading - seconds);
+    if (state.reloading === 0) {
+      const best = state.spares.indexOf(Math.max(...state.spares));
+      const fresh = state.spares[best]!;
+      state.spares[best] = state.loaded;
+      state.loaded = fresh;
+    }
+    return 0;
+  }
+  state.cooldown -= seconds;
+  let fired = 0;
+  while (isTriggerHeld && state.cooldown <= 0 && state.loaded > 0) {
+    state.loaded--;
+    fired++;
+    state.cooldown += 1 / RIFLE.roundsPerSecond;
+  }
+  state.cooldown = Math.max(0, state.cooldown);
+  return fired;
+}
