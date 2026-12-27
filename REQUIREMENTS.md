@@ -11,6 +11,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 ## Features
 
 - Endless landscape with mountains and canyons, mostly sandy colors.
+- The terrain has no jagged corners; smoothing it must not cost frame rate.
 - No plants for now; the owner will have them made anew later.
 - Real caves; a spider can crawl on walls and ceilings.
 - Caves are darker than the open ground.
@@ -70,6 +71,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 - Three.js for rendering, Rapier for physics.
 - UI texts in English and German.
+- The URL carries the current view, so the same sight can be opened again.
 
 ## Open questions
 
