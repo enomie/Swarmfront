@@ -48,7 +48,7 @@ Each step ends runnable, tested, committed, and is shown to the owner before the
 
 ## Risks
 
-- `spider` has a second working folder for another feature; splitting files collides with work there, so it is finished or paused first.
+- Decided: no changes in `spider` before the work on its branch `feat/tiger` is finished and merged.
 - The frame rate with many creatures is unknown until step 5.
 - Creatures need solid ground around them, also far from the player; checked in step 4.
 
