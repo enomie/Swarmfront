@@ -105,19 +105,19 @@ export function createFire() {
         const direction = random().addScaledVector(normal, 0.8).normalize();
         at.copy(point).addScaledVector(normal, 0.6).addScaledVector(direction, 0.8 + Math.random());
         velocity.copy(direction).multiplyScalar(2.5 + Math.random() * 3);
-        start('billow', at, velocity, 0.25, 0.9 + Math.random() * 1.1, 0.3 + Math.random() * 0.35, Math.random() * 0.05);
+        start('billow', at, velocity, 0.25, 0.9 + Math.random() * 1.1, 0.18 + Math.random() * 0.2, Math.random() * 0.03);
       }
       // jets of flame
       for (let i = 0; i < 11; i++) {
         velocity.copy(random()).addScaledVector(normal, 0.9).normalize().multiplyScalar(14 + Math.random() * 12);
-        start('tongue', at.copy(point).addScaledVector(normal, 0.4), velocity, 0.15, 0.35 + Math.random() * 0.35, 0.15 + Math.random() * 0.15);
+        start('tongue', at.copy(point).addScaledVector(normal, 0.4), velocity, 0.15, 0.35 + Math.random() * 0.35, 0.1 + Math.random() * 0.08);
       }
       // what is left burning on the ground
       for (let i = 0; i < 9; i++) {
         const offset = random();
         offset.addScaledVector(normal, -offset.dot(normal)).multiplyScalar(0.4 + Math.random() * 1.6);
         at.copy(point).add(offset).addScaledVector(normal, 0.1);
-        start('lick', at, velocity.copy(normal).lerp(UP, 0.7), 0.1, 0.16 + Math.random() * 0.2, 0.3 + Math.random() * 0.45, 0.15);
+        start('lick', at, velocity.copy(normal).lerp(UP, 0.7), 0.1, 0.16 + Math.random() * 0.2, 0.15 + Math.random() * 0.2, 0.08);
       }
     },
     update(seconds: number): void {
@@ -141,7 +141,7 @@ export function createFire() {
         mesh.position.addScaledVector(speed, seconds);
         speed.multiplyScalar(Math.exp(-seconds * (kind === 'tongue' ? 7 : 3.5)));
         if (kind === 'billow') {
-          speed.y += seconds * 4; // hot gas rises
+          speed.y += seconds * 12; // hot gas rises
           mesh.scale.setScalar(size);
         } else {
           mesh.scale.set(size, size * (2 + 5 * swell(t)), size);

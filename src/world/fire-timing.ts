@@ -1,5 +1,5 @@
 /** seconds until the fireball has burnt out */
-export const FIREBALL_SECONDS = 0.7;
+export const FIREBALL_SECONDS = 0.4;
 
 /** 0..1: shoots out at once, then keeps swelling slowly */
 export const swell = (progress: number): number => {
