@@ -108,7 +108,7 @@ export function createFootprints(
     /** any soldier: `position` is the middle of the body, `yaw` the direction the toes point */
     add(position: Vector3, yaw: number, footfall: 'step' | 'land', isLeft: boolean, collider: RAPIER.Collider): void {
       for (const foot of footPlacements(position.x, position.z, yaw, footfall, isLeft)) {
-        const hit = world.castRayAndGetNormal(aimRay(ray, { x: foot.x, y: position.y, z: foot.z }), reach, true, undefined, undefined, collider);
+        const hit = world.castRayAndGetNormal(aimRay(ray, { x: foot.x, y: position.y, z: foot.z }), reach, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, collider);
         if (!hit) continue;
         const { x: nx, y: ny, z: nz } = hit.normal;
         log.add({

@@ -21,6 +21,8 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
   const collider = world.createCollider(rapier.ColliderDesc.capsule(halfHeight, radius), body);
   const position = new Vector3();
   const down = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+  /** sensors are rubble, which a soldier walks through */
+  const solidOnly = rapier.QueryFilterFlags.EXCLUDE_SENSORS;
   const jetpack = createJetpack();
   const landing = createLanding();
   let wasJumpHeld = false;
@@ -47,13 +49,13 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
     speed: (): number => speed,
     /** what the feet stand on */
     ground(): SurfaceKind {
-      const hit = world.castRayAndGetNormal(aimRay(down, position), halfHeight + radius + 0.5, true, undefined, undefined, collider);
+      const hit = world.castRayAndGetNormal(aimRay(down, position), halfHeight + radius + 0.5, true, solidOnly, undefined, collider);
       return surfaceKind(hit?.normal.y ?? 1, hit !== null && isBoulder(hit.collider));
     },
     eyePosition: (out: Vector3): Vector3 => out.copy(position).setY(position.y + eye),
     update(seconds: number): void {
       if (isWaiting) {
-        isWaiting = !world.castRay(aimRay(down, position), 100, true, undefined, undefined, collider);
+        isWaiting = !world.castRay(aimRay(down, position), 100, true, solidOnly, undefined, collider);
         speed = 0;
         return;
       }
@@ -85,7 +87,7 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
         x: velocity.x * seconds,
         y: velocity.y * seconds,
         z: velocity.z * seconds,
-      });
+      }, solidOnly);
       const moved = controller.computedMovement();
       const wasGrounded = isGrounded;
       isGrounded = controller.computedGrounded();

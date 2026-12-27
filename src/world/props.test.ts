@@ -27,8 +27,7 @@ describe('solid boulders', () => {
 
     let rays = 0, worst = 0;
     for (const pool of props.root.children as InstancedMesh[]) {
-      // rubble is not solid
-      if (!pool.castShadow || pool.count === 0) continue;
+      if (pool.count === 0) continue;
       const matrix = new Matrix4();
       pool.getMatrixAt(0, matrix);
       const seen = new Mesh(pool.geometry, new MeshBasicMaterial());
@@ -52,5 +51,20 @@ describe('solid boulders', () => {
     }
     expect(rays).toBeGreaterThan(20);
     expect(worst).toBeLessThan(0.02);
+  });
+
+  it('lets a soldier walk through rubble, which shots still hit', () => {
+    const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
+    const props = createProps(RAPIER, world, new MeshBasicMaterial());
+    props.set('0,1', 0, 1, flatChunk(), []);
+    props.setSolid('0,1', true);
+    let sensors = 0, solids = 0;
+    world.forEachCollider((collider) => {
+      expect(props.isBoulder(collider)).toBe(true);
+      if (collider.isSensor()) sensors++;
+      else solids++;
+    });
+    expect(sensors).toBeGreaterThan(0);
+    expect(solids).toBeGreaterThan(0);
   });
 });

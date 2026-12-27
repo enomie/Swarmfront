@@ -72,6 +72,8 @@ export function createProps(rapier: typeof RAPIER, world: RAPIER.World, material
   const createCollider = ({ kind, position, turn, scale }: Placed): RAPIER.Collider => {
     const { corners, faces } = kinds[kind];
     const desc = rapier.ColliderDesc.trimesh(corners.map((value, i) => value * scale.getComponent(i % 3)), faces);
+    // rubble is only a sensor: shots hit it, but a soldier would stumble over every piece
+    desc.setSensor(kind === 'rubble');
     const collider = world.createCollider(desc.setTranslation(position.x, position.y, position.z).setRotation(turn));
     handles.add(collider.handle);
     return collider;
@@ -85,9 +87,8 @@ export function createProps(rapier: typeof RAPIER, world: RAPIER.World, material
     patch.colliders = null;
   };
 
-  /** rubble has no collider, or soldiers would stumble over every piece */
   const addColliders = (patch: Patch): void => {
-    patch.colliders = patch.boulders.filter((b) => b.kind !== 'rubble').map(createCollider);
+    patch.colliders = patch.boulders.map(createCollider);
   };
 
   const fill = (centerX: number, centerZ: number): void => {
