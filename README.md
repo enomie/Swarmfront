@@ -1,6 +1,6 @@
 # Canyon terrain
 
-Endless sandy mountain and canyon landscape with caves (Three.js, Rapier). Goal: [docs/project-goal.md](docs/project-goal.md).
+Endless sandy mountain and canyon landscape with caves (Three.js, Rapier). Goal: [docs/project-goal.md](docs/project-goal.md), planned game: [docs/game-concept.md](docs/game-concept.md).
 
 ```bash
 npm install

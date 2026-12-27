@@ -41,6 +41,6 @@ Full guidelines: https://github.com/enomie/General-Project-Guidelines (README.md
 - `main` always works; branches `feat/`, `fix/`, `chore/`. Small English commits with prefix (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`). Never commit secrets, `.env`, `node_modules/`, `.backups/`, build output.
 
 ## Project-specific (fill in)
-- Purpose: endless sandy canyon terrain with caves, see [docs/project-goal.md](docs/project-goal.md)
+- Purpose: endless sandy canyon terrain with caves, world of a planned first person shooter, see [docs/project-goal.md](docs/project-goal.md) and [docs/game-concept.md](docs/game-concept.md)
 - Entry points: `src/main.ts`
 - Dev port: see `vite.config.ts`
