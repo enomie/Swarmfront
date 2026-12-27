@@ -4,9 +4,11 @@ import { createFlyCamera } from './app/fly-camera';
 import { getLocale, onLocaleChange, t } from './app/i18n';
 import { createToolbar } from './app/toolbar';
 import { createAudio } from './audio/game-audio';
+import { createJetpackSound } from './player/jetpack-sound';
 import { createInput } from './app/input';
 import { createViewModel } from './player/view-model';
 import { createWalker } from './player/walker';
+import { createFootsteps, updateFootsteps } from './player/footsteps';
 import { landingPose } from './player/landing';
 import { createHud } from './hud/hud';
 import { createScreenDust } from './hud/screen-dust';
@@ -16,6 +18,8 @@ import { LAMP_INTENSITY, WEAPONS } from './shared/config';
 import { createArsenal, cycleWeapon, reloadWeapon, selectWeapon, switchLower, updateArsenal, WEAPON_IDS } from './weapon/arsenal';
 import { createRockets } from './weapon/rockets';
 import { createShake, startShake, updateShake } from './player/shake';
+import { createFootprintLog } from './world/footprint-log';
+import { createFootprints } from './world/footprints';
 import { createImpacts } from './world/impacts';
 import { createShots } from './weapon/shots';
 import './style.css';
@@ -31,6 +35,7 @@ async function start(): Promise<void> {
   });
   createToolbar();
   const audio = createAudio();
+  const jetpackSound = createJetpackSound(audio);
   const hint = document.querySelector<HTMLElement>('#hint')!;
   await RAPIER.init();
   const renderer = new WebGPURenderer({ antialias: true });
@@ -49,7 +54,8 @@ async function start(): Promise<void> {
 
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   const blasts = createBlastLog();
-  const chunks = createChunks(RAPIER, world, createTerrainMaterial(), blasts);
+  const footprintLog = createFootprintLog();
+  const chunks = createChunks(RAPIER, world, createTerrainMaterial(), blasts, footprintLog);
   scene.add(chunks.root);
   const sky = createSky(scene);
   const input = createInput(renderer.domElement);
@@ -57,12 +63,14 @@ async function start(): Promise<void> {
   const flyCamera = createFlyCamera(camera, input);
   const viewModel = createViewModel();
   const arsenal = createArsenal();
+  const footsteps = createFootsteps();
   const dust = createDust();
   const impacts = createImpacts(RAPIER, world, dust, blasts, audio);
+  const footprints = createFootprints(RAPIER, world, footprintLog);
   const shots = createShots(RAPIER, world, impacts);
   const shake = createShake();
   const rockets = createRockets(RAPIER, world, dust, impacts, audio);
-  scene.add(shots.root, rockets.root, impacts.root, dust.root);
+  scene.add(shots.root, rockets.root, impacts.root, footprints.root, dust.root);
   const screenDust = createScreenDust();
   const landingDust = createLandingDust(dust, screenDust);
   const hud = createHud();
@@ -107,6 +115,13 @@ async function start(): Promise<void> {
       walker.eyePosition(camera.position);
     }
     const stance = landingPose(walker.landing);
+    const footfall = isFlying ? null : updateFootsteps(footsteps, walker.speed(), walker.isGrounded(), seconds);
+    if (footfall) {
+      footprints.add(walker.position, input.look.yaw, footfall, footsteps.isLeft, walker.collider);
+      const material = walker.ground() === 'sand' ? 'Sand' : 'Rock';
+      const name = footfall === 'land' ? `land${material}` : `step${material}${1 + Math.floor(Math.random() * 3)}`;
+      audio.play(name, { volume: footfall === 'land' ? 1 : 0.5, speed: 0.93 + Math.random() * 0.14 });
+    }
     // lying on the ground, the lamp would burn out the sand right in front of it
     lamp.intensity = LAMP_INTENSITY * (isFlying ? 1 : 1 - stance.lower) ** 2;
     if (!isFlying) {
@@ -121,6 +136,7 @@ async function start(): Promise<void> {
     const craters = chunks.update(camera.position.x, camera.position.z);
     sky.update(camera.position);
     audio.follow(camera);
+    jetpackSound.update(walker.jetpack, !isFlying);
 
     const isTriggerHeld = !isFlying && !walker.landing.isDown && input.isFiring();
     const fired = updateArsenal(arsenal, isTriggerHeld, seconds);
@@ -139,6 +155,7 @@ async function start(): Promise<void> {
     const detonation = rockets.takeDetonation();
     if (detonation) startShake(shake, detonation.distanceTo(camera.position));
     impacts.reshape(craters);
+    footprints.update(camera.position.x, camera.position.z);
     impacts.update(seconds);
     hud.update(arsenal, walker.jetpack, !isFlying);
 
@@ -179,7 +196,7 @@ async function start(): Promise<void> {
   });
 
   // lets the console and automated checks jump around
-  if (import.meta.env.DEV) Object.assign(window, { debug: { audio, camera, input, walker, arsenal, chunks, blasts, world, RAPIER, dust, screenDust } });
+  if (import.meta.env.DEV) Object.assign(window, { debug: { footprintLog, audio, camera, input, walker, arsenal, chunks, blasts, world, RAPIER, dust, screenDust } });
 }
 
 void start();

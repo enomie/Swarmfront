@@ -20,6 +20,8 @@ export interface Dent {
   nx: number;
   ny: number;
   nz: number;
+  /** a footprint instead of a round hole; `radius` is then half its length */
+  shoe?: { yaw: number; halfWidth: number };
 }
 
 export type Blast = Crater | Dent;

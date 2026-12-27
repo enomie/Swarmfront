@@ -11,6 +11,7 @@ import { createParticles, type ParticleKind } from './particles';
 import { surfaceKind } from './surface';
 
 const ROCK_DUST = new Color(0x9a7455);
+const RICOCHETS = ['ricochetHigh1', 'ricochetHigh2', 'ricochetLow1', 'ricochetLow2', 'ricochetBuzz'];
 
 /** What shots and explosions leave behind, depending on sand or rock. */
 export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, blasts: BlastLog, audio: Audio) {
@@ -52,7 +53,8 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       audio.playAt(surfaceKind(normal.y) === 'sand' ? 'impactSand' : 'impactRock', point);
       // only rock throws a bullet off, and not every time
       if (surfaceKind(normal.y) !== 'sand' && Math.random() < 0.25) {
-        audio.playAt(Math.random() < 0.5 ? 'ricochetHigh' : 'ricochetLow', point, { volume: 0.6 });
+        const take = RICOCHETS[Math.floor(Math.random() * RICOCHETS.length)]!;
+        audio.playAt(take, point, { volume: 0.6 });
       }
       if (surfaceKind(normal.y) === 'sand') {
         upward.set(0, 1.6, 0).add(normal).normalize();

@@ -4,57 +4,82 @@ import {
 } from 'three/webgpu';
 import type { WeaponSpec } from '../shared/config';
 import type { Impacts } from '../world/impacts';
+import { advance } from './ballistics';
 
-const POOL = 24;
-const TRACER_LIFE = 0.06;
+/** enough for all rounds that are in the air at once */
+const POOL = 48;
+const TRACER_LENGTH = 6;
+/** the path starts at the eye; over this distance the tracer moves from the barrel onto it */
+const BLEND_DISTANCE = 8;
 
-/** Hitscan shots into the Rapier world, with tracers and dust where they land. */
+/** Flying rounds of pistol and rifle, drawn as tracers, with dust where they land. */
 export function createShots(rapier: typeof RAPIER, world: RAPIER.World, impacts: Impacts) {
   const root = new Group();
   const tracerGeometry = new BoxGeometry(0.025, 0.025, 1);
   const tracerMaterial = new MeshBasicNodeMaterial({ color: 0xffe2a0, transparent: true, blending: AdditiveBlending });
-  const effects = Array.from({ length: POOL }, () => {
+  const rounds = Array.from({ length: POOL }, () => {
     const tracer = new Mesh(tracerGeometry, tracerMaterial);
     tracer.visible = false;
     root.add(tracer);
-    return { tracer, age: Infinity };
+    return {
+      tracer, position: new Vector3(), velocity: new Vector3(), offset: new Vector3(),
+      travelled: 0, spec: null as WeaponSpec | null, shooter: null as RAPIER.Collider | null,
+    };
   });
   let next = 0;
 
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 });
-  const direction = new Vector3(), end = new Vector3(), muzzle = new Vector3(), normal = new Vector3();
+  const step = new Vector3(), direction = new Vector3(), head = new Vector3(), tail = new Vector3(), normal = new Vector3();
 
   return {
     root,
     /** `from` is the barrel tip in camera space */
     fire(spec: WeaponSpec, camera: PerspectiveCamera, shooter: RAPIER.Collider, from: Vector3): void {
       const jitter = (): number => (Math.random() - 0.5) * 2 * spec.spread;
-      direction.set(jitter(), jitter(), -1).normalize().applyQuaternion(camera.quaternion);
-      Object.assign(ray.origin, { x: camera.position.x, y: camera.position.y, z: camera.position.z });
-      Object.assign(ray.dir, { x: direction.x, y: direction.y, z: direction.z });
-      const hit = world.castRayAndGetNormal(ray, spec.range, true, undefined, undefined, shooter);
-      const distance = hit?.timeOfImpact;
-      end.copy(camera.position).addScaledVector(direction, distance ?? spec.range);
-
-      muzzle.copy(from).applyQuaternion(camera.quaternion).add(camera.position);
-      const effect = effects[next++ % POOL]!;
-      effect.age = 0;
-      const length = muzzle.distanceTo(end);
-      effect.tracer.position.copy(muzzle).lerp(end, 0.5);
-      effect.tracer.lookAt(end);
-      effect.tracer.scale.z = length;
-      effect.tracer.visible = length > 1;
-      if (hit) {
-        normal.set(hit.normal.x, hit.normal.y, hit.normal.z);
-        // a triangle hit from behind reports the normal away from the shooter
-        if (normal.dot(direction) > 0) normal.negate();
-        impacts.bullet(end, normal, direction, spec.isAutomatic ? 1 : 0.8);
-      }
+      const round = rounds[next++ % POOL]!;
+      round.position.copy(camera.position);
+      round.velocity.set(jitter(), jitter(), -1).normalize().applyQuaternion(camera.quaternion).multiplyScalar(spec.muzzleSpeed);
+      round.offset.copy(from).applyQuaternion(camera.quaternion);
+      round.travelled = 0;
+      round.spec = spec;
+      round.shooter = shooter;
+      round.tracer.visible = false;
     },
     update(seconds: number): void {
-      for (const effect of effects) {
-        effect.age += seconds;
-        if (effect.age > TRACER_LIFE) effect.tracer.visible = false;
+      for (const round of rounds) {
+        const { spec, shooter, position, tracer } = round;
+        if (!spec || !shooter) continue;
+        const length = advance(step, round.velocity, spec.gravity, seconds).length();
+        if (length === 0) continue;
+        direction.copy(step).divideScalar(length);
+        Object.assign(ray.origin, { x: position.x, y: position.y, z: position.z });
+        Object.assign(ray.dir, { x: direction.x, y: direction.y, z: direction.z });
+        const hit = world.castRayAndGetNormal(ray, length, true, undefined, undefined, shooter);
+        const covered = hit ? hit.timeOfImpact : length;
+        position.addScaledVector(direction, covered);
+        round.travelled += covered;
+        if (hit) {
+          round.spec = null;
+          tracer.visible = false;
+          normal.set(hit.normal.x, hit.normal.y, hit.normal.z);
+          // a triangle hit from behind reports the normal away from the shooter
+          if (normal.dot(direction) > 0) normal.negate();
+          impacts.bullet(position, normal, direction, spec.isAutomatic ? 1 : 0.8);
+          continue;
+        }
+        if (round.travelled > spec.range) {
+          round.spec = null;
+          tracer.visible = false;
+          continue;
+        }
+        const behind = Math.min(TRACER_LENGTH, round.travelled);
+        head.copy(position).addScaledVector(round.offset, Math.max(0, 1 - round.travelled / BLEND_DISTANCE));
+        tail.copy(position).addScaledVector(direction, -behind)
+          .addScaledVector(round.offset, Math.max(0, 1 - (round.travelled - behind) / BLEND_DISTANCE));
+        tracer.position.copy(tail).lerp(head, 0.5);
+        tracer.lookAt(head);
+        tracer.scale.z = tail.distanceTo(head);
+        tracer.visible = true;
       }
     },
   };

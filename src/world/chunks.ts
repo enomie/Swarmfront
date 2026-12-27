@@ -1,10 +1,11 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { BufferAttribute, BufferGeometry, Group, Mesh, type Material } from 'three/webgpu';
-import { CHUNK_SIZE, COLLIDER_RADIUS, VIEW_RADIUS } from '../shared/config';
+import { BLAST, CHUNK_SIZE, COLLIDER_RADIUS, FOOTPRINT, VIEW_RADIUS } from '../shared/config';
 import type { BlastLog, ChunkBlasts, Crater } from '../terrain/blasts';
 import type { ChunkBuild } from '../terrain/chunk-build';
-import { dentMesh } from '../terrain/dents';
+import { createDenter } from '../terrain/dents';
 import type { MeshJob } from '../terrain/mesh-worker';
+import { printDent, type FootprintLog, type LoggedPrint } from './footprint-log';
 import { createProps } from './props';
 
 interface Chunk {
@@ -16,10 +17,14 @@ interface Chunk {
   craterCount: number;
   dentCount: number;
   collider: RAPIER.Collider | null;
+  /** presses further dents into the current mesh */
+  denter?: ReturnType<typeof createDenter>;
+  /** the drawn mesh with footprints on top, only while the viewer is near */
+  prints?: { press: ReturnType<typeof createDenter>; lastId: number; pressed: LoggedPrint[] };
 }
 
 /** Loads chunks around the viewer, unloads far ones, and keeps colliders close by. */
-export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, material: Material, blasts: BlastLog) {
+export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, material: Material, blasts: BlastLog, footprints: FootprintLog,) {
   const root = new Group();
   const props = createProps();
   const chunks = new Map<string, Chunk>();
@@ -36,10 +41,11 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
 
   const isFar = (x: number, z: number): boolean => Math.hypot(x - centerX, z - centerZ) > VIEW_RADIUS + 1;
 
-  const createGeometry = ({ positions, normals, indices }: ChunkBuild['mesh']): BufferGeometry => {
+  const createGeometry = ({ positions, normals, indices, sky }: ChunkBuild['mesh']): BufferGeometry => {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(normals, 3));
+    geometry.setAttribute('sky', new BufferAttribute(sky ?? new Float32Array(positions.length / 3).fill(1), 1));
     geometry.setIndex(new BufferAttribute(indices, 1));
     geometry.computeBoundingSphere();
     return geometry;
@@ -61,7 +67,16 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
     });
   };
 
+  /** forgets the footprint dents; the caller redraws or drops the chunk */
+  const release = (chunk: Chunk): void => {
+    if (!chunk.prints) return;
+    for (const print of chunk.prints.pressed) print.isPressed = false;
+    chunk.prints = undefined;
+    footprints.touch();
+  };
+
   const remove = (key: string, chunk: Chunk): void => {
+    release(chunk);
     if (chunk.collider) world.removeCollider(chunk.collider, false);
     (chunk.group.children[0] as Mesh).geometry.dispose();
     props.release(chunk.group.children[1] as Group);
@@ -76,10 +91,10 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
     return world.createCollider(desc.setTranslation(chunk.x * CHUNK_SIZE, 0, chunk.z * CHUNK_SIZE));
   };
 
-  const redraw = (chunk: Chunk): void => {
+  const redraw = (chunk: Chunk, shape = chunk.build.mesh): void => {
     const mesh = chunk.group.children[0] as Mesh;
     mesh.geometry.dispose();
-    mesh.geometry = createGeometry(chunk.build.mesh);
+    mesh.geometry = createGeometry(shape);
   };
 
   /** craters that reached the collision since the last update */
@@ -88,8 +103,12 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
   /** swaps in the new shape; the old one stayed until now, so nobody falls through */
   const replace = (chunk: Chunk, build: ChunkBuild, built: ChunkBlasts): void => {
     const { craters } = built;
-    carved.push(...craters.slice(chunk.craterCount));
+    const fresh = craters.slice(chunk.craterCount);
+    carved.push(...fresh);
+    for (const crater of fresh) footprints.erase(crater, crater.radius + BLAST.craterRoughness);
+    release(chunk);
     chunk.build = build;
+    chunk.denter = undefined;
     chunk.craterCount = craters.length;
     chunk.dentCount = built.dents.length;
     redraw(chunk);
@@ -106,10 +125,41 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
     for (const chunk of chunks.values()) {
       const { dents } = blasts.forChunk(chunk.x, chunk.z);
       if (dents.length === chunk.dentCount) continue;
-      const mesh = dentMesh(chunk.build.mesh, chunk.x * CHUNK_SIZE, chunk.z * CHUNK_SIZE, dents.slice(chunk.dentCount));
-      chunk.build = { ...chunk.build, mesh };
+      chunk.denter ??= createDenter(chunk.build.mesh, chunk.x * CHUNK_SIZE, chunk.z * CHUNK_SIZE);
+      const added = dents.slice(chunk.dentCount);
+      chunk.build = { ...chunk.build, mesh: chunk.denter(added) };
       chunk.dentCount = dents.length;
-      redraw(chunk);
+      redraw(chunk, chunk.prints?.press(added));
+    }
+  };
+
+  /** real footprint dents only where the viewer can tell them from marks */
+  const updatePrints = (x: number, z: number): void => {
+    let budget: number = FOOTPRINT.pressPerFrame;
+    for (const chunk of chunks.values()) {
+      const distance = Math.hypot(
+        Math.max(0, chunk.x * CHUNK_SIZE - x, x - (chunk.x + 1) * CHUNK_SIZE),
+        Math.max(0, chunk.z * CHUNK_SIZE - z, z - (chunk.z + 1) * CHUNK_SIZE),
+      );
+      if (distance > FOOTPRINT.releaseRange && chunk.prints) {
+        release(chunk);
+        redraw(chunk);
+      }
+      if (distance > FOOTPRINT.pressRange || budget === 0) continue;
+      const all = footprints.forChunk(chunk.x, chunk.z);
+      let from = all.length;
+      while (from > 0 && all[from - 1]!.id > (chunk.prints?.lastId ?? 0)) from--;
+      if (from === all.length) continue;
+      const added = all.slice(from, from + budget);
+      budget -= added.length;
+      chunk.prints ??= {
+        press: createDenter(chunk.build.mesh, chunk.x * CHUNK_SIZE, chunk.z * CHUNK_SIZE), lastId: 0, pressed: [],
+      };
+      redraw(chunk, chunk.prints.press(added.map(printDent)));
+      chunk.prints.lastId = added[added.length - 1]!.id;
+      chunk.prints.pressed.push(...added);
+      for (const print of added) print.isPressed = true;
+      footprints.touch();
     }
   };
 
@@ -181,6 +231,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
       updateColliders();
       world.step();
       updateDents();
+      updatePrints(x, z);
       dispatch();
       const changed = carved;
       carved = [];

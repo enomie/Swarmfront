@@ -21,6 +21,7 @@ src/
 │   │   │   │   ├── genrepresets.js
 │   │   │   │   ├── master.js
 │   │   │   │   ├── presets.js
+│   │   │   │   ├── steppresets.js
 │   │   │   │   └── warpresets.js
 │   │   │   ├── synth2/
 │   │   │   │   ├── draw.js
@@ -97,6 +98,10 @@ src/
 │   │   ├── launcher.ts
 │   │   ├── pistol.ts
 │   │   └── rifle.ts
+│   ├── footsteps.test.ts
+│   ├── footsteps.ts
+│   ├── jetpack-sound.test.ts
+│   ├── jetpack-sound.ts
 │   ├── jetpack.test.ts
 │   ├── jetpack.ts
 │   ├── landing-dust.ts
@@ -120,13 +125,20 @@ src/
 │   ├── density.test.ts
 │   ├── density.ts
 │   ├── dents.ts
+│   ├── footprint-dent.test.ts
 │   ├── mesh-worker.ts
 │   ├── noise.ts
+│   ├── shoe.ts
+│   ├── sky-bake.ts
+│   ├── sky-view.test.ts
+│   ├── sky-view.ts
 │   ├── surface-nets.test.ts
 │   └── surface-nets.ts
 ├── weapon/
 │   ├── arsenal.test.ts
 │   ├── arsenal.ts
+│   ├── ballistics.test.ts
+│   ├── ballistics.ts
 │   ├── magazines.test.ts
 │   ├── magazines.ts
 │   ├── rockets.ts
@@ -139,6 +151,10 @@ src/
 │   ├── fire-timing.test.ts
 │   ├── fire-timing.ts
 │   ├── fire.ts
+│   ├── footprint-log.test.ts
+│   ├── footprint-log.ts
+│   ├── footprints.test.ts
+│   ├── footprints.ts
 │   ├── impacts.ts
 │   ├── material.ts
 │   ├── particles.ts

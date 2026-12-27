@@ -42,7 +42,39 @@ export const JETPACK = {
   delaySeconds: 0.22,
   acceleration: 30,
   riseSpeed: 6,
+  /** fuel left, in seconds of burning, from which the engine sputters */
+  sputterSeconds: 1.2,
+  soundFadeSeconds: 0.12,
 } as const;
+
+/** shoe prints in the sand, lengths in meters */
+export const FOOTPRINT = {
+  width: 0.19,
+  length: 0.38,
+  /** how far a foot is off the middle of the soldier */
+  spread: 0.14,
+  landingSpread: 0.21,
+  landingScale: 1.15,
+  /** most prints drawn at once; all are remembered */
+  drawn: 4000,
+  /** chunks this close carry real dents, and lose them beyond `releaseRange` */
+  pressRange: 12,
+  releaseRange: 20,
+  /** dents pressed per frame, so coming back to a trampled place does not stall */
+  pressPerFrame: 1,
+  /** farther prints are not drawn */
+  markRange: 50,
+  lift: 0.012,
+  /** how deep a step presses into sand */
+  depth: 0.09,
+  color: 0x6a4a2c,
+  opacity: 0.8,
+  /** strength of the faked depth */
+  relief: 3.5,
+} as const;
+
+/** share of the sky light left where no sky is seen */
+export const CAVE_LIGHT = 0.12;
 
 export const LAMP_INTENSITY = 60;
 
@@ -62,21 +94,24 @@ export interface WeaponSpec {
   /** false: one shot per press of the trigger */
   isAutomatic: boolean;
   reloadSeconds: number;
+  /** length of the flight path after which a projectile is gone */
   range: number;
+  /** of a projectile leaving the barrel, in m/s */
+  muzzleSpeed: number;
+  /** how hard a projectile is pulled down, in m/s² */
+  gravity: number;
   /** random deviation of a shot in radians */
   spread: number;
 }
 
 /** in the order of the number keys */
 export const WEAPONS = {
-  pistol: { roundsPerMagazine: 24, magazines: 6, roundsPerSecond: 7, isAutomatic: false, reloadSeconds: 1.3, range: 120, spread: 0.01 },
-  rifle: { roundsPerMagazine: 130, magazines: 4, roundsPerSecond: 11, isAutomatic: true, reloadSeconds: 2.3, range: 300, spread: 0.008 },
-  launcher: { roundsPerMagazine: 5, magazines: 5, roundsPerSecond: 1.2, isAutomatic: false, reloadSeconds: 3, range: 300, spread: 0 },
+  pistol: { roundsPerMagazine: 24, magazines: 6, roundsPerSecond: 7, isAutomatic: false, reloadSeconds: 1.3, range: 120, muzzleSpeed: 250, gravity: 9.81, spread: 0.01 },
+  rifle: { roundsPerMagazine: 130, magazines: 4, roundsPerSecond: 11, isAutomatic: true, reloadSeconds: 2.3, range: 300, muzzleSpeed: 450, gravity: 9.81, spread: 0.008 },
+  launcher: { roundsPerMagazine: 5, magazines: 5, roundsPerSecond: 1.2, isAutomatic: false, reloadSeconds: 3, range: 300, muzzleSpeed: 45, gravity: 2.5, spread: 0 },
 } as const satisfies Record<string, WeaponSpec>;
 
 export type WeaponId = keyof typeof WEAPONS;
-
-export const ROCKET_SPEED = 45;
 
 export const FLY_SPEED = 14;
 export const FLY_BOOST = 3;

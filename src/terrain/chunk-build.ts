@@ -2,6 +2,7 @@ import { CHUNK_SIZE } from '../shared/config';
 import { carve, type ChunkBlasts } from './blasts';
 import { density } from './density';
 import { dentMesh } from './dents';
+import { bakeSky } from './sky-bake';
 import { meshChunk, type ChunkMesh } from './surface-nets';
 
 export interface ChunkBuild {
@@ -18,5 +19,6 @@ export function buildChunk(x: number, z: number, { craters, dents }: ChunkBlasts
   const solid = craters.length === 0
     ? plain
     : meshChunk(x, z, (px, py, pz, at) => carve(density(px, py, pz, at), px, py, pz, craters));
+  solid.sky ??= bakeSky(solid, x * CHUNK_SIZE, z * CHUNK_SIZE, craters);
   return { base: plain, solid, mesh: dentMesh(solid, x * CHUNK_SIZE, z * CHUNK_SIZE, dents) };
 }

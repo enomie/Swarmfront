@@ -1,5 +1,6 @@
 import { Color, DoubleSide, MeshStandardNodeMaterial } from 'three/webgpu';
-import { color, float, mix, mx_noise_float, normalWorld, positionWorld, sin, smoothstep, vec3 } from 'three/tsl';
+import { CAVE_LIGHT } from '../shared/config';
+import { attribute, color, float, mix, mx_noise_float, normalWorld, positionWorld, sin, smoothstep, vec3 } from 'three/tsl';
 
 /** Sand on flat ground, layered rock on walls and ceilings, darker under ground. */
 export function createTerrainMaterial(): MeshStandardNodeMaterial {
@@ -23,5 +24,7 @@ export function createTerrainMaterial(): MeshStandardNodeMaterial {
   // cave light: the deeper, the less sky light arrives
   const depth = smoothstep(float(-26), float(-4), at.y).mul(0.45).add(0.55);
   material.colorNode = mix(rock, sand, flat).mul(depth);
+  // sky light only reaches where the sky is seen; sun and lamp are not touched
+  material.aoNode = mix(float(CAVE_LIGHT), float(1), attribute('sky', 'float'));
   return material;
 }

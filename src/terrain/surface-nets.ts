@@ -6,6 +6,8 @@ export interface ChunkMesh {
   positions: Float32Array;
   normals: Float32Array;
   indices: Uint32Array;
+  /** how much sky each vertex sees, see sky-view */
+  sky?: Float32Array;
 }
 
 /** extra samples around the chunk, so neighbours share vertices and normals */

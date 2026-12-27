@@ -7,14 +7,15 @@ export type SoundEntry =
 
 export interface Voice {
   setPosition(position: Point): void;
-  stop(): void;
+  /** with seconds: fades out first */
+  stop(seconds?: number): void;
 }
 
 export interface GameAudio {
   prepare(sounds: Record<string, SoundEntry>, onProgress?: (share: number) => void): Promise<void>;
   unlock(): void;
   setListener(position: Point, forward: Point, up?: Point): void;
-  play(name: string, options?: { position?: Point; volume?: number; speed?: number; loop?: boolean }): Voice | null;
+  play(name: string, options?: { position?: Point; volume?: number; speed?: number; loop?: boolean; fade?: number }): Voice | null;
 }
 
 export function createGameAudio(options?: { isMuted?: () => boolean; near?: number; far?: number }): GameAudio;

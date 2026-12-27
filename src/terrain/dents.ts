@@ -1,10 +1,20 @@
 import type { Dent } from './blasts';
+import { shoeProfile } from './shoe';
 import type { ChunkMesh } from './surface-nets';
 
 /** a dent only moves surfaces that face roughly the same way, never the far side of a thin wall */
 const MIN_FACING = 0.2;
 /** edges are split until they are this short, as a share of the dent radius */
 const EDGE_SHARE = 0.3;
+/** the narrow outline of a boot needs finer ones, or its rim looks torn */
+const SHOE_EDGE_SHARE = 0.24;
+/**
+ * A dent in the middle of a large triangle touches none of its edges. Edges therefore also split when the
+ * dent is this close, as a share of their length.
+ */
+const LENGTH_REACH = 0.35;
+/** covers that extra distance for the longest terrain edges */
+const SEARCH_PAD = 1;
 
 type Point = { x: number; y: number; z: number };
 
@@ -16,12 +26,24 @@ function rim(dent: Dent, x: number, y: number, z: number): number {
   return Math.min(1, Math.hypot(dx - along * dent.nx, dy - along * dent.ny, dz - along * dent.nz) / dent.radius);
 }
 
+/** how far a dent moves a point against its normal */
+function sinking(dent: Dent, x: number, y: number, z: number): number {
+  if (!dent.shoe) {
+    const u = rim(dent, x, y, z);
+    return dent.depth * (1 - u * u) ** 2;
+  }
+  if (Math.abs(y - dent.y) >= dent.radius) return 0;
+  const sin = Math.sin(dent.shoe.yaw), cos = Math.cos(dent.shoe.yaw);
+  const across = (x - dent.x) * cos - (z - dent.z) * sin;
+  const along = -(x - dent.x) * sin - (z - dent.z) * cos;
+  return dent.depth * shoeProfile(across / dent.shoe.halfWidth, along / dent.radius);
+}
+
 /** moves a point on the undented surface down into the dents */
 export function sinkIntoDents(point: Point, dents: readonly Dent[]): void {
   for (const dent of dents) {
-    const u = rim(dent, point.x, point.y, point.z);
-    if (u >= 1) continue;
-    const depth = dent.depth * (1 - u * u) ** 2;
+    const depth = sinking(dent, point.x, point.y, point.z);
+    if (depth === 0) continue;
     point.x -= dent.nx * depth;
     point.y -= dent.ny * depth;
     point.z -= dent.nz * depth;
@@ -32,12 +54,14 @@ export function sinkIntoDents(point: Point, dents: readonly Dent[]): void {
  * Refines the triangles around each dent and presses them in. Applying dents one after another
  * gives the same mesh as applying them at once. Edges are split by a rule that only looks at the
  * edge itself, so neighbouring triangles and chunks stay closed.
+ *
+ * Keeps the refined mesh and its lookup, so a further dent costs only what lies around it.
  */
-export function dentMesh(mesh: ChunkMesh, originX: number, originZ: number, dents: readonly Dent[]): ChunkMesh {
-  if (dents.length === 0 || mesh.indices.length === 0) return mesh;
+export function createDenter(mesh: ChunkMesh, originX: number, originZ: number) {
   const positions = Array.from(mesh.positions);
   const normals = Array.from(mesh.normals);
   const indices = Array.from(mesh.indices);
+  const sky = mesh.sky && Array.from(mesh.sky);
 
   /** triangles by the cubic meters they touch */
   const grid = new Map<string, number[]>();
@@ -63,12 +87,13 @@ export function dentMesh(mesh: ChunkMesh, originX: number, originZ: number, dent
   };
   for (let t = 0; t < indices.length / 3; t++) file(t);
 
-  for (const dent of dents) {
+  const press = (dent: Dent): void => {
     const center = [dent.x - originX, dent.y, dent.z - originZ] as const;
     const local: Dent = { ...dent, x: center[0], z: center[2] };
-    const nearby = (): Set<number> => {
+    const nearby = (pad: number): Set<number> => {
       const found = new Set<number>();
-      const from = center.map((v) => Math.floor(v - dent.radius)), to = center.map((v) => Math.floor(v + dent.radius));
+      const range = dent.radius + pad;
+      const from = center.map((v) => Math.floor(v - range)), to = center.map((v) => Math.floor(v + range));
       for (let x = from[0]!; x <= to[0]!; x++) {
         for (let y = from[1]!; y <= to[1]!; y++) {
           for (let z = from[2]!; z <= to[2]!; z++) {
@@ -86,14 +111,14 @@ export function dentMesh(mesh: ChunkMesh, originX: number, originZ: number, dent
         length += edge * edge;
         dot += (center[axis]! - positions[a * 3 + axis]!) * edge;
       }
-      if (length <= (dent.radius * EDGE_SHARE) ** 2) return false;
+      if (length <= (dent.radius * (dent.shoe ? SHOE_EDGE_SHARE : EDGE_SHARE)) ** 2) return false;
       const t = Math.min(1, Math.max(0, dot / length));
       let distance = 0;
       for (let axis = 0; axis < 3; axis++) {
         const start = positions[a * 3 + axis]!;
         distance += (start + (positions[b * 3 + axis]! - start) * t - center[axis]!) ** 2;
       }
-      return distance < dent.radius ** 2;
+      return distance < (dent.radius + Math.sqrt(length) * LENGTH_REACH) ** 2;
     };
 
     const middles = new Map<string, number>();
@@ -108,44 +133,46 @@ export function dentMesh(mesh: ChunkMesh, originX: number, originZ: number, dent
       }
       const length = Math.hypot(normals[vertex * 3]!, normals[vertex * 3 + 1]!, normals[vertex * 3 + 2]!) || 1;
       for (let axis = 0; axis < 3; axis++) normals[vertex * 3 + axis] = normals[vertex * 3 + axis]! / length;
+      sky?.push((sky[a]! + sky[b]!) / 2);
       middles.set(key, vertex);
       return vertex;
     };
 
-    for (let isSplitting = true; isSplitting;) {
-      isSplitting = false;
-      for (const t of nearby()) {
-        let [a, b, c] = [indices[t * 3]!, indices[t * 3 + 1]!, indices[t * 3 + 2]!];
-        let split = [isTooLong(a, b), isTooLong(b, c), isTooLong(c, a)];
-        const count = split.filter(Boolean).length;
-        if (count === 0) continue;
-        isSplitting = true;
-        // turn the triangle so that the split edges come first
-        while (!split[0] || (count === 2 && !split[1])) {
-          [a, b, c] = [b, c, a];
-          split = [split[1]!, split[2]!, split[0]!];
-        }
-        const ab = middle(a, b);
-        let parts: number[][];
-        if (count === 1) parts = [[a, ab, c], [ab, b, c]];
+    // one pass: a split triangle and its new parts queue up again, nothing else can have changed
+    const queue = [...nearby(SEARCH_PAD)];
+    for (let next = 0; next < queue.length; next++) {
+      const t = queue[next]!;
+      let [a, b, c] = [indices[t * 3]!, indices[t * 3 + 1]!, indices[t * 3 + 2]!];
+      let split = [isTooLong(a, b), isTooLong(b, c), isTooLong(c, a)];
+      const count = split.filter(Boolean).length;
+      if (count === 0) continue;
+      // turn the triangle so that the split edges come first
+      while (!split[0] || (count === 2 && !split[1])) {
+        [a, b, c] = [b, c, a];
+        split = [split[1]!, split[2]!, split[0]!];
+      }
+      const ab = middle(a, b);
+      let parts: number[][];
+      if (count === 1) parts = [[a, ab, c], [ab, b, c]];
+      else {
+        const bc = middle(b, c);
+        if (count === 2) parts = [[ab, b, bc], [a, ab, bc], [a, bc, c]];
         else {
-          const bc = middle(b, c);
-          if (count === 2) parts = [[ab, b, bc], [a, ab, bc], [a, bc, c]];
-          else {
-            const ca = middle(c, a);
-            parts = [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]];
-          }
+          const ca = middle(c, a);
+          parts = [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]];
         }
-        indices.splice(t * 3, 3, ...parts[0]!);
-        for (const part of parts.slice(1)) {
-          indices.push(...part);
-          file(indices.length / 3 - 1);
-        }
+      }
+      indices.splice(t * 3, 3, ...parts[0]!);
+      queue.push(t);
+      for (const part of parts.slice(1)) {
+        indices.push(...part);
+        file(indices.length / 3 - 1);
+        queue.push(indices.length / 3 - 1);
       }
     }
 
     const moved = new Set<number>();
-    for (const t of nearby()) {
+    for (const t of nearby(0)) {
       for (let corner = 0; corner < 3; corner++) {
         const v = indices[t * 3 + corner]!;
         if (moved.has(v)) continue;
@@ -153,7 +180,7 @@ export function dentMesh(mesh: ChunkMesh, originX: number, originZ: number, dent
         const x = positions[v * 3]!, y = positions[v * 3 + 1]!, z = positions[v * 3 + 2]!;
         const u = rim(local, x, y, z);
         const facing = normals[v * 3]! * dent.nx + normals[v * 3 + 1]! * dent.ny + normals[v * 3 + 2]! * dent.nz;
-        if (u >= 1 || facing < MIN_FACING) continue;
+        if (facing < MIN_FACING || sinking(local, x, y, z) === 0) continue;
         const point = { x, y, z };
         sinkIntoDents(point, [local]);
         positions.splice(v * 3, 3, point.x, point.y, point.z);
@@ -163,18 +190,39 @@ export function dentMesh(mesh: ChunkMesh, originX: number, originZ: number, dent
         const along = dx * dent.nx + dy * dent.ny + dz * dent.nz;
         const out = [dx - along * dent.nx, dy - along * dent.ny, dz - along * dent.nz] as const;
         const distance = Math.hypot(...out);
-        if (distance === 0) continue;
-        const slope = (dent.depth * 4 * u * (1 - u * u)) / dent.radius;
-        const normal = [0, 1, 2].map((axis) => normals[v * 3 + axis]! - (out[axis]! / distance) * slope);
+        let tilt: number[];
+        if (dent.shoe) {
+          // the outline is no circle, so the slope is read from the profile itself
+          const step = 0.02;
+          tilt = [
+            (sinking(local, x + step, y, z) - sinking(local, x - step, y, z)) / (2 * step),
+            0,
+            (sinking(local, x, y, z + step) - sinking(local, x, y, z - step)) / (2 * step),
+          ];
+        } else {
+          if (distance === 0) continue;
+          const slope = (dent.depth * 4 * u * (1 - u * u)) / dent.radius;
+          tilt = out.map((value) => (-value / distance) * slope);
+        }
+        const normal = [0, 1, 2].map((axis) => normals[v * 3 + axis]! + tilt[axis]!);
         const length = Math.hypot(...normal) || 1;
         normals.splice(v * 3, 3, ...normal.map((n) => n / length));
       }
     }
-  }
-
-  return {
-    positions: new Float32Array(positions),
-    normals: new Float32Array(normals),
-    indices: new Uint32Array(indices),
   };
+
+  return (dents: readonly Dent[]): ChunkMesh => {
+    for (const dent of dents) press(dent);
+    return {
+      positions: new Float32Array(positions),
+      normals: new Float32Array(normals),
+      indices: new Uint32Array(indices),
+      sky: sky && new Float32Array(sky),
+    };
+  };
+}
+
+export function dentMesh(mesh: ChunkMesh, originX: number, originZ: number, dents: readonly Dent[]): ChunkMesh {
+  if (dents.length === 0 || mesh.indices.length === 0) return mesh;
+  return createDenter(mesh, originX, originZ)(dents);
 }

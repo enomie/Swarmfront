@@ -3,6 +3,7 @@ import { Vector3 } from 'three/webgpu';
 import type { Input } from '../app/input';
 import { JETPACK, MIN_Y, SOLDIER } from '../shared/config';
 import { column } from '../terrain/density';
+import { surfaceKind, type SurfaceKind } from '../world/surface';
 import { createJetpack, updateJetpack } from './jetpack';
 import { createLanding, land, updateLanding } from './landing';
 import { steer } from './movement';
@@ -43,6 +44,12 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
     isGrounded: (): boolean => isGrounded,
     /** horizontal speed that was actually reached */
     speed: (): number => speed,
+    /** what the feet stand on */
+    ground(): SurfaceKind {
+      Object.assign(down.origin, { x: position.x, y: position.y, z: position.z });
+      const hit = world.castRayAndGetNormal(down, halfHeight + radius + 0.5, true, undefined, undefined, collider);
+      return surfaceKind(hit?.normal.y ?? 1);
+    },
     eyePosition: (out: Vector3): Vector3 => out.copy(position).setY(position.y + eye),
     update(seconds: number): void {
       if (isWaiting) {

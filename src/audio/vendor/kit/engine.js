@@ -88,9 +88,10 @@ export function createGameAudio({ isMuted = () => false, near = NEAR, far = FAR 
 
     /**
      * Plays a prepared sound, at `position` in the world or, without one, right at the ears.
-     * Returns { setPosition, stop } or null if nothing is played.
+     * Returns { setPosition, stop } or null if nothing is played. `fade` and
+     * `stop(seconds)` ramp the volume up and down, so that loops do not click.
      */
-    play(name, { position, volume = 1, speed = 1, loop = false } = {}) {
+    play(name, { position, volume = 1, speed = 1, loop = false, fade = 0 } = {}) {
       const buffer = buffers.get(name);
       if (!context || context.state !== 'running' || !buffer) return null;
       if (isMuted() && !loop) return null; // loops keep running silently behind the gate
@@ -105,6 +106,10 @@ export function createGameAudio({ isMuted = () => false, near = NEAR, far = FAR 
       source.playbackRate.value = speed;
       const gain = context.createGain();
       gain.gain.value = volume;
+      if (fade) {
+        gain.gain.setValueAtTime(0, context.currentTime);
+        gain.gain.linearRampToValueAtTime(volume, context.currentTime + fade);
+      }
       source.connect(gain);
       let panner = null;
       if (position) {
@@ -120,8 +125,17 @@ export function createGameAudio({ isMuted = () => false, near = NEAR, far = FAR 
       const voice = {
         isLoop: loop,
         setPosition: (to) => panner && place(panner, to),
-        stop: () => {
+        stop: (fadeOut = 0) => {
           playing.delete(voice);
+          if (fadeOut) {
+            // onended disconnects once it has faded away
+            const now = context.currentTime;
+            gain.gain.cancelScheduledValues(now);
+            gain.gain.setValueAtTime(gain.gain.value, now);
+            gain.gain.linearRampToValueAtTime(0, now + fadeOut);
+            source.stop(now + fadeOut);
+            return;
+          }
           source.onended = null;
           source.stop();
           (panner ?? gain).disconnect();

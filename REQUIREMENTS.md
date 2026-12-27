@@ -11,13 +11,16 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 ## Features
 
 - Endless landscape with mountains and canyons, mostly sandy colors.
+- No plants for now; the owner will have them made anew later.
 - Real caves; a spider can crawl on walls and ceilings.
+- Caves are darker than the open ground.
 - Cooperative play with up to 12 soldiers; single player with 11 NPC comrades.
 - One player hosts, the others connect directly (WebRTC).
 - Creatures keep spawning, never visibly.
 - Several kinds of spiders, fast to slow and large to small.
 - Spiders come from the separate `spider` project.
 - Futuristic ballistic weapons: rifle, pistol, rocket launcher.
+- Rounds and rockets are real flying projectiles that drop under gravity, rockets only slightly; they hit where they arrive.
 - Rifle: 130 rounds per magazine, 4 magazines on the body.
 - Launcher: 5 rockets per magazine, 5 magazines.
 - Empty magazines are reloaded automatically; without ammunition the soldier restocks at a supply point.
@@ -44,6 +47,9 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Sounds come from where they arise in the 3D world (impacts, flight and driving noises): left and right by direction, quieter with distance.
 - Direction and distance are enough, no true 3D sound; ambient noises need no position.
 - Audio must be cheap: frame rate, CPU and GPU all matter.
+- The jetpack is audible: ignition, a deep, powerful thrust and a cut-out; it sputters audibly shortly before the fuel runs out.
+- Footsteps and landings sound like the ground underfoot (sand, stone, metal, glass and so on), after Ragdoll Fun; the bank lives in Beat Studio.
+- Every soldier, team and enemies alike, leaves shoe-shaped footprints, turned the right way, also on landing after a jump: pressed into the sand like the bullet holes, only flat on other ground. All prints stay; they need not be visible from far, and the terrain may be optimised for that.
 - Every sound respects mute; audio starts only after a user gesture.
 
 ## Look and layout
