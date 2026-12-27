@@ -16,7 +16,8 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Rock walls have no thin skins, pinholes or narrow tears; cave openings are rounded generously.
 - The terrain has no jagged corners; smoothing it must not cost frame rate.
 - Sand has a near grain, and wind ripples with relief where it is flat; this must be fast in the first person view.
-- No plants for now; the owner will have them made anew later.
+- Destructible plants from the node-based plant system of the `spider` project: far fewer than there, strange alien ones that fit the terrain.
+- The plant system is maintained in `spider`; Swarmfront only uses it, and code improvements benefit every project.
 - Many rocks, large ones too.
 - Much cooler rocks that fit the terrain, lying and standing: at least three different instanced shapes, rotated and resized.
 - Rocks are solid, so soldiers can walk on them.
