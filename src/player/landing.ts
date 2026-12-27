@@ -42,13 +42,25 @@ const smooth = (from: number, to: number, value: number): number => {
   return k * k * (3 - 2 * k);
 };
 
+/** damped swing that starts at `from` seconds */
+const swing = (time: number, from: number): number => {
+  const t = time - from;
+  return t < 0 ? 0 : Math.exp(-5.5 * t) * Math.sin(t * 28);
+};
+
 export function landingPose(state: Landing): LandingPose {
   if (state.isDown) {
     const t = state.time;
     // slams down fast, lies still, gets up in two pushes
     const fallen = smooth(0, 0.28, t) - 0.45 * smooth(1.4, 2, t) - 0.55 * smooth(2.25, LANDING.downSeconds, t);
-    const bounce = t < 0.7 ? Math.sin(Math.max(0, t - 0.28) * 15) * 0.06 * (0.7 - t) : 0;
-    return { drop: 1.25 * fallen + bounce, pitch: -0.35 * fallen, roll: 0.55 * fallen, lower: fallen };
+    // the feet hit first, then the body
+    const hit = swing(t, 0) * 0.45 + swing(t, 0.26);
+    return {
+      drop: 1.25 * fallen + 0.16 * hit,
+      pitch: -0.35 * fallen - 0.1 * hit,
+      roll: 0.55 * fallen + 0.13 * hit,
+      lower: fallen,
+    };
   }
   const k = state.time / LANDING.dipSeconds;
   if (k >= 1) return { drop: 0, pitch: 0, roll: 0, lower: 0 };

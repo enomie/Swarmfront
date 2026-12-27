@@ -26,4 +26,16 @@ describe('landing', () => {
     expect(state.isDown).toBe(false);
     expect(landingPose(state).drop).toBeCloseTo(0);
   });
+
+  it('shakes back and forth when the body hits the ground', () => {
+    const state = createLanding();
+    land(state, LANDING.hard);
+    const rolls: number[] = [];
+    for (let i = 0; i < 40; i++) {
+      updateLanding(state, 0.02);
+      if (state.time > 0.3) rolls.push(landingPose(state).roll);
+    }
+    const turns = rolls.filter((roll, i) => i > 1 && (roll - rolls[i - 1]!) * (rolls[i - 1]! - rolls[i - 2]!) < 0);
+    expect(turns.length).toBeGreaterThanOrEqual(3);
+  });
 });
