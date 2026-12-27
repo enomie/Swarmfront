@@ -2,9 +2,6 @@ import { BEDROCK_HEIGHT, MAX_Y, MIN_Y, SEED } from '../shared/config';
 import { clamp, smoothstep } from '../shared/math';
 import { noise2, noise3 } from './noise';
 
-/** distance between two terraces of a mesa wall */
-const TERRACE = 6;
-
 export interface Column {
   /** ground height before cliffs details and caves */
   height: number;
@@ -24,9 +21,7 @@ export function column(x: number, z: number): Column {
   const dunes = noise2(wx / 60, wz / 60, SEED + 3) * 4 + noise2(wx / 19, wz / 19, SEED + 4) * 1.2;
 
   const rock = smoothstep(0.08, 0.3, noise2(wx / 110, wz / 110, SEED + 5) + noise2(wx / 40, wz / 40, SEED + 6) * 0.25);
-  const raw = rock * (26 + noise2(wx / 90, wz / 90, SEED + 7) * 14);
-  const step = raw / TERRACE;
-  const mesa = (Math.floor(step) + smoothstep(0.6, 0.95, step - Math.floor(step))) * TERRACE;
+  const mesa = rock * (26 + noise2(wx / 90, wz / 90, SEED + 7) * 14);
 
   const ridge = Math.abs(noise2(wx / 150, wz / 150, SEED + 8) + noise2(wx / 55, wz / 55, SEED + 9) * 0.2);
   const canyon = (1 - smoothstep(0.035, 0.13, ridge)) * 20;
