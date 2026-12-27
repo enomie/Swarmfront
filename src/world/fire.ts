@@ -42,7 +42,9 @@ function createFlameMaterial(): MeshBasicNodeMaterial {
 
   // holes grow until nothing is left
   const burnt = smoothstep(progress.mul(1.7).sub(1.15), progress.mul(1.7).sub(0.75), fine.add(lumps.mul(0.5)));
-  material.opacityNode = burnt.mul(smoothstep(0, 0.45, facing));
+  // thin gas: the cooler the more see-through, even the hot core lets the background show
+  const density = mix(float(0.2), float(0.7), smoothstep(0.15, 0.8, heat));
+  material.opacityNode = burnt.mul(smoothstep(0, 0.7, facing)).mul(density);
   return material;
 }
 
