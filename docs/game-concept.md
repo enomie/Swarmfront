@@ -28,6 +28,13 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 - Rifle: 130 rounds per magazine, 4 magazines carried on the body.
 - When empty, the soldier has to walk to a supply point to restock.
 
+## View and interface
+
+- First person: weapon and hands are visible.
+- The interface is built into the helmet (head-up display in the visor).
+- Proposed contents: ammunition and magazines, selected weapon, health, compass with direction to supply points, comrades.
+- UI texts in English and German.
+
 ## Controls
 
 - WASD: move, Space: jump, Shift: run.
