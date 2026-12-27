@@ -2,6 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import {
   Color, ConeGeometry, Group, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PointLight, Vector3,
 } from 'three/webgpu';
+import type { Audio } from '../audio/game-audio';
 import { ROCKET_SPEED, WEAPONS } from '../shared/config';
 import type { Dust } from '../world/dust';
 import { blastGlow } from '../world/fire-timing';
@@ -11,7 +12,7 @@ const POOL = 6;
 const SMOKE = new Color(0x8d877f);
 
 /** Flying projectiles of the launcher, with smoke trail and explosion. */
-export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, impacts: Impacts) {
+export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, impacts: Impacts, audio: Audio) {
   const root = new Group();
   const body = new ConeGeometry(0.08, 0.45, 10).rotateX(-Math.PI / 2);
   const paint = new MeshBasicNodeMaterial({ color: 0xffd27a });
@@ -19,7 +20,7 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
     const mesh = new Mesh(body, paint);
     mesh.visible = false;
     root.add(mesh);
-    return { mesh, direction: new Vector3(), travelled: 0 };
+    return { mesh, direction: new Vector3(), travelled: 0, engine: null as ReturnType<Audio['playAt']> };
   });
   const light = new PointLight(0xff8a2c, 0, 55, 1.5);
   root.add(light);
@@ -64,6 +65,9 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       rocket.mesh.rotateY(Math.PI);
       rocket.travelled = 0;
       rocket.mesh.visible = true;
+      // the pool is reused: a rocket still in flight loses its sound
+      rocket.engine?.stop();
+      rocket.engine = audio.playAt('rocketEngine', rocket.mesh.position, { loop: true });
     },
     update(seconds: number, shooter: RAPIER.Collider): void {
       for (const rocket of rockets) {
@@ -75,9 +79,12 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
         const hit = world.castRayAndGetNormal(ray, step, true, undefined, undefined, shooter);
         position.addScaledVector(rocket.direction, hit ? hit.timeOfImpact : step);
         rocket.travelled += step;
+        rocket.engine?.setPosition(position.toArray());
         dust.puff({ at: position, size: [0.15, 0.8], life: 0.6, opacity: 0.5, color: SMOKE });
         if (hit || rocket.travelled > WEAPONS.launcher.range) {
           rocket.mesh.visible = false;
+          rocket.engine?.stop();
+          rocket.engine = null;
           if (hit) normal.set(hit.normal.x, hit.normal.y, hit.normal.z);
           else normal.copy(rocket.direction).negate();
           if (normal.dot(rocket.direction) > 0) normal.negate();

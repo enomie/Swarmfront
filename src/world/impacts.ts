@@ -1,5 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Color, Group, Vector3 } from 'three/webgpu';
+import type { Audio } from '../audio/game-audio';
 import { BLAST, CHUNK_SIZE } from '../shared/config';
 import type { BlastLog, Crater } from '../terrain/blasts';
 import { sinkIntoDents } from '../terrain/dents';
@@ -12,7 +13,7 @@ import { surfaceKind } from './surface';
 const ROCK_DUST = new Color(0x9a7455);
 
 /** What shots and explosions leave behind, depending on sand or rock. */
-export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, blasts: BlastLog) {
+export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, blasts: BlastLog, audio: Audio) {
   const root = new Group();
   const particles = createParticles(rapier, world);
   const sink = (point: Vector3): void => {
@@ -48,6 +49,11 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
         radius: BLAST.dentRadius, depth: BLAST.dentDepth,
       });
       fire.burst(point, normal, power);
+      audio.playAt(surfaceKind(normal.y) === 'sand' ? 'impactSand' : 'impactRock', point);
+      // only rock throws a bullet off, and not every time
+      if (surfaceKind(normal.y) !== 'sand' && Math.random() < 0.25) {
+        audio.playAt(Math.random() < 0.5 ? 'ricochetHigh' : 'ricochetLow', point, { volume: 0.6 });
+      }
       if (surfaceKind(normal.y) === 'sand') {
         upward.set(0, 1.6, 0).add(normal).normalize();
         spray('grain', point, upward, Math.round(18 * power), 6 * power, 0.45, 0.04, 0.8);
@@ -73,6 +79,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       const radius = isHit ? BLAST.craterRadius : 0;
       if (isHit) blasts.add({ kind: 'crater', x: point.x, y: point.y, z: point.z, radius });
       fire.explode(point, normal, radius);
+      if (!audio.playAt('rocketExplosion', point)) audio.playAt('rocketExplosionQuick', point);
       // only a little dust, the flames are the show
       for (let i = 0; i < 5; i++) {
         velocity.set(Math.random() - 0.5, 0, Math.random() - 0.5).normalize().multiplyScalar(6).addScaledVector(normal, 1);

@@ -41,6 +41,8 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Sounds come from Beat Studio, voices and grunts from speech-synthesis; the copies here are never edited.
 - New noises are Beat Studio presets, not synths of the game.
 - Sounds come from where they arise in the 3D world (impacts, flight and driving noises): left and right by direction, quieter with distance.
+- Direction and distance are enough, no true 3D sound; ambient noises need no position.
+- Audio must be cheap: frame rate, CPU and GPU all matter.
 - Every sound respects mute; audio starts only after a user gesture.
 
 ## Look and layout

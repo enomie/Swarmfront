@@ -58,10 +58,10 @@ async function start(): Promise<void> {
   const viewModel = createViewModel();
   const arsenal = createArsenal();
   const dust = createDust();
-  const impacts = createImpacts(RAPIER, world, dust, blasts);
+  const impacts = createImpacts(RAPIER, world, dust, blasts, audio);
   const shots = createShots(RAPIER, world, impacts);
   const shake = createShake();
-  const rockets = createRockets(RAPIER, world, dust, impacts);
+  const rockets = createRockets(RAPIER, world, dust, impacts, audio);
   scene.add(shots.root, rockets.root, impacts.root, dust.root);
   const screenDust = createScreenDust();
   const landingDust = createLandingDust(dust, screenDust);
@@ -94,6 +94,7 @@ async function start(): Promise<void> {
   resize();
 
   let last = performance.now();
+  let wasReloading: string | null = null;
   const eye = new Vector3();
   const tip = new Vector3();
   renderer.setAnimationLoop((now: number) => {
@@ -128,7 +129,11 @@ async function start(): Promise<void> {
       if (arsenal.current === 'launcher') rockets.fire(camera, walker.collider, tip);
       else shots.fire(WEAPONS[arsenal.current], camera, walker.collider, tip);
     }
-    if (fired > 0) viewModel.shoot(arsenal.current);
+    if (fired > 0) {
+      viewModel.shoot(arsenal.current);
+      // the own weapon is right at the ears
+      audio.play(arsenal.current, { volume: 0.7, speed: 0.96 + Math.random() * 0.08 });
+    }
     shots.update(seconds);
     rockets.update(seconds, walker.collider);
     const detonation = rockets.takeDetonation();
@@ -143,6 +148,10 @@ async function start(): Promise<void> {
     dust.update(seconds);
     screenDust.update(seconds);
     const magazines = arsenal.magazines[arsenal.shown];
+    // one click for the magazine out, one for the new one in
+    const reloading = magazines.reloading > 0 ? arsenal.shown : null;
+    if (reloading !== wasReloading) audio.play('reload', { volume: 0.6 });
+    wasReloading = reloading;
     viewModel.update(
       seconds,
       {

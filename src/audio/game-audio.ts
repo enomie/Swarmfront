@@ -2,7 +2,7 @@ import type { PerspectiveCamera } from 'three/webgpu';
 import { Vector3 } from 'three/webgpu';
 import { isAudioMuted } from '../app/audio';
 import { SOUNDS } from './sounds';
-import { createGameAudio } from './vendor/kit/engine.js';
+import { createGameAudio, type Voice } from './vendor/kit/engine.js';
 
 /** The shared audio base, tied to this game: mute switch, sound list and the camera as ears. */
 export function createAudio() {
@@ -15,6 +15,11 @@ export function createAudio() {
   const forward = new Vector3(), up = new Vector3();
   return {
     ...audio,
+    /** a sound where it arises in the world; speed varies it, so that repeats do not sound alike */
+    playAt(name: string, at: Vector3, options: { volume?: number; loop?: boolean } = {}): Voice | null {
+      const speed = options.loop ? 1 : 0.92 + Math.random() * 0.16;
+      return audio.play(name, { ...options, speed, position: at.toArray() });
+    },
     follow(camera: PerspectiveCamera): void {
       camera.getWorldDirection(forward);
       up.set(0, 1, 0).applyQuaternion(camera.quaternion);
@@ -22,3 +27,5 @@ export function createAudio() {
     },
   };
 }
+
+export type Audio = ReturnType<typeof createAudio>;

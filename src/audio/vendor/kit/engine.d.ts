@@ -2,6 +2,7 @@ export type Point = [x: number, y: number, z: number];
 
 export type SoundEntry =
   | { preset: string; note?: number; velocity?: number; seconds?: number; loop?: boolean }
+  | { battle: `explosion-${'small' | 'medium' | 'big' | 'huge'}` }
   | { grunt: string; gender?: 'male' | 'female'; intensity?: number; pitch?: number };
 
 export interface Voice {

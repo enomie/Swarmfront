@@ -16,10 +16,12 @@ src/
 │   ├── vendor/
 │   │   ├── beat-studio/
 │   │   │   ├── audio/
+│   │   │   │   ├── battle.js
 │   │   │   │   ├── drumfits.js
 │   │   │   │   ├── genrepresets.js
 │   │   │   │   ├── master.js
-│   │   │   │   └── presets.js
+│   │   │   │   ├── presets.js
+│   │   │   │   └── warpresets.js
 │   │   │   ├── synth2/
 │   │   │   │   ├── draw.js
 │   │   │   │   ├── dsp.js
