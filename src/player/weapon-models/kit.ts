@@ -12,6 +12,10 @@ export interface WeaponModel {
   leftHand: Group;
   /** end of the barrel */
   tip: Vector3;
+  /** point of the line of sight, brought to the middle of the view while aiming */
+  sight: Vector3;
+  /** distance in front of the eye while aiming, as a z position */
+  aimDepth: number;
   /** position in view space */
   rest: Vector3;
   /** from the resting left hand to the magazine */

@@ -49,6 +49,12 @@ export const TERMS = {
   grunt: 'Voice sound of a soldier, made by speech-synthesis.',
   settle: 'Correction of the generated rock: floating pieces are removed, thin slabs thickened.',
   viewLink: 'Position and view direction of the viewer in the URL, to open the same sight again. Not: bookmark, permalink.',
+  aiming: 'Looking over the sights or through the scope while the right mouse button is held. Not: ads, zooming.',
+  scope: 'Magnifying optic of the rifle, seen as a lens in the middle of the view. Not: sniper overlay.',
+  sights: 'Rear and front sight of the pistol. Not: irons.',
+  sway: 'The weapon moving off the middle of the view by turning, walking, breathing and landing; shots go where it points. Not: recoil.',
+  crosshair: 'Marker in the hud where the weapon points; the dot in the middle is where the eyes look. Not: reticle (that is inside the scope).',
+  guidedRocket: 'Rocket fired while aiming; it flies to what the eyes look at as long as aiming lasts. Not: missile.',
   listener: 'The ears in the 3D world: position and view direction of the camera.',
 } as const;
 

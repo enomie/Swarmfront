@@ -41,6 +41,8 @@ export function createRifle(): WeaponModel {
     magazine,
     leftHand,
     tip: new Vector3(0, 0.012, -0.69),
+    sight: new Vector3(0, 0.112, 0),
+    aimDepth: -0.55,
     rest: new Vector3(0.2, -0.2, -0.68),
     grab: new Vector3(0, -0.11, 0.19),
     flash: 1,

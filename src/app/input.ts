@@ -9,6 +9,9 @@ export function createInput(canvas: HTMLElement) {
   const look = { yaw: 0, pitch: 0 };
   let isDragging = false;
   let isButtonDown = false;
+  let isAimButtonDown = false;
+  /** share of the normal look speed, lower while aiming */
+  let sensitivity = 1;
   /** some embedded views never grant the lock; the button then fires while dragging */
   let isLockRefused = false;
 
@@ -21,17 +24,24 @@ export function createInput(canvas: HTMLElement) {
   window.addEventListener('blur', () => keys.clear());
   const refuse = (): void => void (isLockRefused = true);
   document.addEventListener('pointerlockerror', refuse);
-  canvas.addEventListener('pointerdown', (event) => {
+  // mouse events: a second button held at the same time sends no pointerdown
+  canvas.addEventListener('mousedown', (event) => {
     isDragging = true;
     if (document.pointerLockElement === canvas || isLockRefused) {
       if (event.button === 0) isButtonDown = true;
+      if (event.button === 2) isAimButtonDown = true;
       return;
     }
     // the click that locks the mouse does not fire
     void Promise.resolve(canvas.requestPointerLock()).catch(refuse);
   });
-  window.addEventListener('pointerup', () => (isDragging = isButtonDown = false));
-  window.addEventListener('blur', () => (isButtonDown = false));
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+  window.addEventListener('mouseup', (event) => {
+    if (event.button === 0) isButtonDown = false;
+    if (event.button === 2) isAimButtonDown = false;
+    if (event.buttons === 0) isDragging = false;
+  });
+  window.addEventListener('blur', () => (isDragging = isButtonDown = isAimButtonDown = false));
   canvas.addEventListener(
     'wheel',
     (event) => {
@@ -45,13 +55,15 @@ export function createInput(canvas: HTMLElement) {
   );
   window.addEventListener('pointermove', (event) => {
     if (!isDragging && document.pointerLockElement !== canvas) return;
-    look.yaw -= event.movementX * LOOK_SPEED;
-    look.pitch = Math.max(-1.5, Math.min(1.5, look.pitch - event.movementY * LOOK_SPEED));
+    look.yaw -= event.movementX * LOOK_SPEED * sensitivity;
+    look.pitch = Math.max(-1.5, Math.min(1.5, look.pitch - event.movementY * LOOK_SPEED * sensitivity));
   });
 
   return {
     look,
     isFiring: (): boolean => isButtonDown,
+    isAiming: (): boolean => isAimButtonDown,
+    setSensitivity: (share: number): void => void (sensitivity = share),
     isDown: (code: string): boolean => keys.has(code),
     isShift: (): boolean => keys.has('ShiftLeft') || keys.has('ShiftRight'),
     /** 1, 0 or -1 from two opposing keys */

@@ -9,8 +9,13 @@ export function createLauncher(): WeaponModel {
   tube(0.088, 0.07, metal, [0, 0.02, -0.36]); // front ring
   tube(0.092, 0.09, shell, [0, 0.02, 0.34]); // rear ring
   tube(0.078, 0.03, accent, [0, 0.02, -0.22]);
-  box(0.05, 0.07, 0.14, metal, [-0.09, 0.09, -0.08]); // sight box
-  box(0.035, 0.035, 0.005, glow, [-0.09, 0.095, -0.008]);
+  // open frame sight on a bracket, to see the target through
+  box(0.03, 0.02, 0.08, metal, [-0.09, 0.075, -0.08]);
+  box(0.012, 0.05, 0.012, metal, [-0.1, 0.1, -0.08]);
+  box(0.09, 0.008, 0.012, metal, [-0.1, 0.125, -0.08]);
+  box(0.09, 0.008, 0.012, metal, [-0.1, 0.195, -0.08]);
+  for (const side of [-1, 1]) box(0.008, 0.07, 0.012, metal, [-0.1 + side * 0.041, 0.16, -0.08]);
+  box(0.05, 0.004, 0.004, glow, [-0.1, 0.13, -0.073]);
   box(0.05, 0.13, 0.06, metal, [0, -0.11, 0.12], -0.25); // grip
   box(0.045, 0.1, 0.05, metal, [0, -0.09, -0.18]); // front grip
   into(magazine);
@@ -34,6 +39,8 @@ export function createLauncher(): WeaponModel {
     magazine,
     leftHand,
     tip: new Vector3(0, 0.02, -0.4),
+    sight: new Vector3(-0.1, 0.16, 0),
+    aimDepth: -0.8,
     rest: new Vector3(0.24, -0.2, -0.75),
     grab: new Vector3(0, -0.08, 0.13),
     flash: 0,

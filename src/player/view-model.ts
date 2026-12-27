@@ -1,6 +1,6 @@
 import {
   ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Scene,
-  SphereGeometry, Vector3,
+  Euler, Quaternion, SphereGeometry, Vector3,
 } from 'three/webgpu';
 import type { WeaponId } from '../shared/config';
 import { reloadPose } from './reload-motion';
@@ -25,6 +25,10 @@ export interface ViewState {
   yaw: number;
   pitch: number;
   isUnderRock: boolean;
+  /** 0 from the hip, 1 aiming */
+  aim: number;
+  /** direction the weapon points, relative to the view */
+  sway: Quaternion;
 }
 
 /** jagged flames around the muzzle, so they read against bright sand */
@@ -63,7 +67,8 @@ export function createViewModel() {
   fill.position.set(-0.6, 0.8, 1);
   scene.add(holder, sun, sky, fill);
 
-  let stride = 0, amount = 0, swayX = 0, swayY = 0, lastYaw = 0, lastPitch = 0, shade = 1;
+  let stride = 0, amount = 0, shade = 1;
+  const ahead = new Vector3(), aimed = new Vector3(), turned = new Quaternion(), angles = new Euler();
 
   return {
     scene,
@@ -95,23 +100,33 @@ export function createViewModel() {
       const ease = 1 - Math.exp(-10 * seconds);
       stride += state.speed * seconds * 1.7;
       amount += (Math.min(1, state.speed / 8) - amount) * ease;
-      // the weapon lags a little behind the view
-      swayX += (Math.max(-0.04, Math.min(0.04, (state.yaw - lastYaw) * 0.6)) - swayX) * ease;
-      swayY += (Math.max(-0.04, Math.min(0.04, (lastPitch - state.pitch) * 0.6)) - swayY) * ease;
-      lastYaw = state.yaw;
-      lastPitch = state.pitch;
+      const bob = amount * (1 - state.aim);
+      // where the weapon points, as a slope in the space of this camera
+      ahead.set(0, 0, -1).applyQuaternion(state.sway);
+      const widen = Math.tan((camera.fov * Math.PI) / 360) / Math.tan((view.fov * Math.PI) / 360);
+      const slopeX = (ahead.x / -ahead.z) * widen, slopeY = (ahead.y / -ahead.z) * widen;
       model.position.set(
-        rest.x + swayX + Math.sin(stride) * 0.018 * amount,
-        rest.y + swayY - Math.abs(Math.cos(stride)) * 0.022 * amount,
+        rest.x + slopeX * 0.25 + Math.sin(stride) * 0.018 * bob,
+        rest.y + slopeY * 0.25 - Math.abs(Math.cos(stride)) * 0.022 * bob,
         rest.z,
       );
-      // the barrel always points at the crosshair, so flash and tracer continue its line
+      // from the hip the barrel points at the crosshair, so flash and tracer continue its line
       const reach = AIM_DISTANCE + model.position.z;
       const barrelY = model.position.y + tip.y * model.scale.y;
-      model.rotation.set(Math.atan2(-barrelY, reach), Math.atan2(model.position.x, reach), Math.sin(stride) * 0.02 * amount, 'YXZ');
+      model.rotation.set(
+        Math.atan2(slopeY * AIM_DISTANCE - barrelY, reach),
+        Math.atan2(model.position.x - slopeX * AIM_DISTANCE, reach),
+        Math.sin(stride) * 0.02 * bob,
+        'YXZ',
+      );
+      // aiming turns the weapon around the eye, so the sights stay in line with the crosshair
+      turned.setFromEuler(angles.set(Math.atan(slopeY), -Math.atan(slopeX), 0, 'YXZ'));
+      aimed.set(-held.sight.x * SCALE, -held.sight.y * SCALE, held.aimDepth).applyQuaternion(turned);
+      model.position.lerp(aimed, state.aim);
+      model.quaternion.slerp(turned, state.aim);
 
       flash.visible = recoil > 0.6 && held.flash > 0;
-      model.position.z += recoil * 0.035 * kick;
+      model.position.z += recoil * 0.035 * kick * (1 - 0.5 * state.aim);
       recoil *= Math.exp(-28 * seconds);
 
       // landing: the weapon sags, or drops out of the picture during a fall

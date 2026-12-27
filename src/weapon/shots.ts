@@ -1,6 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import {
-  AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Vector3,
+  AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Quaternion, Vector3,
 } from 'three/webgpu';
 import type { WeaponSpec } from '../shared/config';
 import type { Impacts } from '../world/impacts';
@@ -34,11 +34,11 @@ export function createShots(rapier: typeof RAPIER, world: RAPIER.World, impacts:
   return {
     root,
     /** `from` is the barrel tip in camera space */
-    fire(spec: WeaponSpec, camera: PerspectiveCamera, shooter: RAPIER.Collider, from: Vector3): void {
+    fire(spec: WeaponSpec, camera: PerspectiveCamera, shooter: RAPIER.Collider, from: Vector3, aim: Quaternion): void {
       const jitter = (): number => (Math.random() - 0.5) * 2 * spec.spread;
       const round = rounds[next++ % POOL]!;
       round.position.copy(camera.position);
-      round.velocity.set(jitter(), jitter(), -1).normalize().applyQuaternion(camera.quaternion).multiplyScalar(spec.muzzleSpeed);
+      round.velocity.set(jitter(), jitter(), -1).normalize().applyQuaternion(aim).multiplyScalar(spec.muzzleSpeed);
       round.offset.copy(from).applyQuaternion(camera.quaternion);
       round.travelled = 0;
       round.spec = spec;

@@ -81,7 +81,7 @@ export const LAMP_INTENSITY = 60;
 export const LANDING = {
   /** impact speeds in m/s: below `soft` nothing happens, above `hard` the soldier falls over */
   soft: 3,
-  hard: 13,
+  hard: 14,
   dipSeconds: 0.45,
   downSeconds: 3,
 } as const;
@@ -112,6 +112,18 @@ export const WEAPONS = {
 } as const satisfies Record<string, WeaponSpec>;
 
 export type WeaponId = keyof typeof WEAPONS;
+
+/** aiming with the right mouse button; `sway` is how sluggish and loose the weapon is */
+export const AIM = {
+  pistol: { fov: 52, sway: 0.7 },
+  rifle: { fov: 60, sway: 1 },
+  launcher: { fov: 55, sway: 1.5 },
+} as const satisfies Record<WeaponId, { fov: number; sway: number }>;
+export const VIEW_FOV = 70;
+/** `size` is the lens diameter as a share of the screen height */
+export const SCOPE = { magnification: 4, size: 0.62, pixels: 640 } as const;
+/** how fast a guided rocket turns, in radians per second */
+export const GUIDE_TURN_RATE = 2.2;
 
 export const FLY_SPEED = 14;
 export const FLY_BOOST = 3;

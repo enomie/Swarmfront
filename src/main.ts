@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
-import { ACESFilmicToneMapping, PerspectiveCamera, PointLight, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
+import { ACESFilmicToneMapping, PerspectiveCamera, Euler, PointLight, Quaternion, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { createFlyCamera } from './app/fly-camera';
 import { getLocale, onLocaleChange, t } from './app/i18n';
 import { formatViewLink, parseViewLink } from './app/view-link';
@@ -15,7 +15,9 @@ import { createHud } from './hud/hud';
 import { createScreenDust } from './hud/screen-dust';
 import { createLandingDust } from './player/landing-dust';
 import { createDust, DUST_CAVE, DUST_SAND } from './world/dust';
-import { LAMP_INTENSITY, WEAPONS } from './shared/config';
+import { createSway, updateSway } from './player/sway';
+import { createScope } from './weapon/scope';
+import { AIM, LAMP_INTENSITY, VIEW_FOV, WEAPONS } from './shared/config';
 import { createArsenal, cycleWeapon, reloadWeapon, selectWeapon, switchLower, updateArsenal, WEAPON_IDS } from './weapon/arsenal';
 import { createRockets } from './weapon/rockets';
 import { createShake, startShake, updateShake } from './player/shake';
@@ -47,7 +49,7 @@ async function start(): Promise<void> {
   document.body.append(renderer.domElement);
 
   const scene = new Scene();
-  const camera = new PerspectiveCamera(70, 1, 0.1, 600);
+  const camera = new PerspectiveCamera(VIEW_FOV, 1, 0.1, 600);
   camera.rotation.order = 'YXZ';
   const lamp = new PointLight(0xffd9a0, LAMP_INTENSITY, 40, 1.6);
   camera.add(lamp);
@@ -123,6 +125,12 @@ async function start(): Promise<void> {
   let wasReloading: string | null = null;
   const eye = new Vector3();
   const tip = new Vector3();
+  const sway = createSway();
+  const scope = createScope();
+  const swayTurn = new Quaternion(), aim = new Quaternion(), angles = new Euler();
+  const mark = new Vector3(), guide = new Vector3();
+  const sightRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 });
+  let aimed = 0, lastYaw = input.look.yaw, lastPitch = input.look.pitch;
   renderer.setAnimationLoop((now: number) => {
     const seconds = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -158,10 +166,37 @@ async function start(): Promise<void> {
 
     const isTriggerHeld = !isFlying && !walker.landing.isDown && input.isFiring();
     const fired = updateArsenal(arsenal, isTriggerHeld, seconds);
+
+    const isAiming = !isFlying && !walker.landing.isDown && input.isAiming()
+      && arsenal.switching === 0 && arsenal.magazines[arsenal.current].reloading === 0;
+    aimed += (Number(isAiming) - aimed) * (1 - Math.exp(-14 * seconds));
+    const optics = AIM[arsenal.shown];
+    camera.fov = VIEW_FOV + (optics.fov - VIEW_FOV) * aimed;
+    camera.updateProjectionMatrix();
+    const zoom = Math.tan((camera.fov * Math.PI) / 360) / Math.tan((VIEW_FOV * Math.PI) / 360);
+    input.setSensitivity(1 - aimed * (1 - zoom * (arsenal.shown === 'rifle' ? 0.45 : 0.8)));
+    updateSway(sway, {
+      turnYaw: input.look.yaw - lastYaw,
+      turnPitch: input.look.pitch - lastPitch,
+      speed: walker.speed(),
+      isGrounded: walker.isGrounded(),
+      aim: aimed,
+      weight: optics.sway,
+    }, seconds);
+    lastYaw = input.look.yaw;
+    lastPitch = input.look.pitch;
+    swayTurn.setFromEuler(angles.set(sway.pitch, sway.yaw, 0, 'YXZ'));
+    aim.copy(camera.quaternion).multiply(swayTurn);
+    // where the weapon points on the screen, -1..1 from the middle
+    mark.set(0, 0, -1).applyQuaternion(swayTurn);
+    const half = Math.tan((camera.fov * Math.PI) / 360);
+    mark.set(mark.x / -mark.z / (half * camera.aspect), mark.y / -mark.z / half, 0);
+    hud.aim((mark.x * window.innerWidth) / 2, (-mark.y * window.innerHeight) / 2, arsenal.shown, aimed);
+
     if (fired > 0) viewModel.muzzle(camera, tip);
     for (let i = 0; i < fired; i++) {
-      if (arsenal.current === 'launcher') rockets.fire(camera, walker.collider, tip);
-      else shots.fire(WEAPONS[arsenal.current], camera, walker.collider, tip);
+      if (arsenal.current === 'launcher') rockets.fire(camera, walker.collider, tip, aim, isAiming);
+      else shots.fire(WEAPONS[arsenal.current], camera, walker.collider, tip, aim);
     }
     if (fired > 0) {
       viewModel.shoot(arsenal.current);
@@ -169,7 +204,16 @@ async function start(): Promise<void> {
       audio.play(arsenal.current, { volume: 0.7, speed: 0.96 + Math.random() * 0.08 });
     }
     shots.update(seconds);
-    rockets.update(seconds, walker.collider);
+    // a guided rocket flies to what the eyes look at
+    const isGuiding = isAiming && arsenal.current === 'launcher';
+    if (isGuiding) {
+      guide.set(0, 0, -1).applyQuaternion(camera.quaternion);
+      Object.assign(sightRay.origin, { x: camera.position.x, y: camera.position.y, z: camera.position.z });
+      Object.assign(sightRay.dir, { x: guide.x, y: guide.y, z: guide.z });
+      const seen = world.castRay(sightRay, WEAPONS.launcher.range, true, undefined, undefined, walker.collider);
+      guide.multiplyScalar(seen?.timeOfImpact ?? WEAPONS.launcher.range).add(camera.position);
+    }
+    rockets.update(seconds, walker.collider, isGuiding ? guide : null);
     const detonation = rockets.takeDetonation();
     if (detonation) startShake(shake, detonation.distanceTo(camera.position));
     impacts.reshape(craters);
@@ -198,6 +242,8 @@ async function start(): Promise<void> {
         loaded: magazines.loaded,
         lower: Math.min(1, stance.lower + switchLower(arsenal)),
         reload: magazines.reloading > 0 ? 1 - magazines.reloading / WEAPONS[arsenal.shown].reloadSeconds : 0,
+        aim: aimed,
+        sway: swayTurn,
       },
       camera,
     );
@@ -209,6 +255,7 @@ async function start(): Promise<void> {
     if (!isFlying) {
       renderer.clearDepth();
       renderer.render(viewModel.scene, viewModel.camera);
+      if (arsenal.shown === 'rifle' && aimed > 0.8) scope.render(renderer, scene, camera, viewModel.camera, aim, mark);
       screenDust.render(renderer);
     }
   });

@@ -1,13 +1,13 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import {
-  Color, ConeGeometry, Group, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PointLight, Vector3,
+  Color, ConeGeometry, Group, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PointLight, Quaternion, Vector3,
 } from 'three/webgpu';
 import type { Audio } from '../audio/game-audio';
-import { WEAPONS } from '../shared/config';
+import { GUIDE_TURN_RATE, WEAPONS } from '../shared/config';
 import type { Dust } from '../world/dust';
 import { blastGlow } from '../world/fire-timing';
 import type { Impacts } from '../world/impacts';
-import { advance } from './ballistics';
+import { advance, steer } from './ballistics';
 
 const POOL = 6;
 const SMOKE = new Color(0x8d877f);
@@ -21,7 +21,7 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
     const mesh = new Mesh(body, paint);
     mesh.visible = false;
     root.add(mesh);
-    return { mesh, velocity: new Vector3(), travelled: 0, engine: null as ReturnType<Audio['playAt']> };
+    return { mesh, velocity: new Vector3(), travelled: 0, isGuided: false, engine: null as ReturnType<Audio['playAt']> };
   });
   const light = new PointLight(0xff8a2c, 0, 55, 1.5);
   root.add(light);
@@ -51,9 +51,9 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       return point;
     },
     /** `from` is the launcher tip in camera space */
-    fire(camera: PerspectiveCamera, shooter: RAPIER.Collider, from: Vector3): void {
+    fire(camera: PerspectiveCamera, shooter: RAPIER.Collider, from: Vector3, aim: Quaternion, isGuided: boolean): void {
       // aim at what is under the crosshair, start at the tube
-      at.set(0, 0, -1).applyQuaternion(camera.quaternion);
+      at.set(0, 0, -1).applyQuaternion(aim);
       Object.assign(ray.origin, { x: camera.position.x, y: camera.position.y, z: camera.position.z });
       Object.assign(ray.dir, { x: at.x, y: at.y, z: at.z });
       const hit = world.castRay(ray, WEAPONS.launcher.range, true, undefined, undefined, shooter);
@@ -66,16 +66,20 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       // the cone points to -z, `lookAt` turns +z towards the target
       rocket.mesh.rotateY(Math.PI);
       rocket.travelled = 0;
+      rocket.isGuided = isGuided;
       rocket.mesh.visible = true;
       // the pool is reused: a rocket still in flight loses its sound
       rocket.engine?.stop();
       rocket.engine = audio.playAt('rocketEngine', rocket.mesh.position, { loop: true });
     },
-    update(seconds: number, shooter: RAPIER.Collider): void {
+    update(seconds: number, shooter: RAPIER.Collider, guide: Vector3 | null): void {
       for (const rocket of rockets) {
         if (!rocket.mesh.visible) continue;
         const { position } = rocket.mesh;
-        const length = advance(step, rocket.velocity, WEAPONS.launcher.gravity, seconds).length();
+        const isSteered = rocket.isGuided && guide !== null;
+        if (isSteered) steer(rocket.velocity, position, guide, GUIDE_TURN_RATE, seconds);
+        // the engine of a steered rocket holds it up
+        const length = advance(step, rocket.velocity, isSteered ? 0 : WEAPONS.launcher.gravity, seconds).length();
         direction.copy(step).normalize();
         Object.assign(ray.origin, { x: position.x, y: position.y, z: position.z });
         Object.assign(ray.dir, { x: direction.x, y: direction.y, z: direction.z });

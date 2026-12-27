@@ -47,5 +47,7 @@
   "tip.mouse": "While the mouse is locked, press Esc to reach the buttons at the top right.",
   "tip.jetpack": "The jetpack has limited fuel and recharges over time.",
   "tip.fall": "A fall from high up knocks you down.",
-  "tip.lamp": "The lamp helps in caves."
+  "tip.lamp": "The lamp helps in caves.",
+  "key.right-button": "Right button",
+  "action.aim": "Aim, guide rockets"
 }

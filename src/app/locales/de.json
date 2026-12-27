@@ -47,5 +47,7 @@
   "tip.mouse": "Ist die Maus gefangen, erreichst du die Knöpfe oben rechts mit Esc.",
   "tip.jetpack": "Der Jetpack hat begrenzten Treibstoff und lädt mit der Zeit nach.",
   "tip.fall": "Ein Sturz aus großer Höhe wirft dich um.",
-  "tip.lamp": "In Höhlen hilft die Lampe."
+  "tip.lamp": "In Höhlen hilft die Lampe.",
+  "key.right-button": "Rechte Taste",
+  "action.aim": "Zielen, Raketen lenken"
 }

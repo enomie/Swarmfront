@@ -37,8 +37,16 @@ export function createPistol(): WeaponModel {
   // muzzle and sights
   tube(0.013, 0.022, metal, [0, 0.019, -0.217]);
   tube(0.008, 0.004, glow, [0, 0.019, -0.229]);
-  box(0.006, 0.012, 0.012, glow, [0, 0.052, -0.175]);
-  for (const x of [-0.012, 0.012]) box(0.009, 0.014, 0.014, metal, [x, 0.052, 0.038]);
+  // front sight: a slim blade on a ramp, with a lit bead
+  part([[0.15, 0.046], [0.192, 0.046], [0.184, 0.066], [0.17, 0.066]], 0.005, metal, 0.001);
+  add(new SphereGeometry(0.0028, 10, 8), glow, [0, 0.064, -0.169]);
+  // rear sight: two swept wings around a notch, each with a lit bead
+  for (const side of [-1, 1]) {
+    box(0.008, 0.022, 0.016, metal, [side * 0.0125, 0.057, 0.038]);
+    box(0.004, 0.012, 0.026, accent, [side * 0.0185, 0.052, 0.034]);
+    add(new SphereGeometry(0.0022, 10, 8), glow, [side * 0.0125, 0.064, 0.047]);
+  }
+  box(0.033, 0.005, 0.016, metal, [0, 0.047, 0.038]);
   // trigger and guard
   add(new TorusGeometry(0.027, 0.0045, 8, 20, Math.PI), metal, [0, -0.04, -0.045]).rotation.set(0, Math.PI / 2, Math.PI);
   box(0.008, 0.026, 0.006, accent, [0, -0.048, -0.038], -0.3);
@@ -77,6 +85,8 @@ export function createPistol(): WeaponModel {
     magazine,
     leftHand,
     tip: new Vector3(0, 0.019, -0.23),
+    sight: new Vector3(0, 0.064, 0),
+    aimDepth: -0.36,
     rest: new Vector3(0.085, -0.085, -0.52),
     grab: new Vector3(0.03, -0.085, 0.035),
     flash: 0.6,

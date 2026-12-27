@@ -11,6 +11,7 @@ const CONTROLS: { title: TextKey; rows: [TextKey, TextKey][] }[] = [
       ['key.space', 'action.jump'],
       ['key.shift', 'action.run'],
       ['key.left-button', 'action.fire'],
+      ['key.right-button', 'action.aim'],
       ['key.weapons', 'action.weapon'],
       ['key.reload', 'action.reload'],
       ['key.lamp', 'action.lamp'],

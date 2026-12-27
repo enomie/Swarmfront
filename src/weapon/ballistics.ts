@@ -1,4 +1,17 @@
-import type { Vector3 } from 'three/webgpu';
+import { Quaternion, Vector3 } from 'three/webgpu';
+
+const wanted = new Vector3(), heading = new Vector3();
+const turn = new Quaternion(), none = new Quaternion();
+
+/** Turns `velocity` of a projectile at `position` towards `target`, by at most `turnRate` radians per second. */
+export function steer(velocity: Vector3, position: Vector3, target: Vector3, turnRate: number, seconds: number): void {
+  wanted.subVectors(target, position).normalize();
+  heading.copy(velocity).normalize();
+  const angle = heading.angleTo(wanted);
+  if (angle < 1e-6) return;
+  turn.setFromUnitVectors(heading, wanted);
+  velocity.applyQuaternion(none.identity().slerp(turn, Math.min(1, (turnRate * seconds) / angle)));
+}
 
 /** Moves a projectile on by `seconds`: writes the way it covers into `step` and lets gravity pull on `velocity`. */
 export function advance(step: Vector3, velocity: Vector3, gravity: number, seconds: number): Vector3 {

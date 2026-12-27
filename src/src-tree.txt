@@ -115,6 +115,8 @@ src/
 │   ├── reload-motion.ts
 │   ├── shake.test.ts
 │   ├── shake.ts
+│   ├── sway.test.ts
+│   ├── sway.ts
 │   ├── view-model.ts
 │   └── walker.ts
 ├── shared/
@@ -146,6 +148,7 @@ src/
 │   ├── magazines.test.ts
 │   ├── magazines.ts
 │   ├── rockets.ts
+│   ├── scope.ts
 │   └── shots.ts
 ├── world/
 │   ├── chunks.ts

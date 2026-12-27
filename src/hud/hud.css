@@ -22,24 +22,87 @@
   background: radial-gradient(ellipse 80% 72% at 50% 50%, transparent 70%, rgb(6 12 16 / 35%) 86%, rgb(4 8 10 / 85%) 100%);
 }
 
-.hud-crosshair {
+.hud-center,
+.hud-crosshair,
+.hud-scope,
+.hud-guide {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 18px;
-  height: 18px;
   translate: -50% -50%;
-  border: 1.5px solid var(--visor);
-  border-radius: 50%;
-  box-shadow: 0 0 4px rgb(0 0 0 / 70%);
 }
 
+/* where the eyes look */
+.hud-center {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 85%);
+  box-shadow: 0 0 3px rgb(0 0 0 / 90%);
+}
+
+/* where the weapon points: four ticks around a gap */
+.hud-crosshair {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 90%));
+}
+
+.hud-crosshair::before,
 .hud-crosshair::after {
   content: '';
   position: absolute;
-  inset: 6.5px;
+}
+
+.hud-crosshair::before {
+  left: 0;
+  right: 0;
+  top: 16px;
+  height: 2px;
+  background: linear-gradient(to right, var(--visor) 10px, transparent 10px 24px, var(--visor) 24px);
+}
+
+.hud-crosshair::after {
+  top: 0;
+  bottom: 0;
+  left: 16px;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--visor) 10px, transparent 10px 24px, var(--visor) 24px);
+}
+
+/* housing around the lens of the rifle */
+.hud-scope {
+  width: calc(var(--size) * 100vh);
+  height: calc(var(--size) * 100vh);
   border-radius: 50%;
-  background: var(--visor);
+  box-shadow:
+    0 0 0 2px rgb(111 230 242 / 55%),
+    0 0 0 14px #12181c,
+    0 0 0 16px #56616a,
+    0 0 40px 20px rgb(0 0 0 / 65%),
+    inset 0 0 40px 14px rgb(0 0 0 / 80%);
+}
+
+.hud-reticle {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #ff5a2a 2px, transparent 3px),
+    linear-gradient(to right, #0b1114 32%, transparent 32% 68%, #0b1114 68%) center / 100% 3px no-repeat,
+    linear-gradient(to bottom, transparent 68%, #0b1114 68%) center / 3px 100% no-repeat,
+    linear-gradient(rgb(111 230 242 / 75%), rgb(111 230 242 / 75%)) center / 36% 1px no-repeat,
+    linear-gradient(rgb(111 230 242 / 75%), rgb(111 230 242 / 75%)) center / 1px 36% no-repeat,
+    repeating-linear-gradient(to right, rgb(111 230 242 / 80%) 0 1px, transparent 1px 3.6%) center / 36% 9px no-repeat;
+}
+
+/* mark a guided rocket flies to */
+.hud-guide {
+  width: 30px;
+  height: 30px;
+  rotate: 45deg;
+  border: 1.5px solid #ffb13d;
+  box-shadow: 0 0 4px rgb(0 0 0 / 80%);
 }
 
 .hud-reload {

@@ -4,7 +4,7 @@ import jetpackIcon from '../icons/jetpack.svg?raw';
 import launcherIcon from '../icons/launcher.svg?raw';
 import pistolIcon from '../icons/pistol.svg?raw';
 import rifleIcon from '../icons/rifle.svg?raw';
-import { WEAPONS, type WeaponId } from '../shared/config';
+import { SCOPE, WEAPONS, type WeaponId } from '../shared/config';
 import type { Jetpack } from '../player/jetpack';
 import { WEAPON_IDS, type Arsenal } from '../weapon/arsenal';
 import './hud.css';
@@ -31,7 +31,12 @@ const icon = (parent: HTMLElement, svg: string): HTMLElement => {
 export function createHud() {
   const root = element(document.body, 'hud');
   element(root, 'hud-visor');
-  element(root, 'hud-crosshair');
+  element(root, 'hud-center');
+  const crosshair = element(root, 'hud-crosshair');
+  const scope = element(root, 'hud-scope');
+  scope.style.setProperty('--size', String(SCOPE.size));
+  element(scope, 'hud-reticle');
+  const guide = element(root, 'hud-guide');
   const ring = element(root, 'hud-reload');
   const warning = element(root, 'hud-warning');
   const panel = element(root, 'hud-ammo');
@@ -65,6 +70,14 @@ export function createHud() {
   });
 
   return {
+    /** `x` and `y` are where the weapon points, in pixels from the middle of the screen */
+    aim(x: number, y: number, weapon: WeaponId, amount: number): void {
+      const isAimed = amount > 0.8;
+      crosshair.style.transform = scope.style.transform = `translate(${x}px, ${y}px)`;
+      crosshair.hidden = isAimed && weapon !== 'launcher';
+      scope.hidden = !(isAimed && weapon === 'rifle');
+      guide.hidden = !(isAimed && weapon === 'launcher');
+    },
     update(arsenal: Arsenal, jetpack: Jetpack, isVisible: boolean): void {
       const id = arsenal.current;
       const state = arsenal.magazines[id];
