@@ -127,7 +127,7 @@ export function createViewModel() {
       // far enough down and to the left to leave the picture
       magazine.position.set(-0.5 * pose.away, -0.6 * pose.away, 0.05 * pose.away);
       leftHand.position.copy(magazine.position).addScaledVector(grab, pose.grab);
-      held.showCharge(pose.isFresh, state.reload > 0 ? 1 : state.loaded);
+      held.showCharge(pose.isFresh, state.reload > 0 ? Infinity : state.loaded);
 
       // same sun direction as in the world, dimmed under rock
       shade += ((state.isUnderRock ? 0.3 : 1) - shade) * (1 - Math.exp(-3 * seconds));

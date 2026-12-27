@@ -6,9 +6,11 @@ describe('arsenal', () => {
   it('cycles through all weapons and wraps around', () => {
     const state = createArsenal();
     cycleWeapon(state, -1);
+    expect(state.current).toBe('pistol');
+    cycleWeapon(state, -1);
     expect(state.current).toBe('launcher');
     cycleWeapon(state, 1);
-    expect(state.current).toBe('rifle');
+    expect(state.current).toBe('pistol');
   });
 
   it('does not fire while switching', () => {

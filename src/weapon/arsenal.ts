@@ -14,8 +14,8 @@ export interface Arsenal {
 }
 
 export const createArsenal = (): Arsenal => ({
-  current: WEAPON_IDS[0]!,
-  shown: WEAPON_IDS[0]!,
+  current: 'rifle',
+  shown: 'rifle',
   switching: 0,
   magazines: Object.fromEntries(WEAPON_IDS.map((id) => [id, createMagazines(WEAPONS[id])])) as Record<WeaponId, Magazines>,
 });

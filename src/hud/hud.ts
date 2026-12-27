@@ -29,7 +29,7 @@ export function createHud() {
   });
   const count = element(panel, 'hud-count');
   const bars = element(panel, 'hud-magazines');
-  const label = element(panel, 'hud-label');
+  element(panel, 'hud-label').textContent = t('magazines');
   let magazines: HTMLElement[] = [];
   let shown: WeaponId | null = null;
 
@@ -38,7 +38,6 @@ export function createHud() {
     shown = id;
     bars.replaceChildren();
     magazines = Array.from({ length: WEAPONS[id].magazines }, () => element(element(bars, 'hud-magazine'), 'hud-fill'));
-    label.textContent = t(id === 'launcher' ? 'rockets' : 'magazines');
   };
 
   const jet = element(root, 'hud-jetpack');

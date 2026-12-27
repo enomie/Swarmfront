@@ -6,7 +6,6 @@
   "jetpack": "Jetpack",
   "pistol": "Pistol",
   "launcher": "Launcher",
-  "rockets": "Rockets",
   "title": "Canyon terrain",
   "controls": "Click: mouse look · WASD: walk · Space: jump, hold: jetpack · Shift: run · Left button: fire · 1-3 / wheel: weapon · R: reload · L: lamp · F: fly",
   "flyControls": "WASD: fly · Space / C: up / down · Shift: faster · L: lamp · F: walk",

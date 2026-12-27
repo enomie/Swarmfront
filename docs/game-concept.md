@@ -25,7 +25,7 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 ## Weapons and ammunition
 
 - Futuristic ballistic weapons: rifle, pistol and rocket launcher.
-- Pistol: single shots, several magazines. Rocket launcher: one rocket in the tube, few spares (numbers: `src/shared/config.ts`).
+- Pistol: single shots, several magazines. Rocket launcher: rockets in magazines (numbers: `src/shared/config.ts`).
 - Rifle: 130 rounds per magazine, 4 magazines carried on the body.
 - When empty, the soldier has to walk to a supply point to restock.
 
@@ -42,7 +42,7 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 - Holding Space: jetpack with limited fuel that recharges; shown in the helmet. Once empty, Space has to be pressed again.
 - Landing: a short knee bend; after too high a fall the soldier falls over and needs time to get up. Braking with the jetpack avoids it.
 - Landings and falls raise dust, in the world and across the own visor.
-- 1, 2, 3 or mouse wheel: choose weapon (rifle, pistol, rocket launcher).
+- 1, 2, 3 or mouse wheel: choose weapon (pistol, rifle, rocket launcher).
 
 ## Reloading
 

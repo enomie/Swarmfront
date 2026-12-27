@@ -55,10 +55,11 @@ export interface WeaponSpec {
   spread: number;
 }
 
+/** in the order of the number keys */
 export const WEAPONS = {
+  pistol: { roundsPerMagazine: 24, magazines: 6, roundsPerSecond: 7, isAutomatic: false, reloadSeconds: 1.3, range: 120, spread: 0.01 },
   rifle: { roundsPerMagazine: 130, magazines: 4, roundsPerSecond: 11, isAutomatic: true, reloadSeconds: 2.3, range: 300, spread: 0.008 },
-  pistol: { roundsPerMagazine: 20, magazines: 5, roundsPerSecond: 6, isAutomatic: false, reloadSeconds: 1.4, range: 120, spread: 0.012 },
-  launcher: { roundsPerMagazine: 1, magazines: 4, roundsPerSecond: 1, isAutomatic: false, reloadSeconds: 3, range: 300, spread: 0 },
+  launcher: { roundsPerMagazine: 5, magazines: 5, roundsPerSecond: 1.2, isAutomatic: false, reloadSeconds: 3, range: 300, spread: 0 },
 } as const satisfies Record<string, WeaponSpec>;
 
 export type WeaponId = keyof typeof WEAPONS;
