@@ -53,6 +53,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Direction and distance are enough, no true 3D sound; ambient noises need no position.
 - Audio must be cheap: frame rate, CPU and GPU all matter.
 - The jetpack is audible: ignition, a deep, powerful thrust and a cut-out; it sputters audibly shortly before the fuel runs out.
+- Footsteps are heard in step with the movement of the weapon.
 - Footsteps and landings sound like the ground underfoot (sand, stone, metal, glass and so on), after Ragdoll Fun; the bank lives in Beat Studio.
 - Every soldier, team and enemies alike, leaves shoe-shaped footprints, turned the right way, also on landing after a jump: pressed into the sand like the bullet holes, only flat on other ground. All prints stay; they need not be visible from far, and the terrain may be optimised for that.
 - Every sound respects mute; audio starts only after a user gesture.

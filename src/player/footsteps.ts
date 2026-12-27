@@ -1,16 +1,17 @@
-/** meters walked between two footfalls, in step with the bobbing of the view model */
-const STEP_LENGTH = Math.PI / 1.7;
+/** turn of the gait per meter walked; a foot touches down at every half turn */
+const GAIT_PER_METER = 1.7;
 /** shorter times off the ground are bumps, not jumps */
 const AIR_SECONDS = 0.25;
 
 export interface Footsteps {
-  walked: number;
+  /** phase of the walk cycle in radians, 0..2π; weapon bob and sway follow it */
+  gait: number;
   airTime: number;
   /** foot of the next step */
   isLeft: boolean;
 }
 
-export const createFootsteps = (): Footsteps => ({ walked: 0, airTime: 0, isLeft: true });
+export const createFootsteps = (): Footsteps => ({ gait: 0, airTime: 0, isLeft: true });
 
 /** What the feet of the soldier make heard in this frame. */
 export function updateFootsteps(state: Footsteps, speed: number, isGrounded: boolean, seconds: number): 'step' | 'land' | null {
@@ -21,12 +22,14 @@ export function updateFootsteps(state: Footsteps, speed: number, isGrounded: boo
   const hasLanded = state.airTime >= AIR_SECONDS;
   state.airTime = 0;
   if (hasLanded) {
-    state.walked = 0;
+    state.gait = 0;
     return 'land';
   }
-  state.walked += speed * seconds;
-  if (state.walked < STEP_LENGTH) return null;
-  state.walked -= STEP_LENGTH;
+  const half = Math.floor(state.gait / Math.PI);
+  state.gait += speed * seconds * GAIT_PER_METER;
+  const isStep = Math.floor(state.gait / Math.PI) !== half;
+  state.gait %= Math.PI * 2;
+  if (!isStep) return null;
   state.isLeft = !state.isLeft;
   return 'step';
 }

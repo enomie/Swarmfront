@@ -22,6 +22,8 @@ export interface ViewState {
   /** runs from 0 to 1, and is 0 when not reloading */
   reload: number;
   speed: number;
+  /** of the footsteps */
+  gait: number;
   yaw: number;
   pitch: number;
   isUnderRock: boolean;
@@ -68,7 +70,7 @@ export function createViewModel() {
   fill.position.set(-0.6, 0.8, 1);
   scene.add(holder, sun, sky, fill);
 
-  let stride = 0, amount = 0, shade = 1;
+  let amount = 0, shade = 1;
   const ahead = new Vector3(), aimed = new Vector3(), turned = new Quaternion(), angles = new Euler();
 
   return {
@@ -99,7 +101,6 @@ export function createViewModel() {
       if (flash.parent !== model) model.add(flash);
       flash.position.copy(tip);
       const ease = 1 - Math.exp(-10 * seconds);
-      stride += state.speed * seconds * 1.7;
       amount += (Math.min(1, state.speed / 8) - amount) * ease;
       const bob = amount * (1 - state.aim);
       // where the weapon points, as a slope in the space of this camera
@@ -107,8 +108,8 @@ export function createViewModel() {
       const widen = Math.tan((camera.fov * Math.PI) / 360) / Math.tan((view.fov * Math.PI) / 360);
       const slopeX = (ahead.x / -ahead.z) * widen, slopeY = (ahead.y / -ahead.z) * widen;
       model.position.set(
-        rest.x + slopeX * 0.25 + Math.sin(stride) * 0.018 * bob,
-        rest.y + slopeY * 0.25 - Math.abs(Math.cos(stride)) * 0.022 * bob,
+        rest.x + slopeX * 0.25 + Math.sin(state.gait) * 0.018 * bob,
+        rest.y + slopeY * 0.25 - Math.abs(Math.cos(state.gait)) * 0.022 * bob,
         rest.z,
       );
       // from the hip the barrel points at the crosshair, so flash and tracer continue its line
@@ -117,7 +118,7 @@ export function createViewModel() {
       model.rotation.set(
         Math.atan2(slopeY * AIM_DISTANCE - barrelY, reach),
         Math.atan2(model.position.x - slopeX * AIM_DISTANCE, reach),
-        Math.sin(stride) * 0.02 * bob,
+        Math.sin(state.gait) * 0.02 * bob,
         'YXZ',
       );
       // aiming turns the weapon around the eye, so the sights stay in line with the crosshair

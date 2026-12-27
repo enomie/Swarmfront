@@ -179,6 +179,7 @@ async function start(): Promise<void> {
       turnYaw: input.look.yaw - lastYaw,
       turnPitch: input.look.pitch - lastPitch,
       speed: walker.speed(),
+      gait: footsteps.gait,
       isGrounded: walker.isGrounded(),
       aim: aimed,
       weight: optics.sway,
@@ -235,6 +236,7 @@ async function start(): Promise<void> {
       seconds,
       {
         speed: walker.isGrounded() ? walker.speed() : 0,
+        gait: footsteps.gait,
         yaw: input.look.yaw,
         pitch: input.look.pitch,
         isUnderRock,

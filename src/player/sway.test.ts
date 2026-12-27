@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSway, updateSway, type SwayInput } from './sway';
 
-const rest: SwayInput = { turnYaw: 0, turnPitch: 0, speed: 0, isGrounded: true, aim: 0, weight: 1 };
+const rest: SwayInput = { turnYaw: 0, turnPitch: 0, speed: 0, gait: 1, isGrounded: true, aim: 0, weight: 1 };
 
 /** largest offset while `input` lasts for `frames` */
 function peak(input: Partial<SwayInput>, frames = 30): number {

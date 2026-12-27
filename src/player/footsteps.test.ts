@@ -16,6 +16,13 @@ describe('footsteps', () => {
     expect(walking).toBeGreaterThan(3);
     expect(run(createFootsteps(), 8, true, 3).length).toBeGreaterThan(walking);
   });
+  it('puts a foot down where the weapon bob is lowest', () => {
+    const state = createFootsteps();
+    for (let i = 0; i < 400; i++) {
+      // a step is heard in the frame in which the gait passes a multiple of half a turn
+      if (updateFootsteps(state, 4, true, 0.01) === 'step') expect(state.gait % Math.PI).toBeLessThan(0.07);
+    }
+  });
   it('is silent while standing or in the air', () => {
     expect(run(createFootsteps(), 0, true, 2)).toEqual([]);
     expect(run(createFootsteps(), 6, false, 2)).toEqual([]);

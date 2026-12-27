@@ -44,6 +44,7 @@ export const TERMS = {
   weapon: 'What a soldier shoots with: rifle, pistol or rocket launcher. Not: gun.',
   sound: 'Anything audible, buffered at game start and played by name. Not: sfx, clip.',
   footstep: 'Sound of a foot on the ground: a step or a landing.',
+  gait: 'Phase of the walk cycle: footfalls, weapon bob and sway follow it. Not: stride.',
   footprint: 'Shoe shaped dent of a footstep in sand, only a flat mark on other ground. All of a match are kept in the footprint log. Not: track, trace.',
   skyView: 'Share of the sky a surface point sees, calculated with the terrain; darkens caves. Not: occlusion, ao.',
   grunt: 'Voice sound of a soldier, made by speech-synthesis.',
