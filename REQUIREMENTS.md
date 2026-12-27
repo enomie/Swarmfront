@@ -16,6 +16,9 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Rock walls have no thin skins, pinholes or narrow tears; cave openings are rounded generously.
 - The terrain has no jagged corners; smoothing it must not cost frame rate.
 - No plants for now; the owner will have them made anew later.
+- Much cooler rocks that fit the terrain, lying and standing: at least three different instanced shapes, rotated and resized.
+- Rocks are solid, so soldiers can walk on them.
+- Rocks must be cheap on frame rate.
 - Real caves; a spider can crawl on walls and ceilings.
 - Caves are darker than the open ground.
 - Cooperative play with up to 12 soldiers; single player with 11 NPC comrades.
