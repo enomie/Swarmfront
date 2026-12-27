@@ -61,6 +61,9 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
     return geometry;
   };
 
+  /** a large boulder may stand in a chunk that the crater which took it does not change */
+  const allCraters = (): Crater[] => blasts.all.filter((blast) => blast.kind === 'crater');
+
   const add = (x: number, z: number, build: ChunkBuild, built: ChunkBlasts): void => {
     isDirty = areDentsStale = true;
     const mesh = new Mesh(createGeometry(build.mesh), material);
@@ -68,7 +71,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
     const group = new Group();
     group.position.set(x * CHUNK_SIZE, 0, z * CHUNK_SIZE);
     group.add(mesh);
-    props.set(`${x},${z}`, x, z, build.base, built.craters);
+    props.set(`${x},${z}`, x, z, build.base, allCraters());
     root.add(group);
     chunks.set(`${x},${z}`, {
       x, z, group, build, craterCount: built.craters.length, dentCount: built.dents.length, collider: null,
@@ -121,10 +124,6 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
     chunk.craterCount = craters.length;
     chunk.dentCount = built.dents.length;
     redraw(chunk);
-    // prints on a boulder that is gone would hang in the air
-    for (const { position, reach } of props.set(`${chunk.x},${chunk.z}`, chunk.x, chunk.z, build.base, craters)) {
-      footprints.erase(position, reach * 1.3);
-    }
     if (!chunk.collider) return;
     world.removeCollider(chunk.collider, false);
     chunk.collider = createCollider(chunk);
@@ -251,6 +250,11 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
       const hasNewBlasts = blasts.all.length !== seenBlasts;
       centerX = nextX;
       centerZ = nextZ;
+      if (hasNewBlasts) {
+        const fresh = blasts.all.slice(seenBlasts).filter((blast) => blast.kind === 'crater');
+        // prints on a boulder that is gone would hang in the air
+        for (const { position, reach } of props.blast(fresh)) footprints.erase(position, reach * 1.3);
+      }
       seenBlasts = blasts.all.length;
       if (isDirty || hasMoved) {
         for (const [key, chunk] of chunks) if (isFar(chunk.x, chunk.z)) remove(key, chunk);

@@ -114,17 +114,28 @@ export function createProps(rapier: typeof RAPIER, world: RAPIER.World, material
 
   return {
     root,
-    /** (re)places the boulders of a chunk; returns those that a crater took away */
-    set(key: string, x: number, z: number, ground: ChunkMesh, craters: readonly Crater[]): Boulder[] {
+    /** (re)places the boulders of a chunk */
+    set(key: string, x: number, z: number, ground: ChunkMesh, craters: readonly Crater[]): void {
       const old = patches.get(key);
+      if (old) dropColliders(old);
       const all = placeBoulders(x, z, ground).map((b) => ({ ...b, matrix: new Matrix4().compose(b.position, b.turn, b.scale) }));
       const patch: Patch = { x, z, boulders: all.filter((b) => !isBlasted(b, craters)), colliders: null };
       patches.set(key, patch);
       isDirty = true;
-      const gone = old ? old.boulders.filter((b) => isBlasted(b, craters)) : [];
-      if (old?.colliders) {
-        dropColliders(old);
-        addColliders(patch);
+      if (old?.colliders) addColliders(patch);
+    },
+    /** takes away what the craters reach, in every chunk; returns it */
+    blast(craters: readonly Crater[]): Boulder[] {
+      const gone: Boulder[] = [];
+      for (const patch of patches.values()) {
+        const hit = patch.boulders.filter((b) => isBlasted(b, craters));
+        if (hit.length === 0) continue;
+        const isSolid = patch.colliders !== null;
+        dropColliders(patch);
+        patch.boulders = patch.boulders.filter((b) => !hit.includes(b));
+        if (isSolid) addColliders(patch);
+        gone.push(...hit);
+        isDirty = true;
       }
       return gone;
     },
