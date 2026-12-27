@@ -1,5 +1,7 @@
+import { clamp } from '../shared/math';
+
 /** How far the weapon points off the middle of the view, in radians. */
-export interface Sway {
+interface Sway {
   yaw: number;
   pitch: number;
   yawSpeed: number;
@@ -24,7 +26,6 @@ export interface SwayInput {
 
 const LIMIT = 0.12;
 const LAG = 0.45;
-const clamp = (value: number, limit: number): number => Math.max(-limit, Math.min(limit, value));
 
 export const createSway = (): Sway => ({ yaw: 0, pitch: 0, yawSpeed: 0, pitchSpeed: 0, time: 0, wasGrounded: true });
 
@@ -48,6 +49,6 @@ export function updateSway(sway: Sway, input: SwayInput, seconds: number): void 
   const damping = 1.1 * Math.sqrt(stiffness);
   sway.yawSpeed += ((restYaw - sway.yaw) * stiffness - sway.yawSpeed * damping) * seconds;
   sway.pitchSpeed += ((restPitch - sway.pitch) * stiffness - sway.pitchSpeed * damping) * seconds;
-  sway.yaw = clamp(sway.yaw + sway.yawSpeed * seconds, LIMIT * loose);
-  sway.pitch = clamp(sway.pitch + sway.pitchSpeed * seconds, LIMIT * loose);
+  sway.yaw = clamp(sway.yaw + sway.yawSpeed * seconds, -LIMIT * loose, LIMIT * loose);
+  sway.pitch = clamp(sway.pitch + sway.pitchSpeed * seconds, -LIMIT * loose, LIMIT * loose);
 }

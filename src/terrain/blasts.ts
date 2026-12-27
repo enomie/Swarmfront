@@ -29,7 +29,7 @@ export interface Dent {
   shoe?: { yaw: number; halfWidth: number };
 }
 
-export type Blast = Crater | Dent;
+type Blast = Crater | Dent;
 
 export interface ChunkBlasts {
   craters: Crater[];

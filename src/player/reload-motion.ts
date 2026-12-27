@@ -1,5 +1,7 @@
+import { clamp } from '../shared/math';
+
 /** Pose of the view model during a reload; all values are 0 at rest. */
-export interface ReloadPose {
+interface ReloadPose {
   /** rifle turned towards the free hand */
   tilt: number;
   /** left hand on its way from the handguard to the magazine */
@@ -14,7 +16,7 @@ export interface ReloadPose {
 
 /** share of the reload between `from` and `to`, shaped by `ease` */
 const span = (at: number, from: number, to: number, ease: (k: number) => number): number =>
-  ease(Math.min(1, Math.max(0, (at - from) / (to - from))));
+  ease(clamp((at - from) / (to - from), 0, 1));
 
 const snap = (k: number): number => 1 - (1 - k) ** 3;
 const pull = (k: number): number => k ** 3;

@@ -3,7 +3,7 @@ const GAIT_PER_METER = 1.7;
 /** shorter times off the ground are bumps, not jumps */
 const AIR_SECONDS = 0.25;
 
-export interface Footsteps {
+interface Footsteps {
   /** phase of the walk cycle in radians, 0..2π; weapon bob and sway follow it */
   gait: number;
   airTime: number;

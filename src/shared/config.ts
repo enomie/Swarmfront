@@ -1,3 +1,5 @@
+import { clamp } from './math';
+
 /** app-wide settings */
 export const SEED = 1337;
 
@@ -78,6 +80,9 @@ export const CAVE_LIGHT = 0.12;
 
 export const LAMP_INTENSITY = 60;
 
+/** the same sun lights the world and the weapon in the hands */
+export const SUN = { color: 0xffe3bd, direction: [0.5, 0.75, 0.35] } as const;
+
 export const LANDING = {
   /** impact speeds in m/s: below `soft` nothing happens, above `hard` the soldier falls over */
   soft: 3,
@@ -120,12 +125,14 @@ export const AIM = {
   launcher: { fov: 55, sway: 1.5 },
 } as const satisfies Record<WeaponId, { fov: number; sway: number }>;
 export const VIEW_FOV = 70;
-/** `size` is the lens diameter as a share of the screen height */
-/** the lens appears at `appearsAt` of aiming, about as large as the sight on the rifle, and grows from there */
+/**
+ * `size` is the lens diameter as a share of the screen height. The lens appears at `appearsAt` of aiming,
+ * about as large as the sight on the rifle, and grows from there.
+ */
 export const SCOPE = { magnification: 4, size: 0.5, pixels: 640, appearsAt: 0.7, startScale: 0.5 } as const;
 /** size of the lens, 0..1 of the full one, while aiming comes in */
 export const scopeGrowth = (aim: number): number => {
-  const share = Math.max(0, Math.min(1, (aim - SCOPE.appearsAt) / (0.98 - SCOPE.appearsAt)));
+  const share = clamp((aim - SCOPE.appearsAt) / (0.98 - SCOPE.appearsAt), 0, 1);
   return SCOPE.startScale + (1 - SCOPE.startScale) * share;
 };
 /** how fast a guided rocket turns, in radians per second */

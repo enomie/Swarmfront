@@ -7,6 +7,7 @@ import { surfaceKind, type SurfaceKind } from '../world/surface';
 import { createJetpack, updateJetpack } from './jetpack';
 import { createLanding, land, updateLanding } from './landing';
 import { steer } from './movement';
+import { aimRay } from '../world/rays';
 
 /** A soldier on foot: a capsule moved by Rapier's character controller. */
 export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: Input) {
@@ -46,15 +47,13 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
     speed: (): number => speed,
     /** what the feet stand on */
     ground(): SurfaceKind {
-      Object.assign(down.origin, { x: position.x, y: position.y, z: position.z });
-      const hit = world.castRayAndGetNormal(down, halfHeight + radius + 0.5, true, undefined, undefined, collider);
+      const hit = world.castRayAndGetNormal(aimRay(down, position), halfHeight + radius + 0.5, true, undefined, undefined, collider);
       return surfaceKind(hit?.normal.y ?? 1);
     },
     eyePosition: (out: Vector3): Vector3 => out.copy(position).setY(position.y + eye),
     update(seconds: number): void {
       if (isWaiting) {
-        Object.assign(down.origin, { x: position.x, y: position.y, z: position.z });
-        isWaiting = !world.castRay(down, 100, true, undefined, undefined, collider);
+        isWaiting = !world.castRay(aimRay(down, position), 100, true, undefined, undefined, collider);
         speed = 0;
         return;
       }

@@ -9,7 +9,7 @@ export interface Intent {
   isJumping: boolean;
 }
 
-export interface Velocity {
+interface Velocity {
   x: number;
   y: number;
   z: number;

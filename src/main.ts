@@ -1,8 +1,8 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
-import { ACESFilmicToneMapping, PerspectiveCamera, Euler, PointLight, Quaternion, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
+import { ACESFilmicToneMapping, PerspectiveCamera, PointLight, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { createFlyCamera } from './app/fly-camera';
 import { getLocale, onLocaleChange, t } from './app/i18n';
-import { formatViewLink, parseViewLink } from './app/view-link';
+import { syncViewLink } from './app/view-link-sync';
 import { createToolbar } from './app/toolbar';
 import { createAudio } from './audio/game-audio';
 import { createJetpackSound } from './player/jetpack-sound';
@@ -15,9 +15,10 @@ import { createHud } from './hud/hud';
 import { createScreenDust } from './hud/screen-dust';
 import { createLandingDust } from './player/landing-dust';
 import { createDust, DUST_CAVE, DUST_SAND } from './world/dust';
-import { createSway, updateSway } from './player/sway';
+import { createAiming } from './player/aiming';
+import { createSoldierSounds } from './player/soldier-sounds';
 import { createScope } from './weapon/scope';
-import { AIM, LAMP_INTENSITY, SCOPE, scopeGrowth, VIEW_FOV, WEAPONS } from './shared/config';
+import { LAMP_INTENSITY, SCOPE, scopeGrowth, VIEW_FOV, WEAPONS } from './shared/config';
 import { createArsenal, cycleWeapon, reloadWeapon, selectWeapon, switchLower, updateArsenal, WEAPON_IDS } from './weapon/arsenal';
 import { createRockets } from './weapon/rockets';
 import { createShake, startShake, updateShake } from './player/shake';
@@ -30,6 +31,7 @@ import { createBlastLog } from './terrain/blasts';
 import { createChunks } from './world/chunks';
 import { createTerrainMaterial } from './world/material';
 import { createSky } from './world/sky';
+import { aimRay, createSight } from './world/rays';
 
 async function start(): Promise<void> {
   const hint = document.querySelector<HTMLElement>('#hint')!;
@@ -89,23 +91,7 @@ async function start(): Promise<void> {
     // the soldier lands where the flight ended
     if (!isFlying) walker.teleport(camera.position.x, camera.position.y, camera.position.z);
   });
-  const openViewLink = (): void => {
-    const view = parseViewLink(location.hash);
-    if (!view) return;
-    isFlying = view.isFlying;
-    input.look.yaw = view.yaw;
-    input.look.pitch = view.pitch;
-    if (isFlying) camera.position.set(view.x, view.y, view.z);
-    else walker.teleport(view.x, view.y, view.z);
-  };
-  openViewLink();
-  window.addEventListener('hashchange', openViewLink);
-  // replacing the entry neither fills the history nor fires hashchange
-  setInterval(() => {
-    const { x, y, z } = isFlying ? camera.position : walker.position;
-    const link = formatViewLink({ x, y, z, yaw: input.look.yaw, pitch: input.look.pitch, isFlying });
-    if (link !== location.hash) history.replaceState(null, '', link);
-  }, 500);
+  syncViewLink({ input, camera, walker, isFlying: () => isFlying, setFlying: (next) => (isFlying = next) });
   input.onWheel((step) => {
     if (!walker.landing.isDown) cycleWeapon(arsenal, step);
   });
@@ -123,15 +109,11 @@ async function start(): Promise<void> {
   resize();
 
   let last = performance.now();
-  let wasReloading: string | null = null;
-  const eye = new Vector3();
-  const tip = new Vector3();
-  const sway = createSway();
+  const eye = new Vector3(), tip = new Vector3(), guide = new Vector3();
+  const aiming = createAiming(camera, input);
   const scope = createScope();
-  const swayTurn = new Quaternion(), aim = new Quaternion(), angles = new Euler();
-  const mark = new Vector3(), guide = new Vector3();
-  const sightRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 });
-  let aimed = 0, lastYaw = input.look.yaw, lastPitch = input.look.pitch;
+  const sight = createSight(RAPIER, world);
+  const sounds = createSoldierSounds(audio);
   renderer.setAnimationLoop((now: number) => {
     const seconds = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -145,9 +127,7 @@ async function start(): Promise<void> {
     const footfall = isFlying ? null : updateFootsteps(footsteps, walker.speed(), walker.isGrounded(), seconds);
     if (footfall) {
       footprints.add(walker.position, input.look.yaw, footfall, footsteps.isLeft, walker.collider);
-      const material = walker.ground() === 'sand' ? 'Sand' : 'Rock';
-      const name = footfall === 'land' ? `land${material}` : `step${material}${1 + Math.floor(Math.random() * 3)}`;
-      audio.play(name, { volume: footfall === 'land' ? 1 : 0.5, speed: 0.93 + Math.random() * 0.14 });
+      sounds.footfall(footfall, walker.ground());
     }
     // lying on the ground, the lamp would burn out the sand right in front of it
     lamp.intensity = LAMP_INTENSITY * (isFlying ? 1 : 1 - stance.lower) ** 2;
@@ -164,56 +144,31 @@ async function start(): Promise<void> {
     audio.follow(camera);
     jetpackSound.update(walker.jetpack, !isFlying);
 
-    const isTriggerHeld = !isFlying && !walker.landing.isDown && input.isFiring();
+    const canAct = !isFlying && !walker.landing.isDown;
+    const isTriggerHeld = canAct && input.isFiring();
     const fired = updateArsenal(arsenal, isTriggerHeld, seconds);
 
-    const isAiming = !isFlying && !walker.landing.isDown && input.isAiming()
+    const isAiming = canAct && input.isAiming()
       && arsenal.switching === 0 && arsenal.magazines[arsenal.current].reloading === 0;
-    aimed += (Number(isAiming) - aimed) * (1 - Math.exp(-14 * seconds));
-    const optics = AIM[arsenal.shown];
-    camera.fov = VIEW_FOV + (optics.fov - VIEW_FOV) * aimed;
-    camera.updateProjectionMatrix();
-    const zoom = Math.tan((camera.fov * Math.PI) / 360) / Math.tan((VIEW_FOV * Math.PI) / 360);
-    input.setSensitivity(1 - aimed * (1 - zoom * (arsenal.shown === 'rifle' ? 0.45 : 0.8)));
-    updateSway(sway, {
-      turnYaw: input.look.yaw - lastYaw,
-      turnPitch: input.look.pitch - lastPitch,
-      speed: walker.speed(),
-      gait: footsteps.gait,
-      isGrounded: walker.isGrounded(),
-      aim: aimed,
-      weight: optics.sway,
+    aiming.update({
+      isAiming, weapon: arsenal.shown, speed: walker.speed(), gait: footsteps.gait, isGrounded: walker.isGrounded(),
     }, seconds);
-    lastYaw = input.look.yaw;
-    lastPitch = input.look.pitch;
-    swayTurn.setFromEuler(angles.set(sway.pitch, sway.yaw, 0, 'YXZ'));
-    aim.copy(camera.quaternion).multiply(swayTurn);
-    // where the weapon points on the screen, -1..1 from the middle
-    mark.set(0, 0, -1).applyQuaternion(swayTurn);
-    const half = Math.tan((camera.fov * Math.PI) / 360);
-    mark.set(mark.x / -mark.z / (half * camera.aspect), mark.y / -mark.z / half, 0);
-    hud.aim((mark.x * window.innerWidth) / 2, (-mark.y * window.innerHeight) / 2, arsenal.shown, aimed);
+    const { amount, mark, direction } = aiming;
+    hud.aim((mark.x * window.innerWidth) / 2, (-mark.y * window.innerHeight) / 2, arsenal.shown, amount);
 
-    if (fired > 0) viewModel.muzzle(camera, tip);
-    for (let i = 0; i < fired; i++) {
-      if (arsenal.current === 'launcher') rockets.fire(camera, walker.collider, tip, aim, isAiming);
-      else shots.fire(WEAPONS[arsenal.current], camera, walker.collider, tip, aim);
-    }
     if (fired > 0) {
+      viewModel.muzzle(camera, tip);
+      for (let i = 0; i < fired; i++) {
+        if (arsenal.current === 'launcher') rockets.fire(camera, walker.collider, tip, direction, isAiming);
+        else shots.fire(WEAPONS[arsenal.current], camera, walker.collider, tip, direction);
+      }
       viewModel.shoot(arsenal.current);
-      // the own weapon is right at the ears
-      audio.play(arsenal.current, { volume: 0.7, speed: 0.96 + Math.random() * 0.08 });
+      sounds.shot(arsenal.current);
     }
     shots.update(seconds);
     // a guided rocket flies to what the eyes look at
     const isGuiding = isAiming && arsenal.current === 'launcher';
-    if (isGuiding) {
-      guide.set(0, 0, -1).applyQuaternion(camera.quaternion);
-      Object.assign(sightRay.origin, { x: camera.position.x, y: camera.position.y, z: camera.position.z });
-      Object.assign(sightRay.dir, { x: guide.x, y: guide.y, z: guide.z });
-      const seen = world.castRay(sightRay, WEAPONS.launcher.range, true, undefined, undefined, walker.collider);
-      guide.multiplyScalar(seen?.timeOfImpact ?? WEAPONS.launcher.range).add(camera.position);
-    }
+    if (isGuiding) sight(camera.position, camera.quaternion, WEAPONS.launcher.range, walker.collider, guide);
     rockets.update(seconds, walker.collider, isGuiding ? guide : null);
     const detonation = rockets.takeDetonation();
     if (detonation) startShake(shake, detonation.distanceTo(camera.position));
@@ -222,16 +177,12 @@ async function start(): Promise<void> {
     impacts.update(seconds);
     hud.update(arsenal, walker.jetpack, !isFlying);
 
-    Object.assign(up.origin, walker.eyePosition(eye));
-    const isUnderRock = world.castRay(up, 40, true, undefined, undefined, walker.collider) !== null;
+    const isUnderRock = world.castRay(aimRay(up, walker.eyePosition(eye)), 40, true, undefined, undefined, walker.collider) !== null;
     if (!isFlying) landingDust(seconds, walker.landing, walker.position, isUnderRock ? DUST_CAVE : DUST_SAND);
     dust.update(seconds);
     screenDust.update(seconds);
     const magazines = arsenal.magazines[arsenal.shown];
-    // one click for the magazine out, one for the new one in
-    const reloading = magazines.reloading > 0 ? arsenal.shown : null;
-    if (reloading !== wasReloading) audio.play('reload', { volume: 0.6 });
-    wasReloading = reloading;
+    sounds.reload(magazines.reloading > 0 ? arsenal.shown : null);
     viewModel.update(
       seconds,
       {
@@ -244,8 +195,8 @@ async function start(): Promise<void> {
         loaded: magazines.loaded,
         lower: Math.min(1, stance.lower + switchLower(arsenal)),
         reload: magazines.reloading > 0 ? 1 - magazines.reloading / WEAPONS[arsenal.shown].reloadSeconds : 0,
-        aim: aimed,
-        sway: swayTurn,
+        aim: amount,
+        sway: aiming.turn,
       },
       camera,
     );
@@ -256,8 +207,8 @@ async function start(): Promise<void> {
     if (!isFlying) {
       renderer.clearDepth();
       renderer.render(viewModel.scene, viewModel.camera);
-      if (arsenal.shown === 'rifle' && aimed > SCOPE.appearsAt) {
-        scope.render(renderer, scene, camera, viewModel.camera, aim, mark, scopeGrowth(aimed));
+      if (arsenal.shown === 'rifle' && amount > SCOPE.appearsAt) {
+        scope.render(renderer, scene, camera, viewModel.camera, direction, mark, scopeGrowth(amount));
       }
       screenDust.render(renderer);
     }

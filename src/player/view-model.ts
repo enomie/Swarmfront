@@ -2,7 +2,8 @@ import {
   ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Scene,
   Euler, Quaternion, SphereGeometry, Vector3,
 } from 'three/webgpu';
-import type { WeaponId } from '../shared/config';
+import { SUN, type WeaponId } from '../shared/config';
+import { halfSlope } from '../shared/math';
 import { reloadPose } from './reload-motion';
 import type { WeaponModel } from './weapon-models/kit';
 import { createLauncher } from './weapon-models/launcher';
@@ -14,7 +15,7 @@ const UP = new Vector3(0, 1, 0);
 const AIM_DISTANCE = 12;
 const SCALE: Record<WeaponId, number> = { rifle: 1.05, pistol: 0.9, launcher: 0.9 };
 
-export interface ViewState {
+interface ViewState {
   weapon: WeaponId;
   loaded: number;
   /** 0..1, how far the weapon is lowered by a landing or a weapon switch */
@@ -63,7 +64,7 @@ export function createViewModel() {
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(55, 1, 0.02, 5);
-  const sun = new DirectionalLight(0xffe3bd, 2.4);
+  const sun = new DirectionalLight(SUN.color, 2.4);
   const sky = new HemisphereLight(0xd8e0ee, 0x9a6f4a, 1.6);
   // light from over the shoulder, so the side facing the eye is never black
   const fill = new DirectionalLight(0xfff0dc, 1.6);
@@ -89,7 +90,7 @@ export function createViewModel() {
       held.model.updateMatrixWorld();
       out.copy(held.tip).applyMatrix4(held.model.matrixWorld);
       // both cameras look through the same screen with a different angle
-      const widen = Math.tan((view.fov * Math.PI) / 360) / Math.tan((camera.fov * Math.PI) / 360);
+      const widen = halfSlope(view.fov) / halfSlope(camera.fov);
       out.x *= widen;
       out.y *= widen;
       return out;
@@ -105,7 +106,7 @@ export function createViewModel() {
       const bob = amount * (1 - state.aim);
       // where the weapon points, as a slope in the space of this camera
       ahead.set(0, 0, -1).applyQuaternion(state.sway);
-      const widen = Math.tan((camera.fov * Math.PI) / 360) / Math.tan((view.fov * Math.PI) / 360);
+      const widen = halfSlope(camera.fov) / halfSlope(view.fov);
       const slopeX = (ahead.x / -ahead.z) * widen, slopeY = (ahead.y / -ahead.z) * widen;
       model.position.set(
         rest.x + slopeX * 0.25 + Math.sin(state.gait) * 0.018 * bob,
@@ -148,7 +149,7 @@ export function createViewModel() {
 
       // same sun direction as in the world, dimmed under rock
       shade += ((state.isUnderRock ? 0.3 : 1) - shade) * (1 - Math.exp(-3 * seconds));
-      sun.position.set(0.5, 0.75, 0.35).applyQuaternion(turned.copy(view.quaternion).invert());
+      sun.position.set(...SUN.direction).applyQuaternion(turned.copy(view.quaternion).invert());
       sun.intensity = 2.4 * shade;
       sky.intensity = 1.6 * shade;
       fill.intensity = 1.6 * shade;

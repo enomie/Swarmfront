@@ -12,6 +12,7 @@ src/
 │   ├── menu.ts
 │   ├── toolbar.css
 │   ├── toolbar.ts
+│   ├── view-link-sync.ts
 │   ├── view-link.test.ts
 │   └── view-link.ts
 ├── audio/
@@ -101,6 +102,7 @@ src/
 │   │   ├── launcher.ts
 │   │   ├── pistol.ts
 │   │   └── rifle.ts
+│   ├── aiming.ts
 │   ├── footsteps.test.ts
 │   ├── footsteps.ts
 │   ├── jetpack-sound.test.ts
@@ -116,12 +118,14 @@ src/
 │   ├── reload-motion.ts
 │   ├── shake.test.ts
 │   ├── shake.ts
+│   ├── soldier-sounds.ts
 │   ├── sway.test.ts
 │   ├── sway.ts
 │   ├── view-model.ts
 │   └── walker.ts
 ├── shared/
 │   ├── config.ts
+│   ├── math.ts
 │   └── vocabulary.ts
 ├── terrain/
 │   ├── blasts.test.ts
@@ -170,6 +174,7 @@ src/
 │   ├── material.ts
 │   ├── particles.ts
 │   ├── props.ts
+│   ├── rays.ts
 │   ├── sky.ts
 │   ├── surface.test.ts
 │   └── surface.ts

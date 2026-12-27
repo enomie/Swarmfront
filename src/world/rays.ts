@@ -1,0 +1,28 @@
+import type RAPIER from '@dimforge/rapier3d-simd-compat';
+import { Vector3, type Quaternion } from 'three/webgpu';
+
+type Point = { x: number; y: number; z: number };
+
+/** Moves a ray without new objects; without a direction it keeps its own. */
+export function aimRay(ray: RAPIER.Ray, origin: Point, direction?: Point): RAPIER.Ray {
+  ray.origin.x = origin.x;
+  ray.origin.y = origin.y;
+  ray.origin.z = origin.z;
+  if (direction) {
+    ray.dir.x = direction.x;
+    ray.dir.y = direction.y;
+    ray.dir.z = direction.z;
+  }
+  return ray;
+}
+
+/** The point seen from `from` when looking along `look`; the end of the range if nothing is there. */
+export function createSight(rapier: typeof RAPIER, world: RAPIER.World) {
+  const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 });
+  const direction = new Vector3();
+  return (from: Vector3, look: Quaternion, range: number, shooter: RAPIER.Collider, out: Vector3): Vector3 => {
+    direction.set(0, 0, -1).applyQuaternion(look);
+    const hit = world.castRay(aimRay(ray, from, direction), range, true, undefined, undefined, shooter);
+    return out.copy(from).addScaledVector(direction, hit?.timeOfImpact ?? range);
+  };
+}

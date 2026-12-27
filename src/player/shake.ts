@@ -2,7 +2,7 @@
 const REACH = 40;
 const SECONDS = 0.9;
 
-export interface Shake {
+interface Shake {
   age: number;
   strength: number;
 }

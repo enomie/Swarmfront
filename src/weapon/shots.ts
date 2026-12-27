@@ -5,6 +5,7 @@ import {
 import type { WeaponSpec } from '../shared/config';
 import type { Impacts } from '../world/impacts';
 import { advance } from './ballistics';
+import { aimRay } from '../world/rays';
 
 /** enough for all rounds that are in the air at once */
 const POOL = 48;
@@ -52,9 +53,7 @@ export function createShots(rapier: typeof RAPIER, world: RAPIER.World, impacts:
         const length = advance(step, round.velocity, spec.gravity, seconds).length();
         if (length === 0) continue;
         direction.copy(step).divideScalar(length);
-        Object.assign(ray.origin, { x: position.x, y: position.y, z: position.z });
-        Object.assign(ray.dir, { x: direction.x, y: direction.y, z: direction.z });
-        const hit = world.castRayAndGetNormal(ray, length, true, undefined, undefined, shooter);
+        const hit = world.castRayAndGetNormal(aimRay(ray, position, direction), length, true, undefined, undefined, shooter);
         const covered = hit ? hit.timeOfImpact : length;
         position.addScaledVector(direction, covered);
         round.travelled += covered;

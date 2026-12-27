@@ -1,10 +1,6 @@
 import { BEDROCK_HEIGHT, MAX_Y, MIN_Y, SEED } from '../shared/config';
+import { clamp, smoothstep } from '../shared/math';
 import { noise2, noise3 } from './noise';
-
-const smooth = (from: number, to: number, value: number): number => {
-  const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
-  return t * t * (3 - 2 * t);
-};
 
 /** distance between two terraces of a mesa wall */
 const TERRACE = 6;
@@ -16,10 +12,10 @@ export interface Column {
   rock: number;
 }
 
-/** Everything that only depends on x and z. */
 /** rock hill that always stands next to the start and carries the start tunnel */
 const START_HILL = { x: 0, z: -46, radius: 36, height: 20 } as const;
 
+/** Everything that only depends on x and z. */
 export function column(x: number, z: number): Column {
   // domain warp: keeps mesas and canyons from looking round
   const wx = x + noise2(x / 45, z / 45, SEED + 1) * 18;
@@ -27,21 +23,21 @@ export function column(x: number, z: number): Column {
 
   const dunes = noise2(wx / 60, wz / 60, SEED + 3) * 4 + noise2(wx / 19, wz / 19, SEED + 4) * 1.2;
 
-  const rock = smooth(0.08, 0.3, noise2(wx / 110, wz / 110, SEED + 5) + noise2(wx / 40, wz / 40, SEED + 6) * 0.25);
+  const rock = smoothstep(0.08, 0.3, noise2(wx / 110, wz / 110, SEED + 5) + noise2(wx / 40, wz / 40, SEED + 6) * 0.25);
   const raw = rock * (26 + noise2(wx / 90, wz / 90, SEED + 7) * 14);
   const step = raw / TERRACE;
-  const mesa = (Math.floor(step) + smooth(0.6, 0.95, step - Math.floor(step))) * TERRACE;
+  const mesa = (Math.floor(step) + smoothstep(0.6, 0.95, step - Math.floor(step))) * TERRACE;
 
   const ridge = Math.abs(noise2(wx / 150, wz / 150, SEED + 8) + noise2(wx / 55, wz / 55, SEED + 9) * 0.2);
-  const canyon = (1 - smooth(0.035, 0.13, ridge)) * 20;
+  const canyon = (1 - smoothstep(0.035, 0.13, ridge)) * 20;
 
   const away = Math.hypot(wx * 0.3 + x * 0.7 - START_HILL.x, wz * 0.3 + z * 0.7 - START_HILL.z);
-  const hill = 1 - smooth(START_HILL.radius * 0.7, START_HILL.radius, away);
+  const hill = 1 - smoothstep(START_HILL.radius * 0.7, START_HILL.radius, away);
   const open = dunes + mesa - canyon;
 
   return {
     height: open + (Math.max(open, START_HILL.height) - open) * hill,
-    rock: Math.max(rock, smooth(0.5, 6, canyon), smooth(0, 0.3, hill)),
+    rock: Math.max(rock, smoothstep(0.5, 6, canyon), smoothstep(0, 0.3, hill)),
   };
 }
 
@@ -52,7 +48,7 @@ function startTunnel(x: number, y: number, z: number): number {
   const { from, to, radius } = START_TUNNEL;
   const dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
   const px = x - from[0], py = y - from[1], pz = z - from[2];
-  const t = Math.min(1, Math.max(0, (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz)));
+  const t = clamp((px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz), 0, 1);
   const bend = Math.sin(t * Math.PI * 2) * 7;
   // carved distance: positive inside the tunnel (a chamber halfway down)
   return radius + Math.sin(t * Math.PI) ** 6 * 5 - Math.hypot(px - dx * t - bend, py - dy * t, pz - dz * t);

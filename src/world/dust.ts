@@ -6,7 +6,7 @@ const POOL = 96;
 export const DUST_SAND = new Color(0xcfa977);
 export const DUST_CAVE = new Color(0x6f543c);
 
-export interface Puff {
+interface Puff {
   at: Vector3;
   velocity?: Vector3;
   /** diameter at the start and the end */

@@ -4,6 +4,7 @@ import { attribute, materialOpacity, texture, uv } from 'three/tsl';
 import type { Crater } from '../terrain/blasts';
 import { dustTexture } from './dust-texture';
 import { coverMark, fateOfMark } from './mark-cover';
+import { aimRay } from './rays';
 
 const FADE_SECONDS = 3;
 /** distance above the surface, against flickering */
@@ -59,7 +60,7 @@ export function createDecals(
     up.crossVectors(normal, right);
     const position = mark.mesh.geometry.getAttribute('position') as BufferAttribute;
     const cover = mark.mesh.geometry.getAttribute('cover') as BufferAttribute;
-    Object.assign(ray.dir, { x: -normal.x, y: -normal.y, z: -normal.z });
+    const inwards = { x: -normal.x, y: -normal.y, z: -normal.z };
     const depths: (number | null)[] = [];
     for (let j = 0; j < side; j++) {
       for (let i = 0; i < side; i++) {
@@ -67,9 +68,8 @@ export function createDecals(
           .addScaledVector(right, (i / segments - 0.5) * size)
           .addScaledVector(up, (j / segments - 0.5) * size)
           .addScaledVector(normal, size * 0.5);
-        Object.assign(ray.origin, { x: point.x, y: point.y, z: point.z });
         // the terrain only, never a soldier
-        const hit = world.castRay(ray, size, false, rapier.QueryFilterFlags.ONLY_FIXED);
+        const hit = world.castRay(aimRay(ray, point, inwards), size, false, rapier.QueryFilterFlags.ONLY_FIXED);
         depths.push(hit ? hit.timeOfImpact : null);
         point.addScaledVector(normal, -(hit ? hit.timeOfImpact : size * 0.5));
         settle(point);

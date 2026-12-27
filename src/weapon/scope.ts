@@ -3,8 +3,9 @@ import {
   type Quaternion, type WebGPURenderer,
 } from 'three/webgpu';
 import { SCOPE } from '../shared/config';
+import { halfSlope } from '../shared/math';
 
-/** distance of the lens lens from the eye of the view model camera */
+/** distance of the lens from the eye of the view model camera */
 const DEPTH = 0.3;
 
 /** The magnified picture in the lens: a second, small rendering of the world, only while aiming through it. */
@@ -22,7 +23,7 @@ export function createScope() {
   return {
     /** draws the lens over the finished frame; `aim` is the direction in world space */
     render(renderer: WebGPURenderer, world: Scene, view: PerspectiveCamera, over: PerspectiveCamera, aim: Quaternion, at: Vector3, growth: number): void {
-      const half = Math.tan((view.fov * Math.PI) / 360);
+      const half = halfSlope(view.fov);
       eye.fov = (Math.atan((half * SCOPE.size) / SCOPE.magnification) * 360) / Math.PI;
       eye.updateProjectionMatrix();
       eye.position.copy(view.position);
@@ -31,7 +32,7 @@ export function createScope() {
       renderer.clear();
       renderer.render(world, eye);
       renderer.setRenderTarget(null);
-      const height = DEPTH * Math.tan((over.fov * Math.PI) / 360);
+      const height = DEPTH * halfSlope(over.fov);
       lens.position.set(at.x * height * over.aspect, at.y * height, -DEPTH);
       lens.scale.setScalar(height * SCOPE.size * growth);
       renderer.clearDepth();

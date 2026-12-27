@@ -50,14 +50,15 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
         kind: 'dent', x: point.x, y: point.y, z: point.z, nx: normal.x, ny: normal.y, nz: normal.z,
         radius: BLAST.dentRadius, depth: BLAST.dentDepth,
       });
+      const isSand = surfaceKind(normal.y) === 'sand';
       fire.burst(point, normal, power);
-      audio.playAt(surfaceKind(normal.y) === 'sand' ? 'impactSand' : 'impactRock', point);
+      audio.playAt(isSand ? 'impactSand' : 'impactRock', point);
       // only rock throws a bullet off, and not every time
-      if (surfaceKind(normal.y) !== 'sand' && Math.random() < 0.25) {
+      if (!isSand && Math.random() < 0.25) {
         const take = RICOCHETS[Math.floor(Math.random() * RICOCHETS.length)]!;
         audio.playAt(take, point, { volume: 0.6 });
       }
-      if (surfaceKind(normal.y) === 'sand') {
+      if (isSand) {
         upward.set(0, 1.6, 0).add(normal).normalize();
         spray('grain', point, upward, Math.round(18 * power), 6 * power, 0.45, 0.04, 0.8);
         at.copy(point).addScaledVector(normal, 0.1);

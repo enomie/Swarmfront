@@ -1,7 +1,7 @@
 import { CHUNK_SIZE, FOOTPRINT } from '../shared/config';
 import type { Dent } from '../terrain/blasts';
 
-export interface Print {
+interface Print {
   x: number;
   y: number;
   z: number;

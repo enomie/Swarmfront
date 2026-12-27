@@ -3,7 +3,7 @@
 /** steepest step between two neighbouring corners, in cells, before a mark would stretch through the air */
 const MAX_STEP = 3;
 
-export type MarkFate = 'keep' | 'drape' | 'cut' | 'hide';
+type MarkFate = 'keep' | 'drape' | 'cut' | 'hide';
 
 /**
  * `born` is the number of blasts logged before the mark was made: a crater with a smaller id was already

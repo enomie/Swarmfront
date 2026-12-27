@@ -8,6 +8,7 @@ import type { Dust } from '../world/dust';
 import { blastGlow } from '../world/fire-timing';
 import type { Impacts } from '../world/impacts';
 import { advance, steer } from './ballistics';
+import { aimRay, createSight } from '../world/rays';
 
 const POOL = 6;
 const SMOKE = new Color(0x8d877f);
@@ -28,8 +29,9 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
   let next = 0, blast = Infinity;
 
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 });
-  const target = new Vector3(), at = new Vector3(), normal = new Vector3();
+  const target = new Vector3(), normal = new Vector3();
   const step = new Vector3(), direction = new Vector3();
+  const sight = createSight(rapier, world);
   /** where the last rocket went off, until it is collected */
   let detonation: Vector3 | null = null;
   const where = new Vector3();
@@ -53,11 +55,7 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
     /** `from` is the launcher tip in camera space */
     fire(camera: PerspectiveCamera, shooter: RAPIER.Collider, from: Vector3, aim: Quaternion, isGuided: boolean): void {
       // aim at what is under the crosshair, start at the tube
-      at.set(0, 0, -1).applyQuaternion(aim);
-      Object.assign(ray.origin, { x: camera.position.x, y: camera.position.y, z: camera.position.z });
-      Object.assign(ray.dir, { x: at.x, y: at.y, z: at.z });
-      const hit = world.castRay(ray, WEAPONS.launcher.range, true, undefined, undefined, shooter);
-      target.copy(camera.position).addScaledVector(at, hit?.timeOfImpact ?? WEAPONS.launcher.range);
+      sight(camera.position, aim, WEAPONS.launcher.range, shooter, target);
 
       const rocket = rockets[next++ % POOL]!;
       rocket.mesh.position.copy(from).applyQuaternion(camera.quaternion).add(camera.position);
@@ -81,9 +79,7 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
         // the engine of a steered rocket holds it up
         const length = advance(step, rocket.velocity, isSteered ? 0 : WEAPONS.launcher.gravity, seconds).length();
         direction.copy(step).normalize();
-        Object.assign(ray.origin, { x: position.x, y: position.y, z: position.z });
-        Object.assign(ray.dir, { x: direction.x, y: direction.y, z: direction.z });
-        const hit = world.castRayAndGetNormal(ray, length, true, undefined, undefined, shooter);
+        const hit = world.castRayAndGetNormal(aimRay(ray, position, direction), length, true, undefined, undefined, shooter);
         position.addScaledVector(direction, hit ? hit.timeOfImpact : length);
         rocket.travelled += length;
         // the nose follows the arc; the cone points to -z, `lookAt` turns +z towards the target

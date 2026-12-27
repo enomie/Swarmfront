@@ -1,5 +1,6 @@
 import { Vector3 } from 'three/webgpu';
 import { createParts, MATERIALS, type WeaponModel } from './kit';
+import { WEAPONS } from '../../shared/config';
 
 export function createLauncher(): WeaponModel {
   const { metal, shell, accent, glow, empty, olive } = MATERIALS;
@@ -22,7 +23,7 @@ export function createLauncher(): WeaponModel {
   box(0.11, 0.12, 0.17, metal, [0, -0.115, -0.04]);
   box(0.116, 0.022, 0.176, accent, [0, -0.17, -0.04]);
   // one light per rocket on the side the eye sees, red when spent
-  const lights = Array.from({ length: 5 }, (_, i) => box(0.006, 0.055, 0.018, glow, [-0.058, -0.11, -0.1 + i * 0.03]));
+  const lights = Array.from({ length: WEAPONS.launcher.roundsPerMagazine }, (_, i) => box(0.006, 0.055, 0.018, glow, [-0.058, -0.11, -0.1 + i * 0.03]));
   into(model);
   rightArm([0, -0.11, 0.12]);
 
