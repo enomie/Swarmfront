@@ -10,7 +10,7 @@ npm run dev
 Port: see `vite.config.ts`. `npm test` runs the tests, `npm run build` writes `dist/`.
 
 - `src/terrain/` – density field and meshing (runs in workers)
-- `src/world/` – chunk streaming and colliders, material, boulders (shapes, placement, instancing), sky, dust and impacts
+- `src/world/` – chunk streaming and colliders, material with sand ripples and grain, boulders (shapes, placement, instancing), sky, dust and impacts
 - `src/player/` – walking and the first person view of weapon and hands
 - `src/weapon/` – weapons, magazines, shots and rockets
 - `src/hud/` – helmet visor and screen dust
