@@ -13,6 +13,8 @@ import { createDust, DUST_CAVE, DUST_SAND } from './world/dust';
 import { LAMP_INTENSITY, WEAPONS } from './shared/config';
 import { createArsenal, cycleWeapon, reloadWeapon, selectWeapon, switchLower, updateArsenal, WEAPON_IDS } from './weapon/arsenal';
 import { createRockets } from './weapon/rockets';
+import { createShake, startShake, updateShake } from './player/shake';
+import { createImpacts } from './world/impacts';
 import { createShots } from './weapon/shots';
 import './style.css';
 import { createChunks } from './world/chunks';
@@ -47,9 +49,11 @@ async function start(): Promise<void> {
   const viewModel = createViewModel();
   const arsenal = createArsenal();
   const dust = createDust();
-  const shots = createShots(RAPIER, world, dust);
-  const rockets = createRockets(RAPIER, world, dust);
-  scene.add(shots.root, rockets.root, dust.root);
+  const impacts = createImpacts(RAPIER, world, dust);
+  const shots = createShots(RAPIER, world, impacts);
+  const shake = createShake();
+  const rockets = createRockets(RAPIER, world, dust, impacts);
+  scene.add(shots.root, rockets.root, impacts.root, dust.root);
   const screenDust = createScreenDust();
   const landingDust = createLandingDust(dust, screenDust);
   const hud = createHud();
@@ -100,6 +104,10 @@ async function start(): Promise<void> {
       camera.rotation.x += stance.pitch;
       camera.rotation.z = stance.roll;
     }
+    const jolt = updateShake(shake, seconds);
+    camera.rotation.x += jolt.pitch;
+    camera.rotation.y += jolt.yaw;
+    camera.rotation.z = (isFlying ? 0 : stance.roll) + jolt.roll;
     chunks.update(camera.position.x, camera.position.z);
     sky.update(camera.position);
 
@@ -113,6 +121,9 @@ async function start(): Promise<void> {
     if (fired > 0) viewModel.shoot(arsenal.current);
     shots.update(seconds);
     rockets.update(seconds, walker.collider);
+    const detonation = rockets.takeDetonation();
+    if (detonation) startShake(shake, detonation.distanceTo(camera.position));
+    impacts.update(seconds);
     hud.update(arsenal, walker.jetpack, !isFlying);
 
     Object.assign(up.origin, walker.eyePosition(eye));

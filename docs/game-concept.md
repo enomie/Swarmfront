@@ -29,6 +29,12 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 - Rifle: 130 rounds per magazine, 4 magazines carried on the body.
 - When empty, the soldier has to walk to a supply point to restock.
 
+## Impacts
+
+- Shots: sparks and chips on rock, a spurt of sand on sand, holes that fade.
+- Rockets: fireball, flying rocks, scorch mark, the view shakes if the blast is close.
+- No damage from explosions yet.
+
 ## View and interface
 
 - First person: weapon and hands are visible.

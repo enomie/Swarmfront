@@ -28,6 +28,8 @@ export const TERMS = {
   launcher: 'The rocket launcher.',
   rocket: 'Projectile of the launcher.',
   arsenal: 'All weapons of a soldier with their ammunition. Not: inventory.',
+  decal: 'Mark left on the terrain: bullet hole or scorch.',
+  particle: 'Small flying thing: spark, chip or grain.',
   weapon: 'What a soldier shoots with: rifle, pistol or rocket launcher. Not: gun.',
 } as const;
 
