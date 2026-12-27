@@ -7,7 +7,10 @@ import { createViewModel } from './player/view-model';
 import { createWalker } from './player/walker';
 import { landingPose } from './player/landing';
 import { createHud } from './hud/hud';
-import { RIFLE } from './shared/config';
+import { createScreenDust } from './hud/screen-dust';
+import { createLandingDust } from './player/landing-dust';
+import { createDust, DUST_CAVE, DUST_SAND } from './world/dust';
+import { LAMP_INTENSITY, RIFLE } from './shared/config';
 import { createMagazines, reload, updateMagazines } from './weapon/magazines';
 import { createShots } from './weapon/shots';
 import './style.css';
@@ -29,7 +32,7 @@ async function start(): Promise<void> {
   const scene = new Scene();
   const camera = new PerspectiveCamera(70, 1, 0.1, 600);
   camera.rotation.order = 'YXZ';
-  const lamp = new PointLight(0xffd9a0, 60, 40, 1.6);
+  const lamp = new PointLight(0xffd9a0, LAMP_INTENSITY, 40, 1.6);
   camera.add(lamp);
   scene.add(camera);
 
@@ -42,8 +45,11 @@ async function start(): Promise<void> {
   const flyCamera = createFlyCamera(camera, input);
   const viewModel = createViewModel();
   const magazines = createMagazines();
-  const shots = createShots(RAPIER, world);
-  scene.add(shots.root);
+  const dust = createDust();
+  const shots = createShots(RAPIER, world, dust);
+  scene.add(shots.root, dust.root);
+  const screenDust = createScreenDust();
+  const landingDust = createLandingDust(dust, screenDust);
   const hud = createHud();
   let isFlying = false;
   input.onPress((code) => {
@@ -80,6 +86,8 @@ async function start(): Promise<void> {
       walker.eyePosition(camera.position);
     }
     const stance = landingPose(walker.landing);
+    // lying on the ground, the lamp would burn out the sand right in front of it
+    lamp.intensity = LAMP_INTENSITY * (isFlying ? 1 : 1 - stance.lower) ** 2;
     if (!isFlying) {
       camera.position.y -= stance.drop;
       camera.rotation.x += stance.pitch;
@@ -96,13 +104,17 @@ async function start(): Promise<void> {
     hud.update(magazines, walker.jetpack, !isFlying);
 
     Object.assign(up.origin, walker.eyePosition(eye));
+    const isUnderRock = world.castRay(up, 40, true, undefined, undefined, walker.collider) !== null;
+    if (!isFlying) landingDust(seconds, walker.landing, walker.position, isUnderRock ? DUST_CAVE : DUST_SAND);
+    dust.update(seconds);
+    screenDust.update(seconds);
     viewModel.update(
       seconds,
       {
         speed: walker.isGrounded() ? walker.speed() : 0,
         yaw: input.look.yaw,
         pitch: input.look.pitch,
-        isUnderRock: world.castRay(up, 40, true, undefined, undefined, walker.collider) !== null,
+        isUnderRock,
         lower: stance.lower,
         reload: magazines.reloading > 0 ? 1 - magazines.reloading / RIFLE.reloadSeconds : 0,
       },
@@ -115,11 +127,12 @@ async function start(): Promise<void> {
     if (!isFlying) {
       renderer.clearDepth();
       renderer.render(viewModel.scene, viewModel.camera);
+      screenDust.render(renderer);
     }
   });
 
   // lets the console and automated checks jump around
-  if (import.meta.env.DEV) Object.assign(window, { debug: { camera, input, walker, magazines, chunks, world, RAPIER } });
+  if (import.meta.env.DEV) Object.assign(window, { debug: { camera, input, walker, magazines, chunks, world, RAPIER, dust, screenDust } });
 }
 
 void start();

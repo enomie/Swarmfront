@@ -8,11 +8,15 @@ src/
 │   ├── i18n.ts
 │   └── input.ts
 ├── hud/
+│   ├── dust-envelope.test.ts
+│   ├── dust-envelope.ts
 │   ├── hud.css
-│   └── hud.ts
+│   ├── hud.ts
+│   └── screen-dust.ts
 ├── player/
 │   ├── jetpack.test.ts
 │   ├── jetpack.ts
+│   ├── landing-dust.ts
 │   ├── landing.test.ts
 │   ├── landing.ts
 │   ├── movement.test.ts
@@ -37,6 +41,8 @@ src/
 │   └── shots.ts
 ├── world/
 │   ├── chunks.ts
+│   ├── dust-texture.ts
+│   ├── dust.ts
 │   ├── material.ts
 │   ├── props.ts
 │   └── sky.ts

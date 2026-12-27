@@ -1,25 +1,23 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import {
-  AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, SphereGeometry, Vector3,
+  AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Vector3,
 } from 'three/webgpu';
 import { RIFLE } from '../shared/config';
+import { DUST_SAND, type Dust } from '../world/dust';
 
 const POOL = 24;
 const TRACER_LIFE = 0.06;
-const IMPACT_LIFE = 0.5;
 
 /** Hitscan shots into the Rapier world, with tracers and dust where they land. */
-export function createShots(rapier: typeof RAPIER, world: RAPIER.World) {
+export function createShots(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust) {
   const root = new Group();
   const tracerGeometry = new BoxGeometry(0.025, 0.025, 1);
   const tracerMaterial = new MeshBasicNodeMaterial({ color: 0xffe2a0, transparent: true, blending: AdditiveBlending });
-  const dustGeometry = new SphereGeometry(1, 8, 6);
   const effects = Array.from({ length: POOL }, () => {
     const tracer = new Mesh(tracerGeometry, tracerMaterial);
-    const dust = new Mesh(dustGeometry, new MeshBasicNodeMaterial({ color: 0xc9a476, transparent: true, depthWrite: false }));
-    tracer.visible = dust.visible = false;
-    root.add(tracer, dust);
-    return { tracer, dust, age: Infinity };
+    tracer.visible = false;
+    root.add(tracer);
+    return { tracer, age: Infinity };
   });
   let next = 0;
 
@@ -45,18 +43,14 @@ export function createShots(rapier: typeof RAPIER, world: RAPIER.World) {
       effect.tracer.lookAt(end);
       effect.tracer.scale.z = length;
       effect.tracer.visible = length > 1;
-      effect.dust.position.copy(end);
-      effect.dust.visible = distance !== undefined;
+      if (distance !== undefined) {
+        dust.puff({ at: end, size: [0.2, 1.1], life: 0.5, opacity: 0.8, color: DUST_SAND });
+      }
     },
     update(seconds: number): void {
       for (const effect of effects) {
         effect.age += seconds;
         if (effect.age > TRACER_LIFE) effect.tracer.visible = false;
-        if (effect.age > IMPACT_LIFE) effect.dust.visible = false;
-        if (!effect.dust.visible) continue;
-        const t = effect.age / IMPACT_LIFE;
-        effect.dust.scale.setScalar(0.08 + t * 0.45);
-        (effect.dust.material as MeshBasicNodeMaterial).opacity = 0.7 * (1 - t);
       }
     },
   };

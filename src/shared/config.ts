@@ -32,6 +32,8 @@ export const JETPACK = {
   riseSpeed: 6,
 } as const;
 
+export const LAMP_INTENSITY = 60;
+
 export const LANDING = {
   /** impact speeds in m/s: below `soft` nothing happens, above `hard` the soldier falls over */
   soft: 3,
