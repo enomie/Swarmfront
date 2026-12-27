@@ -13,6 +13,8 @@ export function createSky(scene: Scene) {
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.5;
+  // soft edges hide the steps of the terrain and of the shadow map
+  sun.shadow.radius = 4;
   const size = 70;
   Object.assign(sun.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 1, far: 300 });
   scene.add(sun, sun.target, new HemisphereLight(0xcfd8ea, 0x8a5f3f, 1.1));
