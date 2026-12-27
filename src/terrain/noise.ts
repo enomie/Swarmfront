@@ -14,13 +14,17 @@ export const random = hash;
 export function noise3(x: number, y: number, z: number, seed: number): number {
   const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
   const u = fade(x - ix), v = fade(y - iy), w = fade(z - iz);
-  const plane = (k: number): number =>
-    mix(
-      mix(hash(ix, iy, k, seed), hash(ix + 1, iy, k, seed), u),
-      mix(hash(ix, iy + 1, k, seed), hash(ix + 1, iy + 1, k, seed), u),
-      v,
-    );
-  return mix(plane(iz), plane(iz + 1), w) * 2 - 1;
+  const near = mix(
+    mix(hash(ix, iy, iz, seed), hash(ix + 1, iy, iz, seed), u),
+    mix(hash(ix, iy + 1, iz, seed), hash(ix + 1, iy + 1, iz, seed), u),
+    v,
+  );
+  const far = mix(
+    mix(hash(ix, iy, iz + 1, seed), hash(ix + 1, iy, iz + 1, seed), u),
+    mix(hash(ix, iy + 1, iz + 1, seed), hash(ix + 1, iy + 1, iz + 1, seed), u),
+    v,
+  );
+  return mix(near, far, w) * 2 - 1;
 }
 
 export const noise2 = (x: number, z: number, seed: number): number => noise3(x, z, 0.5, seed);

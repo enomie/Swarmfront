@@ -44,8 +44,12 @@ export function column(x: number, z: number): Column {
 /** tunnel that is always there, so a cave can be found next to the start */
 export const START_TUNNEL = { from: [0, 1, -6], to: [0, -7, -70], radius: 5 } as const;
 
-function startTunnel(x: number, y: number, z: number): number {
+/** `value` is the rock the tunnel would be carved from */
+function startTunnel(x: number, y: number, z: number, value: number): number {
   const { from, to, radius } = START_TUNNEL;
+  // far from it a lower bound of the distance is enough: it changes neither the rock nor the caves
+  const away = Math.max(Math.abs(x) - 7, from[1] - 16 - y, y - from[1] - 9, z - from[2], to[2] - z);
+  if (away > 16 && away - 10 >= value) return radius + 5 - away;
   const dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
   const px = x - from[0], py = y - from[1], pz = z - from[2];
   const t = clamp((px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz), 0, 1);
@@ -76,7 +80,7 @@ export function density(x: number, y: number, z: number, at: Column = column(x, 
     const layer = noise3(x / 14, y / 2.6, z / 14, SEED + 10) * 3.2 + noise3(x / 5, y / 4, z / 5, SEED + 11) * 1.1;
     value += layer * at.rock;
   }
-  const tunnel = startTunnel(x, y, z);
+  const tunnel = startTunnel(x, y, z, value);
   // solid shell around the start tunnel, so noise caves cannot remove its roof
   if (value > -2 && tunnel < -6) value = Math.min(value, -caves(x, y, z));
   return Math.min(value, -tunnel);

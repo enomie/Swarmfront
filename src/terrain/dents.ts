@@ -65,7 +65,8 @@ export function createDenter(mesh: ChunkMesh, originX: number, originZ: number) 
   const sky = mesh.sky && Array.from(mesh.sky);
 
   /** triangles by the cubic meters they touch */
-  const grid = new Map<string, number[]>();
+  const grid = new Map<number, number[]>();
+  const cube = (x: number, y: number, z: number): number => ((x + 512) * 1024 + y + 512) * 1024 + z + 512;
   const file = (triangle: number): void => {
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     for (let corner = 0; corner < 3; corner++) {
@@ -78,7 +79,7 @@ export function createDenter(mesh: ChunkMesh, originX: number, originZ: number) 
     for (let x = Math.floor(min[0]!); x <= Math.floor(max[0]!); x++) {
       for (let y = Math.floor(min[1]!); y <= Math.floor(max[1]!); y++) {
         for (let z = Math.floor(min[2]!); z <= Math.floor(max[2]!); z++) {
-          const key = `${x},${y},${z}`;
+          const key = cube(x, y, z);
           const list = grid.get(key);
           if (list) list.push(triangle);
           else grid.set(key, [triangle]);
@@ -98,7 +99,7 @@ export function createDenter(mesh: ChunkMesh, originX: number, originZ: number) 
       for (let x = from[0]!; x <= to[0]!; x++) {
         for (let y = from[1]!; y <= to[1]!; y++) {
           for (let z = from[2]!; z <= to[2]!; z++) {
-            for (const t of grid.get(`${x},${y},${z}`) ?? []) found.add(t);
+            for (const t of grid.get(cube(x, y, z)) ?? []) found.add(t);
           }
         }
       }

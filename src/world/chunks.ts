@@ -222,7 +222,8 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
   /** builds at most one collider per call, nearest first; true if it built one */
   const updateColliders = (): boolean => {
     for (const chunk of chunks.values()) {
-      const isNear = Math.max(Math.abs(chunk.x - centerX), Math.abs(chunk.z - centerZ)) <= COLLIDER_RADIUS;
+      // kept one ring longer, so walking to and fro on a border does not rebuild them
+      const isNear = Math.max(Math.abs(chunk.x - centerX), Math.abs(chunk.z - centerZ)) <= COLLIDER_RADIUS + 1;
       if (!isNear && chunk.collider) {
         world.removeCollider(chunk.collider, false);
         chunk.collider = null;

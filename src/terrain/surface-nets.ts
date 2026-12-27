@@ -20,6 +20,22 @@ const NY = MAX_Y - MIN_Y + 1;
 
 const index = (i: number, j: number, k: number): number => i + NX * (k + NX * j);
 
+const CELLS = NX * NY * NX;
+/** steps in the sample index along x, y and z */
+const STRIDE = [1, NX * NX, NX] as const;
+/**
+ * Vertex of every cell after each number of passes, in sample coordinates. Kept between calls, because
+ * fresh objects for each cell cost more than the arithmetic; `stamps` tells which entries are of this call.
+ */
+const points = Array.from({ length: SMOOTHING.length + 1 }, () => new Float64Array(CELLS * 3));
+const stamps = Array.from({ length: SMOOTHING.length + 1 }, () => new Uint32Array(CELLS));
+let stamp = 0;
+/** the four cells around an edge, counter clockwise seen from its axis, as steps back from its sample */
+const AROUND = [0, 1, 2].map((axis) => {
+  const u = STRIDE[(axis + 1) % 3]!, v = STRIDE[(axis + 2) % 3]!;
+  return [-u - v, -v, 0, -u];
+});
+
 /**
  * The field at every sample of a chunk, corrected by `settle`. This is the expensive half of meshing and
  * stays the same however the world is changed later.
@@ -93,15 +109,13 @@ export function meshSamples(
   const vertexOfCell = new Int32Array(NX * NY * NX).fill(-1);
   const corner = new Float32Array(8);
 
-  type Point = readonly [number, number, number];
-  /** vertex of every cell after each number of passes, in sample coordinates */
-  const passes = Array.from({ length: SMOOTHING.length + 1 }, () => new Map<number, Point>());
+  stamp++;
   /** where the surface crosses the cell, before smoothing */
-  const crossing = (i: number, j: number, k: number): Point => {
-    for (let c = 0; c < 8; c++) corner[c] = samples[index(i + (c & 1), j + ((c >> 1) & 1), k + ((c >> 2) & 1))]!;
+  const crossing = (cell: number, out: Float64Array): void => {
+    for (let c = 0; c < 8; c++) corner[c] = samples[cell + (c & 1) + ((c >> 1) & 1) * STRIDE[1] + ((c >> 2) & 1) * STRIDE[2]]!;
     let x = 0, y = 0, z = 0, count = 0;
     for (let c = 0; c < 8; c++) {
-      for (const bit of [1, 2, 4]) {
+      for (let bit = 1; bit <= 4; bit <<= 1) {
         if (c & bit) continue;
         const a = corner[c]!, b = corner[c | bit]!;
         if (a > 0 === b > 0) continue;
@@ -112,74 +126,66 @@ export function meshSamples(
         count++;
       }
     }
-    return [i + x / count, j + y / count, k + z / count];
+    out[cell * 3] = (cell % NX) + x / count;
+    out[cell * 3 + 1] = Math.floor(cell / STRIDE[1]) + y / count;
+    out[cell * 3 + 2] = (Math.floor(cell / NX) % NX) + z / count;
   };
 
   /** whether the surface also crosses the face between a cell and its neighbour along `axis` */
-  const isLinked = (i: number, j: number, k: number, axis: number, side: number): boolean => {
-    let inside = 0;
-    for (let c = 0; c < 4; c++) {
-      const u = c & 1, v = c >> 1;
-      const at =
-        axis === 0 ? index(i + side, j + u, k + v) : axis === 1 ? index(i + u, j + side, k + v) : index(i + u, j + v, k + side);
-      if (samples[at]! > 0) inside++;
-    }
+  const isLinked = (cell: number, axis: number, side: number): boolean => {
+    const face = cell + side * STRIDE[axis]!, u = STRIDE[(axis + 1) % 3]!, v = STRIDE[(axis + 2) % 3]!;
+    const inside = +(samples[face]! > 0) + +(samples[face + u]! > 0) + +(samples[face + v]! > 0) + +(samples[face + u + v]! > 0);
     return inside > 0 && inside < 4;
   };
 
-  const smoothed = (i: number, j: number, k: number, pass: number): Point => {
-    const cell = index(i, j, k);
-    let point = passes[pass]!.get(cell);
-    if (point) return point;
-    if (pass === 0) point = crossing(i, j, k);
-    else {
-      const own = smoothed(i, j, k, pass - 1);
-      let x = 0, y = 0, z = 0, count = 0;
-      for (let axis = 0; axis < 3; axis++) {
-        for (let side = 0; side < 2; side++) {
-          if (!isLinked(i, j, k, axis, side)) continue;
-          const step = side * 2 - 1;
-          const next = smoothed(i + (axis === 0 ? step : 0), j + (axis === 1 ? step : 0), k + (axis === 2 ? step : 0), pass - 1);
-          x += next[0]; y += next[1]; z += next[2];
-          count++;
-        }
+  /** makes sure the vertex of a cell after `pass` passes is in `points[pass]` */
+  const smooth = (cell: number, pass: number): void => {
+    if (stamps[pass]![cell] === stamp) return;
+    stamps[pass]![cell] = stamp;
+    const out = points[pass]!;
+    if (pass === 0) return crossing(cell, out);
+    smooth(cell, pass - 1);
+    const before = points[pass - 1]!;
+    let x = 0, y = 0, z = 0, count = 0;
+    for (let axis = 0; axis < 3; axis++) {
+      for (let side = 0; side < 2; side++) {
+        if (!isLinked(cell, axis, side)) continue;
+        const next = cell + (side * 2 - 1) * STRIDE[axis]!;
+        smooth(next, pass - 1);
+        x += before[next * 3]!; y += before[next * 3 + 1]!; z += before[next * 3 + 2]!;
+        count++;
       }
-      const weight = SMOOTHING[pass - 1]!;
-      point = count === 0 ? own : [
-        own[0] + (x / count - own[0]) * weight,
-        own[1] + (y / count - own[1]) * weight,
-        own[2] + (z / count - own[2]) * weight,
-      ];
     }
-    passes[pass]!.set(cell, point);
-    return point;
+    const at = cell * 3, weight = SMOOTHING[pass - 1]!;
+    const ownX = before[at]!, ownY = before[at + 1]!, ownZ = before[at + 2]!;
+    out[at] = count === 0 ? ownX : ownX + (x / count - ownX) * weight;
+    out[at + 1] = count === 0 ? ownY : ownY + (y / count - ownY) * weight;
+    out[at + 2] = count === 0 ? ownZ : ownZ + (z / count - ownZ) * weight;
   };
-
-  type Cell = readonly [number, number, number];
-  /** the four cells around the edge that starts at sample (i, j, k), counter clockwise seen from +axis */
-  const cellsAround = (i: number, j: number, k: number, axis: number): Cell[] =>
-    ([[1, 1], [0, 1], [0, 0], [1, 0]] as const).map(([u, v]): Cell =>
-      axis === 0 ? [i, j - u, k - v] : axis === 1 ? [i - v, j, k - u] : [i - u, j - v, k],
-    );
+  const last = points[SMOOTHING.length]!;
 
   /**
    * Normal of the faces around a cell's vertex, pointing into the air. It includes faces of the
    * neighbour chunk, so both sides of a seam are shaded alike.
    */
-  const normalAt = (i: number, j: number, k: number): Point => {
+  const addNormal = (cell: number): void => {
     let x = 0, y = 0, z = 0;
     for (let axis = 0; axis < 3; axis++) {
+      const across = STRIDE[axis === 0 ? 1 : 0]!, over = STRIDE[axis === 2 ? 1 : 2]!;
       // the four edges of the cell that run along `axis`
       for (let e = 0; e < 4; e++) {
-        const u = e & 1, v = e >> 1;
-        const [si, sj, sk] = axis === 0 ? [i, j + u, k + v] : axis === 1 ? [i + u, j, k + v] : [i + u, j + v, k];
-        const a = samples[index(si, sj, sk)]!;
-        const b = samples[index(si + (axis === 0 ? 1 : 0), sj + (axis === 1 ? 1 : 0), sk + (axis === 2 ? 1 : 0))]!;
-        if (a > 0 === b > 0) continue;
-        const [p, q, r, s] = cellsAround(si, sj, sk, axis).map((cell) => smoothed(...cell, SMOOTHING.length)) as [Point, Point, Point, Point];
+        const start = cell + (e & 1) * across + (e >> 1) * over;
+        const a = samples[start]!;
+        if (a > 0 === samples[start + STRIDE[axis]!]! > 0) continue;
+        const around = AROUND[axis]!;
+        const p = start + around[0]!, q = start + around[1]!, r = start + around[2]!, s = start + around[3]!;
+        smooth(p, SMOOTHING.length);
+        smooth(q, SMOOTHING.length);
+        smooth(r, SMOOTHING.length);
+        smooth(s, SMOOTHING.length);
         // cross product of the diagonals: twice the area of the face, so large faces count more
-        const ux = r[0] - p[0], uy = r[1] - p[1], uz = r[2] - p[2];
-        const vx = s[0] - q[0], vy = s[1] - q[1], vz = s[2] - q[2];
+        const ux = last[r * 3]! - last[p * 3]!, uy = last[r * 3 + 1]! - last[p * 3 + 1]!, uz = last[r * 3 + 2]! - last[p * 3 + 2]!;
+        const vx = last[s * 3]! - last[q * 3]!, vy = last[s * 3 + 1]! - last[q * 3 + 1]!, vz = last[s * 3 + 2]! - last[q * 3 + 2]!;
         const sign = a > 0 ? 1 : -1;
         x += sign * (uy * vz - uz * vy);
         y += sign * (uz * vx - ux * vz);
@@ -187,15 +193,14 @@ export function meshSamples(
       }
     }
     const length = Math.hypot(x, y, z) || 1;
-    return [x / length, y / length, z / length];
+    normals.push(x / length, y / length, z / length);
   };
 
-  const vertex = (i: number, j: number, k: number): number => {
-    const cell = index(i, j, k);
+  const vertex = (cell: number): number => {
     if (vertexOfCell[cell]! >= 0) return vertexOfCell[cell]!;
-    const [px, py, pz] = smoothed(i, j, k, SMOOTHING.length);
-    positions.push(px - PAD, py + MIN_Y, pz - PAD);
-    normals.push(...normalAt(i, j, k));
+    smooth(cell, SMOOTHING.length);
+    positions.push(last[cell * 3]! - PAD, last[cell * 3 + 1]! + MIN_Y, last[cell * 3 + 2]! - PAD);
+    addNormal(cell);
     return (vertexOfCell[cell] = positions.length / 3 - 1);
   };
 
@@ -205,13 +210,14 @@ export function meshSamples(
     (positions[a * 3 + 1]! - positions[b * 3 + 1]!) ** 2 +
     (positions[a * 3 + 2]! - positions[b * 3 + 2]!) ** 2;
 
-  /** quad around the edge that starts at sample (i, j, k) and runs along `axis` */
-  const quad = (i: number, j: number, k: number, axis: 0 | 1 | 2): void => {
-    const a = samples[index(i, j, k)]!;
-    const b = samples[index(i + (axis === 0 ? 1 : 0), j + (axis === 1 ? 1 : 0), k + (axis === 2 ? 1 : 0))]!;
-    if (a > 0 === b > 0) return;
-    const cells = cellsAround(i, j, k, axis).map((cell) => vertex(...cell));
-    const [p, q, r, s] = (a > 0 ? cells : cells.reverse()) as [number, number, number, number];
+  /** quad around the edge that starts at this sample and runs along `axis` */
+  const quad = (start: number, axis: number): void => {
+    const a = samples[start]!;
+    if (a > 0 === samples[start + STRIDE[axis]!]! > 0) return;
+    const around = AROUND[axis]!;
+    let p = vertex(start + around[0]!), q = vertex(start + around[1]!), r = vertex(start + around[2]!), s = vertex(start + around[3]!);
+    // the other way round, so the face still looks into the air
+    if (a <= 0) [p, q, r, s] = [s, r, q, p];
     // splitting along the shorter diagonal avoids saw teeth
     if (span(p, r) <= span(q, s)) indices.push(p, q, r, p, r, s);
     else indices.push(q, r, s, q, s, p);
@@ -220,9 +226,10 @@ export function meshSamples(
   for (let j = 1; j < NY - 1; j++) {
     for (let k = PAD; k < PAD + CHUNK_SIZE; k++) {
       for (let i = PAD; i < PAD + CHUNK_SIZE; i++) {
-        quad(i, j, k, 0);
-        quad(i, j, k, 1);
-        quad(i, j, k, 2);
+        const start = index(i, j, k);
+        quad(start, 0);
+        quad(start, 1);
+        quad(start, 2);
       }
     }
   }
