@@ -7,6 +7,13 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 - Cooperative play with up to 12 human soldiers.
 - Single player: the player plus 11 NPC comrades.
 
+## Networking
+
+- Decided: one player is the host, the others connect directly to them (WebRTC). The host computes the world and the creatures.
+- The PHP server only brokers the connection.
+- The network layer stays exchangeable, so a dedicated server remains possible later.
+- Known limits: a match ends when the host leaves; some networks may need an additional relay server.
+
 ## Enemies
 
 - Creatures keep spawning all the time.
@@ -28,7 +35,6 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 
 ## Open questions
 
-- Coop networking: the project rules only allow an Apache + PHP server, which cannot run a real time game. Proposal: one player hosts, the others connect directly (WebRTC), PHP only brokers the connection.
 - Do open slots in coop get filled with NPCs? Proposal: yes, always 12 soldiers.
 - Goal of a match? Proposal: hold and supply a base, survive growing waves.
 - Damage and death? Proposal: wounded soldiers can be revived by comrades, otherwise they return at the base.
