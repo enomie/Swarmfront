@@ -33,6 +33,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The soldier can stand and walk on the fruits of the great tree.
 - Fruits and the balls they burst into are somewhat see-through.
 - A plant whose ground is blasted away falls.
+- Plants are visible much farther away.
 - The plant system is maintained in `spider`; Swarmfront only uses it, and code improvements benefit every project.
 - Many rocks, large ones too.
 - Much cooler rocks that fit the terrain, lying and standing: at least three different instanced shapes, rotated and resized.
