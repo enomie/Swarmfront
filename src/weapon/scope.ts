@@ -1,10 +1,10 @@
-import { PerspectiveCamera, RenderTarget, Vector3, type Scene, type WebGPURenderer } from 'three/webgpu';
+import { type DirectionalLightShadow, PerspectiveCamera, RenderTarget, Vector3, type Scene, type WebGPURenderer } from 'three/webgpu';
 import { SCOPE } from '../shared/config';
 import { clamp, halfSlope } from '../shared/math';
 import type { Optic } from '../player/weapon-models/kit';
 
 /** The magnified picture in the glass of the sight: a second, small rendering of the world, only while aiming. */
-export function createScope() {
+export function createScope(sunShadow: DirectionalLightShadow) {
   const target = new RenderTarget(SCOPE.pixels, SCOPE.pixels, { samples: 4 });
   const eye = new PerspectiveCamera(10, 1, 0.5, 600);
   const at = new Vector3();
@@ -25,7 +25,10 @@ export function createScope() {
       eye.quaternion.copy(direction);
       renderer.setRenderTarget(target);
       renderer.clear();
+      // the shadow map of this frame is already there
+      sunShadow.autoUpdate = false;
       renderer.render(world, eye);
+      sunShadow.autoUpdate = true;
       renderer.setRenderTarget(null);
     },
   };

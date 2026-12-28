@@ -4,6 +4,7 @@
 /** Domain terms. Key = canonical code name, value = meaning. */
 export const TERMS = {
   chunk: 'A square column of terrain, meshed and loaded as one unit. Not: tile, block, sector.',
+  region: 'A square of neighboring chunks drawn as one mesh.',
   density: 'Signed field of the terrain: positive is rock, negative is air. Not: sdf, voxelValue.',
   cave: 'Hollow space inside rock. Not: cavern, hole.',
   tunnel: 'Elongated cave that can be walked through.',

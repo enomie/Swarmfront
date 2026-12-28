@@ -112,7 +112,7 @@ async function start(): Promise<void> {
   let last = performance.now();
   const eye = new Vector3(), tip = new Vector3(), guide = new Vector3();
   const aiming = createAiming(camera, input);
-  const scope = createScope();
+  const scope = createScope(sky.shadow);
   const sight = createSight(RAPIER, world);
   const sounds = createSoldierSounds(audio);
   renderer.setAnimationLoop((now: number) => {

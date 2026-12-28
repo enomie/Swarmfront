@@ -4,6 +4,8 @@ export const SEED = 1337;
 
 /** edge length of a chunk in meters (one density cell is one meter) */
 export const CHUNK_SIZE = 32;
+/** chunks along each side of the square that is drawn with one mesh */
+export const REGION_SIZE = 2;
 export const MIN_Y = -32;
 export const MAX_Y = 64;
 

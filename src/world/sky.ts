@@ -21,6 +21,8 @@ export function createSky(scene: Scene) {
   const towardsSun = new Vector3(...SUN.direction).normalize().multiplyScalar(150);
 
   return {
+    /** for further renderings of the same frame, which can reuse the shadow map */
+    shadow: sun.shadow,
     update(viewer: Vector3): void {
       sun.target.position.copy(viewer);
       sun.position.copy(viewer).add(towardsSun);

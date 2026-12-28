@@ -1,17 +1,19 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
-import { BufferAttribute, BufferGeometry, Group, Mesh, type Material } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, Group, type Material } from 'three/webgpu';
 import { BLAST, CHUNK_SIZE, COLLIDER_RADIUS, FOOTPRINT, VIEW_RADIUS } from '../shared/config';
 import type { BlastLog, ChunkBlasts, Crater } from '../terrain/blasts';
 import type { ChunkBuild } from '../terrain/chunk-build';
 import { createDenter } from '../terrain/dents';
 import type { MeshJob } from '../terrain/mesh-worker';
 import { printDent, type FootprintLog, type LoggedPrint } from './footprint-log';
+import { createChunkRegions } from './chunk-regions';
 import { createProps } from './props';
 
 interface Chunk {
   x: number;
   z: number;
-  group: Group;
+  /** in chunk space; drawn as part of its region */
+  geometry: BufferGeometry;
   build: ChunkBuild;
   /** how many blasts of the chunk the meshes contain */
   craterCount: number;
@@ -29,7 +31,8 @@ interface Chunk {
 export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, material: Material, blasts: BlastLog, footprints: FootprintLog,) {
   const root = new Group();
   const props = createProps(rapier, world, material);
-  root.add(props.root);
+  const regions = createChunkRegions(material);
+  root.add(props.root, regions.root);
   const chunks = new Map<string, Chunk>();
   const pending = new Set<string>();
   let centerX = 0, centerZ = 0;
@@ -66,15 +69,11 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
 
   const add = (x: number, z: number, build: ChunkBuild, built: ChunkBlasts): void => {
     isDirty = areDentsStale = true;
-    const mesh = new Mesh(createGeometry(build.mesh), material);
-    mesh.castShadow = mesh.receiveShadow = true;
-    const group = new Group();
-    group.position.set(x * CHUNK_SIZE, 0, z * CHUNK_SIZE);
-    group.add(mesh);
+    const geometry = createGeometry(build.mesh);
+    regions.set(x, z, geometry);
     props.set(`${x},${z}`, x, z, build.base, allCraters());
-    root.add(group);
     chunks.set(`${x},${z}`, {
-      x, z, group, build, craterCount: built.craters.length, dentCount: built.dents.length, collider: null,
+      x, z, geometry, build, craterCount: built.craters.length, dentCount: built.dents.length, collider: null,
     });
   };
 
@@ -89,9 +88,9 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
   const remove = (key: string, chunk: Chunk): void => {
     release(chunk);
     if (chunk.collider) world.removeCollider(chunk.collider, false);
-    (chunk.group.children[0] as Mesh).geometry.dispose();
+    chunk.geometry.dispose();
+    regions.remove(chunk.x, chunk.z);
     props.remove(key);
-    root.remove(chunk.group);
     chunks.delete(key);
   };
 
@@ -103,9 +102,9 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
   };
 
   const redraw = (chunk: Chunk, shape = chunk.build.mesh): void => {
-    const mesh = chunk.group.children[0] as Mesh;
-    mesh.geometry.dispose();
-    mesh.geometry = createGeometry(shape);
+    chunk.geometry.dispose();
+    chunk.geometry = createGeometry(shape);
+    regions.set(chunk.x, chunk.z, chunk.geometry);
   };
 
   /** craters that reached the collision since the last update */
@@ -270,6 +269,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
       // a finished worker takes its next job by itself
       if (hasMoved || hasNewBlasts || isFirst) dispatch();
       isFirst = false;
+      regions.flush();
       const changed = carved;
       carved = [];
       return changed;

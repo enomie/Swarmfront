@@ -164,6 +164,8 @@ src/
 │   ├── boulder-placement.test.ts
 │   ├── boulder-placement.ts
 │   ├── boulder-shapes.ts
+│   ├── chunk-regions.test.ts
+│   ├── chunk-regions.ts
 │   ├── chunks.ts
 │   ├── decals.ts
 │   ├── dust-texture.ts
