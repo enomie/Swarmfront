@@ -58,8 +58,10 @@ export const PLANT = {
   places: 8,
   share: 0.4,
   /** part of the chunks with a tree, and what it keeps free */
-  treeShare: 0.3,
-  treeRoom: 2.5,
+  treeShare: 0.12,
+  treeRoom: 7,
+  /** sides of a stem piece */
+  sides: 5,
   /** ground at least this level */
   flatness: 0.85,
   /** kept free around the foot */
@@ -67,7 +69,7 @@ export const PLANT = {
   /** grown forms of each species */
   variants: 3,
   /** chunks around the viewer whose plants are drawn */
-  range: 4,
+  range: 7,
   salt: 9000,
 } as const;
 

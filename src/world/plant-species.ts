@@ -9,7 +9,7 @@ export interface PlantSpecies {
   isTree: boolean;
 }
 
-/** no alien kind has leaves or blossoms: knobs, discs and whips are what it shows */
+/** no alien kind has leaves or blossoms: bare wood and glowing fruits are what it shows */
 function species(
   scale: number, isTree: boolean, settings: Partial<PlantSettings>, shape: Partial<PlantShape>,
 ): PlantSpecies {
@@ -24,28 +24,30 @@ function species(
   };
 }
 
+/** size of the trees */
+const TREE_SCALE = 13;
+
+/** an old, withered olive tree: short twisted trunk, a few heavy crooked limbs */
+const olive = (settings: Partial<PlantSettings>, shape: Partial<PlantShape>): PlantSpecies => species(TREE_SCALE, true,
+  { height: 0.45, branching: 0.7, gnarl: 0.8, growthDirection: 0.2, branchAngle: 65, thickness: 2.3, ballSize: 1,
+    crownStart: 0.3, crownShape: 'free', lignification: 1, fruitDensity: 1, ...settings },
+  { minSegments: 9, maxSegments: 13, segmentLength: 0.2, branchLength: 1.1, maxOrder: 2, tipRadius: 0.018,
+    leafReach: 1.3, irregularity: 0.9, isFruitAtTips: true, bark: 'sand', ...shape });
+
 export const PLANT_SPECIES = {
-  /** a gnarled trunk of swellings with orange knobs */
-  knobTree: species(3, true,
-    { height: 0.6, branching: 0.95, gnarl: 0.45, growthDirection: 0.25, branchAngle: 80, thickness: 1.5, ballSize: 2.2,
-      crownStart: 0.3, crownShape: 'umbrella', lignification: 1, fruitShape: 'round', fruitColor: '#d0803a', fruitDensity: 0.8, fruitSize: 2 },
-    { minSegments: 5, maxSegments: 9, segmentLength: 0.3, branchLength: 1.1, maxOrder: 2, tipRadius: 0.028, leafReach: 1.3, fruitLength: 0.14, bark: 'rust' }),
-  /** a bare trunk that carries broad fleshy discs */
-  discTree: species(3, true,
-    { height: 0.6, branching: 0.75, gnarl: 0.3, growthDirection: 0.25, branchAngle: 65, thickness: 1.8, ballSize: 1.1,
-      crownStart: 0.6, crownShape: 'umbrella', lignification: 1, fruitShape: 'disc', fruitColor: '#c583ae', fruitDensity: 1, fruitSize: 2 },
-    { minSegments: 6, maxSegments: 10, segmentLength: 0.34, branchLength: 0.45, maxOrder: 2, tipRadius: 0.022, leafReach: 1.2, fruitLength: 0.4, bark: 'violet' }),
-  /** long hanging whips with bright tips */
-  whipTree: species(2.6, true,
-    { height: 0.6, branching: 0.82, gnarl: 0.2, growthDirection: -0.95, branchAngle: 45, thickness: 1.7, ballSize: 1.05,
-      crownStart: 0.45, crownShape: 'round', lignification: 1, fruitShape: 'round', fruitColor: '#4fd0b8', fruitDensity: 1, fruitSize: 1.8 },
-    { minSegments: 7, maxSegments: 11, segmentLength: 0.4, branchLength: 0.6, maxOrder: 2, isFruitAtTips: true, tipRadius: 0.01, leafReach: 2, irregularity: 0.2,
-      directedOrder: 2, directedSegments: 8, basalBuds: 0, fruitLength: 0.12, bark: 'slate' }),
-  /** a low clump of swellings */
-  knobSprout: species(0.8, false,
-    { height: 0.2, branching: 0.8, gnarl: 0.6, growthDirection: 0.6, branchAngle: 60, thickness: 2, ballSize: 2.6,
-      crownStart: 0, crownShape: 'free', lignification: 1 },
-    { minSegments: 2, maxSegments: 4, segmentLength: 0.2, maxOrder: 2, basalBuds: 2, tipRadius: 0.025, bark: 'rust' }),
+  /** a few large glowing balls */
+  orbTree: olive({ branching: 0.8, fruitShape: 'orb', fruitColor: '#e8ad5c', fruitSize: 1 }, { fruitLength: 0.14 }),
+  /** many small ones */
+  beadTree: olive({ branching: 0.95, fruitShape: 'orb', fruitColor: '#e6d392', fruitSize: 1 },
+    { maxOrder: 3, fruitLength: 0.03, isFruitAtTips: false, leafReach: 1.6 }),
+  /** thin pointed thorns that glow */
+  thornTree: olive({ branching: 0.85, growthDirection: 0.45, fruitShape: 'spike', fruitColor: '#e08a55', fruitSize: 1 },
+    { fruitLength: 0.2, isFruitAtTips: false }),
+  /** a dry, crooked stick near the ground */
+  drySprout: species(0.9, false,
+    { height: 0.2, branching: 0.9, gnarl: 0.9, growthDirection: 0.5, branchAngle: 60, thickness: 1.4, crownShape: 'free',
+      crownStart: 0, lignification: 1 },
+    { minSegments: 2, maxSegments: 4, segmentLength: 0.2, maxOrder: 2, basalBuds: 2, tipRadius: 0.012, bark: 'sand' }),
 } as const satisfies Record<string, PlantSpecies>;
 
 export type PlantSpeciesName = keyof typeof PLANT_SPECIES;

@@ -80,7 +80,7 @@ export function createPlants() {
           .filter(({ x, z }) => Math.max(Math.abs(x - centerX), Math.abs(z - centerZ)) <= PLANT.range)
           .flatMap(({ spots }) => spots);
         if (near.length === 0) show(null);
-        else building = plantFieldSteps(near.map(standing));
+        else building = plantFieldSteps(near.map(standing), { hasBalls: false, sides: PLANT.sides });
       }
       const step = building?.next();
       if (!step?.done) return;
