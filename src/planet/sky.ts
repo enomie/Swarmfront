@@ -27,6 +27,7 @@ export function createSky(scene: Scene) {
   const towardsSun = new Vector3(...SUN.direction).normalize().multiplyScalar(150);
 
   return {
+    shadow: sun.shadow,
     update(viewer: Vector3): void {
       const height = Math.max(0, viewer.length() - PLANET_RADIUS - 40);
       up.value.copy(viewer).normalize();

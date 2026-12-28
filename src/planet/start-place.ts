@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { SOLDIER } from '../shared/config';
 import type { Footing } from '../player/walker';
+import { upAt } from '../shared/up';
 import { ground, MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS, planetDensity } from './density';
 
 /** from the feet to the middle of a soldier */
@@ -52,7 +53,7 @@ export function openYaw(position: Vector3): number {
 /** the planet as ground for a soldier: down is towards the centre */
 export function planetFooting(start: Vector3): Footing {
   return {
-    upAt: (position, out) => out.copy(position).normalize(),
+    upAt,
     start: () => start,
     isLost: (position) => position.length() < PLANET_RADIUS - MAX_DEPTH - 10,
     respawn: (position) => standingPlace(position.clone().normalize()),

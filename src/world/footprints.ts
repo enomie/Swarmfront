@@ -9,6 +9,7 @@ import { createRockLookup } from '../terrain/sky-bake';
 import { skyView } from '../terrain/sky-view';
 import type { FootprintLog } from './footprint-log';
 import { surfaceKind } from './surface';
+import { frameAt, upAt } from '../shared/up';
 import { aimRay } from './rays';
 
 interface FootPlacement {
@@ -26,6 +27,11 @@ export function footPlacements(x: number, z: number, yaw: number, footfall: 'ste
     const side = (left ? -1 : 1) * (isLanding ? FOOTPRINT.landingSpread : FOOTPRINT.spread);
     return { x: x + Math.cos(yaw) * side, z: z - Math.sin(yaw) * side, isLeft: left, scale: isLanding ? FOOTPRINT.landingScale : 1 };
   });
+}
+
+function flatSky(): (x: number, y: number, z: number, nx: number, ny: number, nz: number) => number {
+  const isRock = createRockLookup();
+  return (x, y, z, nx, ny, nz) => skyView(x, y, z, nx, ny, nz, isRock);
 }
 
 const WIDTH = 64;
@@ -80,6 +86,8 @@ function createSoles(color: DataTexture, relief: DataTexture, depth: number): In
 export function createFootprints(
   rapier: typeof RAPIER, world: RAPIER.World,
   log: FootprintLog, isBoulder: (collider: RAPIER.Collider) => boolean,
+  /** how much sky a spot sees; that of the flat terrain unless told otherwise */
+  skyAt = flatSky(),
 ) {
   const root = new Group();
   const color = createTexture((u, v) => [255, 255, 255, sole(u, v) * 255]);
@@ -99,42 +107,49 @@ export function createFootprints(
   const reach = SOLDIER.halfHeight + SOLDIER.radius + 0.6;
   const at = new Vector3(), normal = new Vector3(), scale = new Vector3(), up = new Vector3(0, 1, 0);
   const turn = new Quaternion(), tilt = new Quaternion(), matrix = new Matrix4();
-  const isRock = createRockLookup();
+  const down = new Vector3(), from = new Vector3(), offset = new Vector3(), place = new Vector3();
+  const frame = new Quaternion();
   const shade = new Color();
-  let drawnVersion = -1, drawnX = Infinity, drawnZ = Infinity;
+  let drawnVersion = -1;
+  const drawnAt = new Vector3(Infinity, 0, 0);
 
   return {
     root,
     /** any soldier: `position` is the middle of the body, `yaw` the direction the toes point */
     add(position: Vector3, yaw: number, footfall: 'step' | 'land', isLeft: boolean, collider: RAPIER.Collider): void {
-      for (const foot of footPlacements(position.x, position.z, yaw, footfall, isLeft)) {
-        const hit = world.castRayAndGetNormal(aimRay(ray, { x: foot.x, y: position.y, z: foot.z }), reach, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, collider);
+      frameAt(position, frame);
+      upAt(position, down).negate();
+      for (const foot of footPlacements(0, 0, yaw, footfall, isLeft)) {
+        from.copy(position).add(offset.set(foot.x, 0, foot.z).applyQuaternion(frame));
+        const hit = world.castRayAndGetNormal(aimRay(ray, from, down), reach, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, collider);
         if (!hit) continue;
         const { x: nx, y: ny, z: nz } = hit.normal;
+        const { x, y, z } = from.addScaledVector(down, hit.timeOfImpact);
+        const level = -normal.set(nx, ny, nz).dot(down);
         log.add({
-          x: foot.x, y: position.y - hit.timeOfImpact, z: foot.z, nx, ny, nz,
-          yaw, scale: foot.scale,
-          sky: skyView(foot.x, position.y - hit.timeOfImpact, foot.z, nx, ny, nz, isRock), isSoft: surfaceKind(ny, isBoulder(hit.collider)) === 'sand',
+          x, y, z, nx, ny, nz, yaw, scale: foot.scale,
+          sky: skyAt(x, y, z, nx, ny, nz), isSoft: surfaceKind(level, isBoulder(hit.collider)) === 'sand',
         });
       }
     },
     /** draws the prints around the viewer, when there are new ones or he has moved on */
-    update(x: number, z: number): void {
-      if (log.version() === drawnVersion && Math.hypot(x - drawnX, z - drawnZ) < 4) return;
+    update(viewer: Vector3): void {
+      if (log.version() === drawnVersion && drawnAt.distanceTo(viewer) < 4) return;
       drawnVersion = log.version();
-      drawnX = x;
-      drawnZ = z;
-      const prints = log.within(x, z, FOOTPRINT.markRange);
+      drawnAt.copy(viewer);
+      const prints = log.within(viewer, FOOTPRINT.markRange);
       // too many to draw: the nearest ones win
-      if (prints.length > FOOTPRINT.drawn) prints.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+      if (prints.length > FOOTPRINT.drawn) prints.sort((a, b) => viewer.distanceToSquared(a) - viewer.distanceToSquared(b));
       soles.pressed.count = soles.flat.count = 0;
       for (const print of prints) {
         const mesh = print.isPressed ? soles.pressed : soles.flat;
         if (mesh.count >= FOOTPRINT.drawn) continue;
         normal.set(print.nx, print.ny, print.nz);
         at.set(print.x, print.y, print.z).addScaledVector(normal, FOOTPRINT.lift);
-        turn.setFromAxisAngle(up, print.yaw);
-        tilt.setFromUnitVectors(up, normal).multiply(turn);
+        // the toes as seen on arrival at this place, then laid onto the ground
+        upAt(place.set(print.x, print.y, print.z), offset);
+        frameAt(place, frame).multiply(turn.setFromAxisAngle(up, print.yaw));
+        tilt.setFromUnitVectors(offset, normal).multiply(frame);
         // a mark in a cave must not glow on the dark ground
         mesh.setColorAt(mesh.count, shade.setScalar(CAVE_LIGHT + (1 - CAVE_LIGHT) * print.sky));
         mesh.setMatrixAt(mesh.count++, matrix.compose(at, tilt, scale.setScalar(print.scale)));

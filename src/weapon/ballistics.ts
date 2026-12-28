@@ -2,6 +2,7 @@ import { Quaternion, Vector3 } from 'three/webgpu';
 
 const wanted = new Vector3(), heading = new Vector3();
 const turn = new Quaternion(), none = new Quaternion();
+const Y = new Vector3(0, 1, 0);
 
 /** Turns `velocity` of a projectile at `position` towards `target`, by at most `turnRate` radians per second. */
 export function steer(velocity: Vector3, position: Vector3, target: Vector3, turnRate: number, seconds: number): void {
@@ -14,9 +15,8 @@ export function steer(velocity: Vector3, position: Vector3, target: Vector3, tur
 }
 
 /** Moves a projectile on by `seconds`: writes the way it covers into `step` and lets gravity pull on `velocity`. */
-export function advance(step: Vector3, velocity: Vector3, gravity: number, seconds: number): Vector3 {
-  step.copy(velocity).multiplyScalar(seconds);
-  step.y -= 0.5 * gravity * seconds * seconds;
-  velocity.y -= gravity * seconds;
+export function advance(step: Vector3, velocity: Vector3, gravity: number, seconds: number, up: Vector3 = Y): Vector3 {
+  step.copy(velocity).multiplyScalar(seconds).addScaledVector(up, -0.5 * gravity * seconds * seconds);
+  velocity.addScaledVector(up, -gravity * seconds);
   return step;
 }

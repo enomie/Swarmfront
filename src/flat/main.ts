@@ -128,7 +128,7 @@ async function start(): Promise<void> {
     const stance = landingPose(walker.landing);
     const footfall = isFlying ? null : updateFootsteps(footsteps, walker.speed(), walker.isGrounded(), seconds);
     if (footfall) {
-      footprints.add(walker.position, input.look.yaw, footfall, footsteps.isLeft, walker.collider);
+      footprints.add(walker.position, walker.heading(input.look.yaw), footfall, footsteps.isLeft, walker.collider);
       sounds.footfall(footfall, walker.ground());
     }
     // lying on the ground, the lamp would burn out the sand right in front of it
@@ -143,7 +143,7 @@ async function start(): Promise<void> {
     audio.follow(camera);
     jetpackSound.update(walker.jetpack, !isFlying);
 
-    footprints.update(camera.position.x, camera.position.z);
+    footprints.update(camera.position);
 
     const isUnderRock = world.castRay(aimRay(up, walker.eyePosition(eye)), 40, true, undefined, undefined, walker.collider, undefined, chunks.plants.isNotPlant) !== null;
     if (!isFlying) landingDust(seconds, walker.landing, walker.position, isUnderRock ? DUST_CAVE : DUST_SAND);

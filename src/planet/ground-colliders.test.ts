@@ -34,10 +34,10 @@ describe('ground colliders', () => {
     expect(ground()).toBeCloseTo(1901, 2);
   });
 
-  it('leaves out coarse and far blocks', () => {
+  it('takes coarse blocks too, which shots reach, and leaves out far ones', () => {
     const coarse = setUp(block(2));
     coarse.colliders.update([5, 1902, 5]);
-    expect(coarse.ground()).toBeNull();
+    expect(coarse.ground()).toBeCloseTo(1901, 2);
     const far = setUp(block(1));
     far.colliders.update([500, 1902, 5]);
     expect(far.ground()).toBeNull();

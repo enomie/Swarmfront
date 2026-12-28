@@ -6,6 +6,7 @@ import {
   smoothstep, texture, uniform, vec3,
 } from 'three/tsl';
 import { BEDROCK_HEIGHT, MIN_Y } from '../shared/config';
+import { upAt } from '../shared/up';
 import { dustTexture } from './dust-texture';
 import { FIREBALL_SECONDS, swell } from './fire-timing';
 
@@ -115,7 +116,7 @@ export function createFire() {
     flame.mesh.visible = false;
   };
 
-  const at = new Vector3(), velocity = new Vector3();
+  const at = new Vector3(), velocity = new Vector3(), up = new Vector3();
   const random = (): Vector3 => new Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
 
   return {
@@ -149,8 +150,9 @@ export function createFire() {
         // down on the wall of the crater, not in the air above it
         const sunk = Math.sqrt(Math.max(0, hollow * hollow - offset.lengthSq()));
         at.copy(point).add(offset).addScaledVector(normal, 0.1 - sunk);
-        at.y = Math.max(at.y, MIN_Y + BEDROCK_HEIGHT);
-        start('lick', at, velocity.copy(normal).lerp(UP, 0.7), 0.1, 0.16 + Math.random() * 0.2, 0.15 + Math.random() * 0.2, 0.08);
+        // a crater of the flat ground never goes below the bedrock
+        if (hollow > 0) at.y = Math.max(at.y, MIN_Y + BEDROCK_HEIGHT);
+        start('lick', at, velocity.copy(normal).lerp(upAt(point, up), 0.7), 0.1, 0.16 + Math.random() * 0.2, 0.15 + Math.random() * 0.2, 0.08);
       }
     },
     /** the little explosion of a shot */
@@ -193,7 +195,7 @@ export function createFire() {
         mesh.position.addScaledVector(speed, seconds);
         speed.multiplyScalar(Math.exp(-seconds * (kind === 'tongue' ? 7 : 3.5)));
         if (kind === 'billow') {
-          speed.y += seconds * 12; // hot gas rises
+          speed.addScaledVector(upAt(mesh.position, up), seconds * 12); // hot gas rises
           mesh.scale.setScalar(size);
         } else {
           mesh.scale.set(size, size * (2 + 5 * swell(t)), size);

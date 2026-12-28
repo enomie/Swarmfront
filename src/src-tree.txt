@@ -158,6 +158,8 @@ src/
 ├── shared/
 │   ├── config.ts
 │   ├── math.ts
+│   ├── up.test.ts
+│   ├── up.ts
 │   └── vocabulary.ts
 ├── spider-vendor/
 │   ├── plants/
