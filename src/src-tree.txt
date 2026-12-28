@@ -104,7 +104,11 @@ src/
 │   ├── main.ts
 │   ├── material.ts
 │   ├── planet-worker.ts
-│   └── streaming.ts
+│   ├── rocks.ts
+│   ├── sky.ts
+│   ├── streaming.ts
+│   ├── walker.test.ts
+│   └── walker.ts
 ├── player/
 │   ├── weapon-models/
 │   │   ├── kit.ts

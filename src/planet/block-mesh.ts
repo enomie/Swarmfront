@@ -1,5 +1,10 @@
 export type Field = (x: number, y: number, z: number) => number;
 
+/** one entry per smoothing pass, as in the game */
+const SMOOTHING = [0.6, 0.6];
+/** extra samples around a block, which smoothing needs */
+const PAD = SMOOTHING.length + 1;
+
 export interface BlockMesh {
   positions: Float32Array;
   /** pointing into the air, taken from the field so blocks are shaded alike at their seams */
@@ -12,8 +17,8 @@ export interface BlockMesh {
  * to its flat chunks, so the planet demo has this small one.
  */
 export function meshBlock(origin: readonly [number, number, number], size: number, field: Field, step = 1): BlockMesh {
-  // one extra sample on both sides, so neighbouring blocks share their border vertices
-  const width = size + 2;
+  // extra samples on both sides, so neighbouring blocks share their border vertices
+  const width = size + PAD * 2;
   const stride = [1, width, width * width] as const;
   const [ox, oy, oz] = origin;
   const samples = new Float32Array(width ** 3);
@@ -21,7 +26,7 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
   for (let k = 0, at = 0; k < width; k++) {
     for (let j = 0; j < width; j++) {
       for (let i = 0; i < width; i++, at++) {
-        samples[at] = field(ox + (i - 1) * step, oy + (j - 1) * step, oz + (k - 1) * step);
+        samples[at] = field(ox + (i - PAD) * step, oy + (j - PAD) * step, oz + (k - PAD) * step);
         if (samples[at]! > 0) solid++;
       }
     }
@@ -33,8 +38,11 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
   if (solid === 0 || solid === samples.length) return toMesh(positions, normals, indices);
 
   const vertexOfCell = new Int32Array(width ** 3).fill(-1);
-  const vertex = (cell: number): number => {
-    if (vertexOfCell[cell]! >= 0) return vertexOfCell[cell]!;
+  /** vertex of every cell after each number of smoothing passes, in sample coordinates */
+  const points = Array.from({ length: SMOOTHING.length + 1 }, () => new Map<number, [number, number, number]>());
+
+  /** where the surface crosses the cell */
+  const crossing = (cell: number): [number, number, number] => {
     let x = 0, y = 0, z = 0, count = 0;
     for (let c = 0; c < 8; c++) {
       for (let bit = 1; bit <= 4; bit <<= 1) {
@@ -49,9 +57,45 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
         count++;
       }
     }
-    const px = ox + ((cell % width) - 1 + x / count) * step;
-    const py = oy + ((Math.floor(cell / width) % width) - 1 + y / count) * step;
-    const pz = oz + (Math.floor(cell / (width * width)) - 1 + z / count) * step;
+    return [(cell % width) + x / count, (Math.floor(cell / width) % width) + y / count, Math.floor(cell / (width * width)) + z / count];
+  };
+
+  /** whether the surface also crosses the face between a cell and its neighbour along `axis` */
+  const isLinked = (cell: number, axis: number, side: number): boolean => {
+    const face = cell + side * stride[axis]!, u = stride[(axis + 1) % 3]!, v = stride[(axis + 2) % 3]!;
+    const inside = +(samples[face]! > 0) + +(samples[face + u]! > 0) + +(samples[face + v]! > 0) + +(samples[face + u + v]! > 0);
+    return inside > 0 && inside < 4;
+  };
+
+  /** the smoothing of the game: each pass moves a vertex towards the middle of its neighbours */
+  const smooth = (cell: number, pass: number): [number, number, number] => {
+    const known = points[pass]!.get(cell);
+    if (known) return known;
+    let point: [number, number, number];
+    if (pass === 0) point = crossing(cell);
+    else {
+      point = smooth(cell, pass - 1);
+      const sum = [0, 0, 0];
+      let count = 0;
+      for (let axis = 0; axis < 3; axis++) {
+        for (let side = 0; side < 2; side++) {
+          if (!isLinked(cell, axis, side)) continue;
+          smooth(cell + (side * 2 - 1) * stride[axis]!, pass - 1).forEach((value, i) => (sum[i]! += value));
+          count++;
+        }
+      }
+      if (count > 0) point = point.map((value, i) => value + (sum[i]! / count - value) * SMOOTHING[pass - 1]!) as typeof point;
+    }
+    points[pass]!.set(cell, point);
+    return point;
+  };
+
+  const vertex = (cell: number): number => {
+    if (vertexOfCell[cell]! >= 0) return vertexOfCell[cell]!;
+    const [x, y, z] = smooth(cell, SMOOTHING.length);
+    const px = ox + (x - PAD) * step;
+    const py = oy + (y - PAD) * step;
+    const pz = oz + (z - PAD) * step;
     positions.push(px, py, pz);
     const nx = field(px - step / 2, py, pz) - field(px + step / 2, py, pz);
     const ny = field(px, py - step / 2, pz) - field(px, py + step / 2, pz);
@@ -67,9 +111,9 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
     (positions[a * 3 + 1]! - positions[b * 3 + 1]!) ** 2 +
     (positions[a * 3 + 2]! - positions[b * 3 + 2]!) ** 2;
 
-  for (let k = 1; k <= size; k++) {
-    for (let j = 1; j <= size; j++) {
-      for (let i = 1; i <= size; i++) {
+  for (let k = PAD; k < PAD + size; k++) {
+    for (let j = PAD; j < PAD + size; j++) {
+      for (let i = PAD; i < PAD + size; i++) {
         const start = i + width * (j + width * k);
         const a = samples[start]!;
         for (let axis = 0; axis < 3; axis++) {

@@ -3,10 +3,10 @@ import { MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS } from './field';
 /** cells along the edge of a block, whatever their size */
 export const BLOCK_CELLS = 32;
 /** smallest and largest cell size in meters; each size is half of the next */
-const FINEST_STEP = 0.5;
+const FINEST_STEP = 1;
 const COARSEST_STEP = 64;
 /** a block is split while the viewer is nearer than this many of its edges */
-const DETAIL = 4;
+const DETAIL = 2.5;
 
 export interface Block {
   origin: [number, number, number];
@@ -16,17 +16,26 @@ export interface Block {
 
 export const blockKey = ({ origin, step }: Block): string => `${origin.join()},${step}`;
 
+/** how far the viewer sees at this height above the sand level; the haze of the sky ends there */
+export const viewLimit = (height: number): number => 250 + Math.max(0, height - 40) * 22;
+
+/** distance from a point to the nearest point of a block */
+export const distanceTo = ({ origin, step }: Block, eye: readonly [number, number, number]): number =>
+  Math.hypot(...origin.map((low, a) => Math.max(low - eye[a]!, eye[a]! - low - BLOCK_CELLS * step, 0)));
+
 /** the blocks that show the whole planet to a viewer at `eye`: fine near by, coarse far away */
 export function planetBlocks(eye: readonly [number, number, number]): Block[] {
   const outer = PLANET_RADIUS + MAX_HEIGHT;
   const inner = PLANET_RADIUS - MAX_DEPTH;
   const blocks: Block[] = [];
+  const limit = viewLimit(Math.hypot(...eye) - PLANET_RADIUS);
   const visit = (origin: Block['origin'], step: number): void => {
     const size = BLOCK_CELLS * step;
     const near = Math.hypot(...origin.map((low) => Math.max(low, -(low + size), 0)));
     const far = Math.hypot(...origin.map((low) => Math.max(Math.abs(low), Math.abs(low + size))));
     if (near >= outer || far <= inner) return;
-    const away = Math.hypot(...origin.map((low, a) => Math.max(low - eye[a]!, eye[a]! - low - size, 0)));
+    const away = distanceTo({ origin, step }, eye);
+    if (away > limit) return;
     if (step === FINEST_STEP || away > size * DETAIL) {
       blocks.push({ origin, step });
       return;

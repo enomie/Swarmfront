@@ -22,9 +22,11 @@ describe('planet', () => {
     const blocks = planetBlocks([0, PLANET_RADIUS + 50, 0]);
     const holding = (p: number[]) => blocks.filter(({ origin, step }) =>
       origin.every((low, a) => p[a]! >= low && p[a]! < low + BLOCK_CELLS * step));
-    expect(holding([1, PLANET_RADIUS, 1]).map((b) => b.step)).toEqual([0.5]);
-    expect(holding([1, -PLANET_RADIUS, 1])).toHaveLength(1);
-    expect(holding([1, -PLANET_RADIUS, 1])[0]!.step).toBeGreaterThan(8);
+    expect(holding([1, PLANET_RADIUS, 1]).map((b) => b.step)).toEqual([1]);
+    // the far side is hidden by the haze, but shows from high above
+    expect(holding([1, -PLANET_RADIUS, 1])).toHaveLength(0);
+    const fromAbove = planetBlocks([0, PLANET_RADIUS * 3, 0]);
+    expect(fromAbove.some(({ origin, step }) => origin[1] < -PLANET_RADIUS + BLOCK_CELLS * step)).toBe(true);
     expect(holding([0, 0, 0])).toHaveLength(0);
   });
 });

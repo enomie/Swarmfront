@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, type Material } from 'three/webgpu';
-import { blockKey, planetBlocks, type Block } from './blocks';
+import { blockKey, distanceTo, planetBlocks, type Block } from './blocks';
 import type { BuiltBlock } from './planet-worker';
 
 /**
@@ -13,6 +13,7 @@ export function createStreaming(material: Material) {
   let wanted: Block[] = [];
   let queue: Block[] = [];
   let missing = 0;
+  let isFirst = true;
 
   const createMesh = (data: BuiltBlock): Mesh | null => {
     if (data.indices.length === 0) return null;
@@ -20,7 +21,9 @@ export function createStreaming(material: Material) {
     geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
     geometry.setIndex(new BufferAttribute(data.indices, 1));
-    return new Mesh(geometry, material);
+    const mesh = new Mesh(geometry, material);
+    mesh.castShadow = mesh.receiveShadow = true;
+    return mesh;
   };
 
   const swap = (): void => {
@@ -47,9 +50,15 @@ export function createStreaming(material: Material) {
       if (current) worker.postMessage(current);
     };
     worker.onmessage = ({ data }: MessageEvent<BuiltBlock>) => {
-      built.set(blockKey(current!), createMesh(data));
+      const mesh = createMesh(data);
+      built.set(blockKey(current!), mesh);
+      // while nothing is shown yet, every block appears as soon as it is ready
+      if (isFirst && mesh) root.add(mesh);
       current = undefined;
-      if (--missing === 0) swap();
+      if (--missing === 0) {
+        isFirst = false;
+        swap();
+      }
       next();
     };
     return next;
@@ -65,8 +74,8 @@ export function createStreaming(material: Material) {
       if (missing > 0) return;
       wanted = planetBlocks(eye);
       queue = wanted.filter((block) => !built.has(blockKey(block)));
-      // the queue is taken from its end: coarse blocks first
-      queue.sort((a, b) => a.step - b.step);
+      // the queue is taken from its end: the nearest first
+      queue.sort((a, b) => distanceTo(b, eye) - distanceTo(a, eye));
       missing = queue.length;
       if (missing === 0) swap();
       else workers.forEach((next) => next());

@@ -74,6 +74,8 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 - A demo of the landscape with its caves as a whole round planet, on its own page, independent of the game, which it must not break.
 - Built in stages, each looked at before the next: first turn and zoom the planet, then walk on it with gravity to the centre, then mood (sand colors, sun, sky, day and night).
+- The planet is very large.
+- Near the ground the planet looks like the flat landscape of the game, in the same detail.
 
 ## Audio
 
