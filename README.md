@@ -10,7 +10,7 @@ npm run dev
 Port: see `vite.config.ts`. `npm test` runs the tests, `npm run build` writes `dist/`. `npm run sync:spider` copies the shared parts of the `spider` project.
 
 - `src/terrain/` – density field and meshing (runs in workers)
-- `src/world/` – chunk streaming and colliders, material with sand ripples and grain, boulders (shapes, placement, instancing), trees and dry sprouts (species, placement, drawing), sky, dust and impacts
+- `src/world/` – chunk streaming and colliders, material with sand ripples and grain, boulders (shapes, placement, instancing), trees and shrubs (species, placement, drawing), sky, dust and impacts
 - `src/player/` – walking and the first person view of weapon and hands
 - `src/weapon/` – weapons, magazines, shots and rockets
 - `src/hud/` – helmet visor and screen dust
