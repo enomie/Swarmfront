@@ -37,7 +37,7 @@ const olive = (settings: Partial<PlantSettings>, shape: Partial<PlantShape>): Pl
 
 export const PLANT_SPECIES = {
   /** carries a few large glowing balls */
-  orbTree: { footBall: 2, ...olive({ fruitShape: 'orb', fruitColor: '#e6d6a6', fruitDensity: 1 }, { fruitLength: 0.78 }) },
+  orbTree: { footBall: 1.1, ...olive({ fruitShape: 'orb', fruitColor: '#e6d6a6', fruitDensity: 1 }, { fruitLength: 0.78 }) },
   /** a dry, crooked stick near the ground */
   drySprout: species(0.9, false,
     { height: 0.2, branching: 0.9, gnarl: 0.9, growthDirection: 0.5, branchAngle: 60, thickness: 1.4, crownShape: 'free',
