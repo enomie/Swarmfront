@@ -5,6 +5,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SEED } from '../shared/config';
 import { random } from '../terrain/noise';
 import { BOULDER_KINDS, boulderSurface, LOOKS, type BoulderKind } from '../world/boulder-shapes';
+import { fieldSlope } from './field-slope';
 import { ground, PLANET_RADIUS, planetDensity } from './field';
 import type { Obstacle } from './walker';
 
@@ -18,13 +19,7 @@ const FLAT = 0.85;
 
 /** how much the ground at a point faces up: 1 level, 0 a wall */
 function levelness(at: Vector3, up: Vector3): number {
-  const { x, y, z } = at;
-  const slope = new Vector3(
-    planetDensity(x - 0.5, y, z) - planetDensity(x + 0.5, y, z),
-    planetDensity(x, y - 0.5, z) - planetDensity(x, y + 0.5, z),
-    planetDensity(x, y, z - 0.5) - planetDensity(x, y, z + 0.5),
-  );
-  return slope.normalize().dot(up);
+  return new Vector3(...fieldSlope(planetDensity, at.x, at.y, at.z, 0.5)).normalize().dot(up);
 }
 
 function createGeometry(kind: BoulderKind): BufferGeometry {

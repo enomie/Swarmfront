@@ -1,3 +1,4 @@
+import { CHUNK_SIZE, VIEW_RADIUS } from '../shared/config';
 import { MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS } from './field';
 
 /** cells along the edge of a block, whatever their size */
@@ -6,7 +7,7 @@ export const BLOCK_CELLS = 32;
 const FINEST_STEP = 1;
 const COARSEST_STEP = 64;
 /** a block is split while the viewer is nearer than this many of its edges */
-const DETAIL = 2.5;
+const DETAIL = 3.6;
 
 export interface Block {
   origin: [number, number, number];
@@ -17,7 +18,7 @@ export interface Block {
 export const blockKey = ({ origin, step }: Block): string => `${origin.join()},${step}`;
 
 /** how far the viewer sees at this height above the sand level; the haze of the sky ends there */
-export const viewLimit = (height: number): number => 250 + Math.max(0, height - 40) * 22;
+export const viewLimit = (height: number): number => CHUNK_SIZE * VIEW_RADIUS + Math.max(0, height - 40) * 22;
 
 /** distance from a point to the nearest point of a block */
 export const distanceTo = ({ origin, step }: Block, eye: readonly [number, number, number]): number =>

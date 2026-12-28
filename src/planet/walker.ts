@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { FALL_GRAVITY, JUMP_SPEED, RUN_SPEED, SOLDIER, WALK_SPEED } from '../shared/config';
-import type { Field } from './block-mesh';
+import { fieldSlope, type Field } from './field-slope';
 
 /** A rock the walker cannot pass, as an ellipsoid. */
 export interface Obstacle {
@@ -69,11 +69,7 @@ function collide(walk: Walk, field: Field, obstacles: readonly Obstacle[]): bool
     const { x, y, z } = center;
     const value = field(x, y, z);
     if (value > -SOLDIER.radius * 3) {
-      normal.set(
-        field(x - 0.25, y, z) - field(x + 0.25, y, z),
-        field(x, y - 0.25, z) - field(x, y + 0.25, z),
-        field(x, y, z - 0.25) - field(x, y, z + 0.25),
-      ).multiplyScalar(2);
+      normal.set(...fieldSlope(field, x, y, z, 0.25));
       // the field is only roughly a distance, its slope corrects that
       const slope = Math.max(normal.length(), 0.5);
       const depth = value / slope + SOLDIER.radius;
