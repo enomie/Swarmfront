@@ -16,11 +16,12 @@ function rockColor(at: typeof positionWorld) {
 /** wood that has turned to the stone around it: stems of plants take the look of the rock */
 export function petrify(materials: readonly MeshStandardNodeMaterial[]): void {
   // with a touch of the sand around it
-  const stone = mix(rockColor(positionWorld), color(new Color(0xe2bd85)), 0.3);
+  const stone = mix(rockColor(positionWorld), color(new Color(0xe2bd85)), 0.5);
   for (const material of materials) {
     material.roughness = 0.95;
     material.colorNode = stone;
-    material.normalNode = null;
+    // smooth like stone, without the furrows of bark
+    material.normalNode = (material.userData.plainNormal as typeof material.normalNode | undefined) ?? null;
   }
 }
 
