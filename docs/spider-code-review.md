@@ -13,8 +13,8 @@ The base is sound: small focused solvers, deterministic plant core, clean data d
 | A1 | Debug rays of the animals grow without limit (checked) | `animals/core/locomotion.ts` |
 | A2 | Moving the world origin forgets jump and flight state of the animals (checked) | `animals/core/locomotion.ts`, `shift` |
 | A3 | A free jump or fall of an animal checks only the ground, so it can pass through walls | `animals/core/locomotion.ts` |
-| A4 | Skin material cache ignores the body shape without a marking; looks depend on creation order (checked) | `render/creature-visual.ts`, `render/decoration.ts` |
-| A5 | Spawning searches from far above and can land on top of a cave ceiling | `core/creature.ts` |
+| A4 | Fixed: Skin material cache ignores the body shape without a marking; looks depend on creation order (checked) | `render/creature-visual.ts`, `render/decoration.ts` |
+| A5 | Fixed for creatures, open for animals: spawning searches from far above and can land on top of a cave ceiling | `core/creature.ts` |
 | A6 | Animal poses depend on the frame rate | `animals/core/locomotion.ts` |
 
 ## B. Blocks a shooter
