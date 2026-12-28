@@ -1,13 +1,5 @@
 import type { Vector3 } from 'three/webgpu';
-import { blastPlant, breakPlant, damagePlant, type GrownPlant, type PlantNode } from '../spider-vendor/plants/core';
-
-/** a jagged end on a standing stump */
-export interface BrokenEnd {
-  /** the point of the node it sits on */
-  on: Vector3;
-  direction: Vector3;
-  radius: number;
-}
+import { blastPlant, breakPlant, damagePlant, type GrownPlant } from '../spider-vendor/plants/core';
 
 /** a broken piece that lies on the ground */
 export interface LyingPiece {
@@ -21,19 +13,9 @@ export interface Wreck {
   /** what still stands */
   plant: GrownPlant | null;
   pieces: LyingPiece[];
-  ends: BrokenEnd[];
 }
 
-export const createWreck = (plant: GrownPlant): Wreck => ({ plant, pieces: [], ends: [] });
-
-const endOf = (from: PlantNode, node: PlantNode): BrokenEnd =>
-  ({ on: from.position, direction: node.position.clone().sub(from.position), radius: node.baseRadius });
-
-/** ends stay as long as the wood they sit on stands */
-function keepEnds(wreck: Wreck, added: BrokenEnd[]): void {
-  const standing = new Set(wreck.plant?.nodes.map((node) => node.position));
-  wreck.ends = [...wreck.ends, ...added].filter((end) => standing.has(end.on));
-}
+export const createWreck = (plant: GrownPlant): Wreck => ({ plant, pieces: [] });
 
 /** hits on the segment below `at`; returns what broke off */
 export function strikeWreck(wreck: Wreck, at: number, hits: number): LyingPiece[] {
@@ -41,10 +23,8 @@ export function strikeWreck(wreck: Wreck, at: number, hits: number): LyingPiece[
   const { plant, isBroken } = damagePlant(wreck.plant, at, hits);
   wreck.plant = plant;
   if (!isBroken) return [];
-  const node = plant.nodes[at]!;
   const parts = breakPlant(plant, at, { isShattered: true })!;
   wreck.plant = parts.stump;
-  keepEnds(wreck, [endOf(plant.nodes[node.parent]!, node)]);
   return [{ plant: parts.piece, isRooted: false }];
 }
 
@@ -53,7 +33,6 @@ export function blastWreck(wreck: Wreck, point: Vector3, radius: number, hits: n
   if (!wreck.plant) return [];
   const { stump, breaks } = blastPlant(wreck.plant, point, radius, hits, { isShattered: true });
   wreck.plant = stump;
-  keepEnds(wreck, breaks.map(({ from, node }) => endOf(from, node)));
   return breaks.map(({ piece }) => ({ plant: piece, isRooted: false }));
 }
 
@@ -61,7 +40,6 @@ export function blastWreck(wreck: Wreck, point: Vector3, radius: number, hits: n
 export function fellWreck(wreck: Wreck): LyingPiece[] {
   const { plant } = wreck;
   wreck.plant = null;
-  wreck.ends = [];
   return plant ? [{ plant, isRooted: true }] : [];
 }
 

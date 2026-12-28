@@ -10,7 +10,7 @@ import { FALL_GRAVITY, PLANT } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
 import type { ChunkMesh } from '../terrain/surface-nets';
 import { petrify } from './material';
-import { blastWreck, clearPieces, createWreck, fellWreck, strikeWreck, type BrokenEnd, type LyingPiece, type Wreck } from './plant-damage';
+import { blastWreck, clearPieces, createWreck, fellWreck, strikeWreck, type LyingPiece, type Wreck } from './plant-damage';
 import { placePlants, type PlantSpot } from './plant-placement';
 import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from './plant-species';
 import { aimRay } from './rays';
@@ -45,7 +45,6 @@ interface Tree {
   /** around all its wood, for quick misses */
   bounds: Sphere;
   colliders: RAPIER.Collider[];
-  ends: Map<BrokenEnd, { remove: () => void }>;
 }
 
 interface Patch {
@@ -142,17 +141,6 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
     }
   };
 
-  const syncEnds = (tree: Tree): void => {
-    for (const [end, shown] of tree.ends) {
-      if (tree.wreck.ends.includes(end)) continue;
-      shown.remove();
-      tree.ends.delete(end);
-    }
-    for (const end of tree.wreck.ends) {
-      if (!tree.ends.has(end)) tree.ends.set(end, splinters.end(end.on, end.direction, end.radius));
-    }
-  };
-
   const boundsOf = ({ plant, pieces }: Wreck): Sphere => {
     const box = new Box3();
     for (const { nodes } of [...(plant ? [plant] : []), ...pieces.map((piece) => piece.plant)]) {
@@ -186,10 +174,9 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
 
   const patchOf = (tree: Tree): Patch | undefined => [...patches.values()].find((patch) => patch.trees.includes(tree));
 
-  /** brings colliders, ends and bounds up to date */
+  /** brings colliders and bounds up to date */
   const refresh = (tree: Tree): void => {
     solidify(tree, patchOf(tree)?.isSolid ?? false);
-    syncEnds(tree);
     tree.bounds = boundsOf(tree.wreck);
   };
 
@@ -302,9 +289,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
           if (craters.some((crater) => reaches(spot.position, crater))) return [];
           wreck = createWreck(movePlant(variants[spot.species][spot.variant]!, spot.position, spot.turn));
         }
-        const tree = { spot, wreck, bounds: boundsOf(wreck), colliders: [], ends: new Map() };
-        syncEnds(tree);
-        return [tree];
+        return [{ spot, wreck, bounds: boundsOf(wreck), colliders: [] }];
       });
       patches.set(key, { x, z, trees, isSolid: false });
       isDirty = true;
@@ -320,10 +305,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
         falling = falling.filter((other) => other !== one);
         lay(one);
       }
-      for (const tree of patch.trees) {
-        solidify(tree, false);
-        for (const shown of tree.ends.values()) shown.remove();
-      }
+      for (const tree of patch.trees) solidify(tree, false);
       patches.delete(key);
       isDirty = true;
     },

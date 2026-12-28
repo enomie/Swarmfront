@@ -24,6 +24,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Each kind of hostile spider has its own kind of tree, whose fruits belong to it; larger spider, larger tree.
 - The great tree carries pale glowing round fruits. The medium tree looks alike, has violet-red fruits and spreads out more horizontally. The small tree, for the smallest spider, has blue fruits that are pressed flat a little, an umbrella shaped crown and a dark beige trunk.
 - Plants have joint balls at every joint.
+- Broken plants show no splinters at the break; the joint ball closes it.
 - A hit breaks a plant where it struck: only the hit piece vanishes, what was above it falls, the rest stays standing.
 - Thick stems and limbs of plants are solid; thin parts are walked through.
 - A plant whose ground is blasted away falls.
