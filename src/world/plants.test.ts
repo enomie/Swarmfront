@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three/webgpu';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { growPlant, movePlant, placeOrgans } from '../spider-vendor/plants/core';
 import { CHUNK_SIZE, PLANT } from '../shared/config';
 import { column } from '../terrain/density';
 import { placePlants, type PlantSpot } from './plant-placement';
@@ -80,6 +81,24 @@ describe('plants', () => {
     load();
     expect(world.colliders.len()).toBe(broken);
     expect(isSolid(above)).toBe(false);
+  });
+
+  it('bursts a fruit that is shot, and it stays gone', () => {
+    const { plants, load } = create();
+    const { spot } = found;
+    const { definition, scale } = PLANT_SPECIES.greatTree;
+    const seed = spot.variant + 1;
+    const nodes = growPlant(definition, seed, { point: new Vector3(), up: new Vector3(0, 1, 0), scale });
+    const { organs } = movePlant({ nodes, leaves: [], organs: placeOrgans(nodes, definition, seed) }, spot.position, spot.turn);
+    const fruit = [...organs!].sort((a, b) => a.position.y - b.position.y)[0]!;
+    const below = fruit.position.clone().add(new Vector3(0, -fruit.size * 0.6, 0));
+    const shoot = () => plants.hit(below, new Vector3(0, 1, 0), fruit.size * 0.3);
+    expect(shoot()?.isFruit).toBe(true);
+    shoot()!.strike();
+    expect(shoot()?.isFruit ?? false).toBe(false);
+    plants.remove('tree');
+    load();
+    expect(shoot()?.isFruit ?? false).toBe(false);
   });
 
   it('falls when its ground is blasted away, instead of vanishing', () => {
