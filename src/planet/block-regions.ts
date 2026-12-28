@@ -5,6 +5,8 @@ import type { Position } from './density';
 
 /** blocks this near stay on their own, as shots and steps keep pressing into them, in meters */
 const NEAR = 24;
+/** how far the viewer goes before the blocks are looked through again, in meters */
+const LOOK_AGAIN = 4;
 
 interface Region {
   mesh: Mesh;
@@ -19,11 +21,20 @@ const regionKey = ({ origin, step }: Block): string =>
 /**
  * Draws the blocks away from the viewer joined to their neighbours, so the ground costs few draw calls. The blocks
  * stay what the physics and the searches see; only their own drawing is switched off. At most one region is joined
- * per call, and until then its blocks are drawn themselves.
+ * per call, and until then its blocks are drawn themselves. The blocks are only looked through after the viewer has
+ * moved, or the terrain has gained or lost a block, or a joined geometry has been disposed of.
  */
 export function createBlockRegions(material: Material, terrain: Object3D) {
   const root = new Group();
   const regions = new Map<string, Region>();
+
+  let isStale = true;
+  const markStale = (): void => {
+    isStale = true;
+  };
+  terrain.addEventListener('childadded', markStale);
+  terrain.addEventListener('childremoved', markStale);
+  let lookedFrom: Position = [0, 0, 0];
 
   const drop = (key: string): void => {
     const region = regions.get(key);
@@ -36,6 +47,9 @@ export function createBlockRegions(material: Material, terrain: Object3D) {
   return {
     root,
     update(viewer: Position): void {
+      if (!isStale && Math.hypot(...viewer.map((at, a) => at - lookedFrom[a]!)) < LOOK_AGAIN) return;
+      isStale = false;
+      lookedFrom = [...viewer];
       const groups = new Map<string, Mesh[]>();
       for (const mesh of terrain.children as Mesh[]) {
         const key = regionKey(mesh.userData.block as Block);
@@ -51,8 +65,11 @@ export function createBlockRegions(material: Material, terrain: Object3D) {
         const signature = isApart ? '' : members.map((mesh) => mesh.geometry.uuid).join();
         if (regions.get(key)?.signature !== signature) {
           drop(key);
+          // one that has to wait is joined on a later call
+          if (!isApart && isJoined) isStale = true;
           if (!isApart && !isJoined) {
             isJoined = true;
+            for (const { geometry } of members) geometry.addEventListener('dispose', markStale);
             const mesh = new Mesh(joinGeometries(members.map(({ geometry }) => ({ geometry }))), material);
             mesh.castShadow = mesh.receiveShadow = true;
             root.add(mesh);

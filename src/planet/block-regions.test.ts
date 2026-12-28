@@ -46,12 +46,33 @@ describe('block regions', () => {
     const { terrain, regions, update } = setUp(first, second);
     update(0);
     const before = (regions.root.children[0] as Mesh).geometry;
-    first.geometry = first.geometry.clone();
+    const old = first.geometry;
+    first.geometry = old.clone();
+    old.dispose();
     update(0);
     expect((regions.root.children[0] as Mesh).geometry).not.toBe(before);
     terrain.remove(second);
     update(0);
     expect(regions.root.children).toHaveLength(0);
     expect(first.visible).toBe(true);
+  });
+
+  it('looks through the blocks only after a change or a few steps', () => {
+    const mesh = block(256);
+    let reads = 0;
+    const place = mesh.userData.block;
+    Object.defineProperty(mesh.userData, 'block', { get: () => (reads++, place) });
+    const { terrain, regions, update } = setUp(mesh, block(320));
+    update(0);
+    reads = 0;
+    update(0);
+    regions.update([0.5, 0, 0]);
+    expect(reads).toBe(0);
+    regions.update([8, 0, 0]);
+    expect(reads).toBeGreaterThan(0);
+    reads = 0;
+    terrain.add(block(384));
+    regions.update([8, 0, 0]);
+    expect(reads).toBeGreaterThan(0);
   });
 });
