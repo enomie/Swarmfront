@@ -49,7 +49,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Cooperative play with up to 12 soldiers; NPC comrades fill every open slot, so single player has 11.
 - One player hosts, the others connect directly (WebRTC).
 - Creatures keep spawning, never visibly.
-- Enemies bleed glowing green, humans bleed red; bleeding works like the bursting of the tree fruits.
+- Enemies, hostile animals included, bleed glowing green, humans bleed red; bleeding works like the bursting of the tree fruits.
 - Three kinds of hostile spiders: a sci-fi fighter, a tank and a harvestman; fast to slow and large to small.
 - Animals live in the world, some of them attack the soldiers.
 - Spiders and animals come from the separate `spider` project.
