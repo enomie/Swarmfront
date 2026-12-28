@@ -35,28 +35,18 @@ function faces(quads: Vertex[][]): BufferGeometry {
   return geometry;
 }
 
-/** the double walled housing, and the edges joining inner and outer wall at the corners of both ends */
-export function createHousing(): { shell: BufferGeometry; edges: BufferGeometry } {
-  const shell: Vertex[][] = [];
-  const edges: Vertex[][] = [];
+/** the double walled housing */
+export function createHousing(): BufferGeometry {
+  const quads: Vertex[][] = [];
   OUTLINE.forEach((_, i) => {
     for (const size of [1, INNER]) {
-      shell.push([corner(i, size, 1), corner(i + 1, size, 1), corner(i + 1, size, -1), corner(i, size, -1)]);
+      quads.push([corner(i, size, 1), corner(i + 1, size, 1), corner(i + 1, size, -1), corner(i, size, -1)]);
     }
     for (const end of [1, -1]) {
-      shell.push([corner(i, 1, end), corner(i + 1, 1, end), corner(i + 1, INNER, end), corner(i, INNER, end)]);
-      // a narrow ridge along the joint, just proud of the rim
-      const [a, b] = [corner(i, 1.005, end), corner(i, INNER * 0.995, end)];
-      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const x = (-(b[1] - a[1]) / length) * 0.0007, y = ((b[0] - a[0]) / length) * 0.0007;
-      const out = end * 0.0006;
-      edges.push([
-        [a[0] + x, a[1] + y, a[2] + out], [b[0] + x, b[1] + y, b[2] + out],
-        [b[0] - x, b[1] - y, b[2] + out], [a[0] - x, a[1] - y, a[2] + out],
-      ]);
+      quads.push([corner(i, 1, end), corner(i + 1, 1, end), corner(i + 1, INNER, end), corner(i, INNER, end)]);
     }
   });
-  return { shell: faces(shell), edges: faces(edges) };
+  return faces(quads);
 }
 
 export const SIGHT = { halfWidth: HALF_WIDTH, bottom: BOTTOM * HALF_WIDTH, long: LONG };
