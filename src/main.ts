@@ -1,154 +1,211 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
-import { ACESFilmicToneMapping, PerspectiveCamera, PointLight, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
-import { createFlyCamera } from './app/fly-camera';
+import { ACESFilmicToneMapping, Euler, PerspectiveCamera, PointLight, Quaternion, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { getLocale, onLocaleChange, t } from './app/i18n';
-import { syncViewLink } from './app/view-link-sync';
+import type { MenuContent } from './app/menu';
 import { createToolbar } from './app/toolbar';
 import { createAudio } from './audio/game-audio';
-import { createJetpackSound } from './player/jetpack-sound';
-import { createInput } from './app/input';
-import { createViewModel } from './player/view-model';
-import { createWalker } from './player/walker';
-import { createFootsteps, updateFootsteps } from './player/footsteps';
-import { landingPose } from './player/landing';
 import { createHud } from './hud/hud';
 import { createScreenDust } from './hud/screen-dust';
-import { createLandingDust } from './player/landing-dust';
-import { createDust, DUST_CAVE, DUST_SAND } from './world/dust';
 import { createAiming } from './player/aiming';
+import { createFootsteps, updateFootsteps } from './player/footsteps';
+import { createJetpackSound } from './player/jetpack-sound';
+import { createLandingDust } from './player/landing-dust';
+import { createShake, startShake, updateShake } from './player/shake';
 import { createSoldierSounds } from './player/soldier-sounds';
-import { createScope } from './weapon/scope';
-import { LAMP_INTENSITY, VIEW_FOV, WEAPONS } from './shared/config';
+import { createViewModel } from './player/view-model';
 import { createArsenal, cycleWeapon, reloadWeapon, selectWeapon, switchLower, updateArsenal, WEAPON_IDS } from './weapon/arsenal';
 import { createRockets } from './weapon/rockets';
-import { createShake, startShake, updateShake } from './player/shake';
+import { createScope } from './weapon/scope';
+import { createBlastLog, type Crater } from './terrain/blasts';
+import { createShots } from './weapon/shots';
+import { createDust, DUST_CAVE, DUST_SAND } from './world/dust';
 import { createFootprintLog } from './world/footprint-log';
 import { createFootprints } from './world/footprints';
+import { createPlants } from './world/plants';
 import { createImpacts } from './world/impacts';
-import { createShots } from './weapon/shots';
-import './style.css';
-import { createBlastLog } from './terrain/blasts';
-import { createChunks } from './world/chunks';
-import { createTerrainMaterial } from './world/material';
-import { createSky } from './world/sky';
 import { aimRay, createSight } from './world/rays';
+import { createInput } from './app/input';
+import { parseViewLink } from './app/view-link';
+import { syncViewLink } from './app/view-link-sync';
+import { landingPose } from './player/landing';
+import { createWalker } from './player/walker';
+import { BLAST, DAY_SECONDS, LAMP_INTENSITY, VIEW_FOV, WEAPONS } from './shared/config';
+import { makeWorldRound } from './shared/up';
+import { createBlockDents } from './planet/block-dents';
+import { createViewAbove } from './planet/controls';
+import { advanceTime } from './planet/daytime';
+import { createSkyLight } from './planet/sky-light';
+import { createPlantCells } from './planet/plant-cells';
+import { createGroundColliders } from './planet/ground-colliders';
+import { PLANET_RADIUS } from './planet/density';
+import { createPlanetMaterial, planetRock } from './planet/material';
+import { createBoulders } from './planet/boulders';
+import { createSky } from './planet/sky';
+import { openYaw, planetFooting, startPlace } from './planet/start-place';
+import { createStreaming } from './planet/streaming';
+import './style.css';
+
+const MENU: MenuContent = {
+  controls: [{
+    title: 'menu.on-foot',
+    rows: [
+      ['key.click', 'action.look'],
+      ['key.wasd', 'action.walk'],
+      ['key.space', 'action.jump'],
+      ['key.shift', 'action.run'],
+      ['key.left-button', 'action.fire'],
+      ['key.right-button', 'action.aim'],
+      ['key.weapons', 'action.weapon'],
+      ['key.reload', 'action.reload'],
+      ['key.lamp', 'action.lamp'],
+      ['key.view-above', 'action.view-above'],
+      ['key.escape', 'action.free-mouse'],
+    ],
+  }],
+  tips: ['tip.mouse', 'tip.jetpack', 'tip.fall', 'tip.lamp'],
+};
 
 async function start(): Promise<void> {
+  makeWorldRound();
   const hint = document.querySelector<HTMLElement>('#hint')!;
+  let loading = '';
   onLocaleChange(() => {
     document.title = t('app.title');
-    hint.textContent = t('app.loading');
+    loading = t('app.loading');
     document.documentElement.lang = getLocale();
   });
-  createToolbar();
+  createToolbar(MENU);
   const audio = createAudio();
   const jetpackSound = createJetpackSound(audio);
-  await RAPIER.init();
+  const material = createPlanetMaterial();
+  const blasts = createBlastLog();
+  const streaming = createStreaming(material, blasts);
+  // the address holds the view, as in the game, so the same sight can be opened again
+  const link = parseViewLink(location.hash);
+  const start = link ? new Vector3(link.x, link.y, link.z) : startPlace();
+  const yaw = link ? link.yaw : openYaw(start);
+  // the workers build the ground while the renderer starts up
+  const frame = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), start.clone().normalize());
+  streaming.update(start.toArray(), new Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)).applyQuaternion(frame).toArray());
   const renderer = new WebGPURenderer({ antialias: true });
-  await renderer.init();
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
-  document.body.append(renderer.domElement);
+  const canvas = renderer.domElement;
+  document.body.append(canvas);
 
   const scene = new Scene();
-  const camera = new PerspectiveCamera(VIEW_FOV, 1, 0.1, 600);
-  camera.rotation.order = 'YXZ';
-  const lamp = new PointLight(0xffd9a0, LAMP_INTENSITY, 40, 1.6);
-  camera.add(lamp);
-  scene.add(camera);
-
-  const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  const blasts = createBlastLog();
-  const footprintLog = createFootprintLog();
-  const chunks = createChunks(RAPIER, world, createTerrainMaterial(), blasts, footprintLog);
-  scene.add(chunks.root);
+  const camera = new PerspectiveCamera(VIEW_FOV, 1, 0.1, PLANET_RADIUS * 20);
   const sky = createSky(scene);
-  const input = createInput(renderer.domElement);
-  const walker = createWalker(RAPIER, world, input, chunks.isHard);
-  const flyCamera = createFlyCamera(camera, input);
-  const viewModel = createViewModel();
-  viewModel.prepare(renderer);
-  const arsenal = createArsenal();
-  const footsteps = createFootsteps();
-  const dust = createDust();
-  const impacts = createImpacts(RAPIER, world, dust, blasts, audio, chunks.isBoulder);
-  const footprints = createFootprints(RAPIER, world, footprintLog, chunks.isHard);
-  const shots = createShots(RAPIER, world, impacts, chunks.plants);
-  const shake = createShake();
-  const rockets = createRockets(RAPIER, world, dust, impacts, audio, chunks.plants);
-  scene.add(shots.root, rockets.root, impacts.root, footprints.root, dust.root);
-  const screenDust = createScreenDust();
-  const landingDust = createLandingDust(dust, screenDust);
-  const hud = createHud();
-  let isFlying = false;
-  input.onPress((code) => {
-    if (code === 'KeyL') lamp.visible = !lamp.visible;
-    if (code === 'KeyR' && !isFlying && !walker.landing.isDown) reloadWeapon(arsenal);
-    const id = WEAPON_IDS[['Digit1', 'Digit2', 'Digit3'].indexOf(code)];
-    if (id && !walker.landing.isDown) selectWeapon(arsenal, id);
-    if (code !== 'KeyF') return;
-    isFlying = !isFlying;
-    // the soldier lands where the flight ended
-    if (!isFlying) walker.teleport(camera.position.x, camera.position.y, camera.position.z);
-  });
-  syncViewLink({ input, camera, walker, isFlying: () => isFlying, setFlying: (next) => (isFlying = next) });
-  input.onWheel((step) => {
-    if (!walker.landing.isDown) cycleWeapon(arsenal, step);
-  });
-  const up = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
-  renderer.autoClear = false;
+  const boulders = createBoulders(material, streaming.root);
+  scene.add(streaming.root, boulders.root);
+  await Promise.all([renderer.init(), RAPIER.init()]);
+  // no gravity of its own: down is different everywhere on a planet
+  const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
+  const colliders = createGroundColliders(RAPIER, world, streaming.root);
 
+  const plants = createPlants(RAPIER, world, planetRock);
+  const plantCells = createPlantCells(plants, streaming.root, (position, room) => boulders.near(position, room));
+  scene.add(plants.root);
+  /** hard like rock: boulders and the petrified wood of plants */
+  const isHard = (collider: RAPIER.Collider): boolean => colliders.isBoulder(collider) || plants.isPlant(collider);
+
+  let viewCamera: PerspectiveCamera | undefined;
   const resize = (): void => {
     renderer.setSize(window.innerWidth, window.innerHeight);
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-    viewModel.camera.aspect = camera.aspect;
-    viewModel.camera.updateProjectionMatrix();
+    if (!viewCamera) return;
+    viewCamera.aspect = camera.aspect;
+    viewCamera.updateProjectionMatrix();
   };
   window.addEventListener('resize', resize);
   resize();
 
-  let last = performance.now();
-  const eye = new Vector3(), tip = new Vector3(), guide = new Vector3();
+  const above = createViewAbove(canvas, start);
+  const input = createInput(canvas, () => !above.isOn);
+  input.look.yaw = yaw;
+  input.look.pitch = link?.pitch ?? -0.08;
+  const footprintLog = createFootprintLog();
+  const walker = createWalker(RAPIER, world, input, isHard, planetFooting(start));
+  const clock = { timeOfDay: link?.timeOfDay ?? 0 };
+  syncViewLink({ input, camera, walker, isFlying: () => false, setFlying: () => {}, clock });
+  const lamp = new PointLight(0xffd9a0, LAMP_INTENSITY, 40, 1.6);
+  camera.add(lamp);
+  scene.add(camera);
+  let isLampOn = true;
+
+  const viewModel = createViewModel();
+  viewModel.prepare(renderer);
+  viewCamera = viewModel.camera;
+  resize();
+  const arsenal = createArsenal();
+  const footsteps = createFootsteps();
+  const dust = createDust();
+  const impacts = createImpacts(RAPIER, world, dust, blasts, audio, isHard);
+  const footprints = createFootprints(RAPIER, world, footprintLog, isHard, (x, y, z, nx, ny, nz) =>
+    createSkyLight(blasts.all.filter((blast): blast is Crater => blast.kind === 'crater'), [x, y, z])(x, y, z, nx, ny, nz));
+  const shots = createShots(RAPIER, world, impacts, plants);
+  const shake = createShake();
+  const dents = createBlockDents(streaming.root, blasts, footprintLog);
+  /** craters that appeared in the ground in the last frame */
+  let craters: Crater[] = [];
+  const rockets = createRockets(RAPIER, world, dust, impacts, audio, plants);
+  scene.add(shots.root, rockets.root, impacts.root, footprints.root, dust.root);
+  const screenDust = createScreenDust();
+  const landingDust = createLandingDust(dust, screenDust);
+  const hud = createHud();
   const aiming = createAiming(camera, input);
   const scope = createScope(sky.shadow);
   const sight = createSight(RAPIER, world);
   const sounds = createSoldierSounds(audio);
+  input.onPress((code) => {
+    // switched off by its intensity: hiding a light would compile all shaders anew
+    if (code === 'KeyL') isLampOn = !isLampOn;
+    if (above.isOn || walker.landing.isDown) return;
+    if (code === 'KeyR') reloadWeapon(arsenal);
+    const id = WEAPON_IDS[['Digit1', 'Digit2', 'Digit3'].indexOf(code)];
+    if (id) selectWeapon(arsenal, id);
+  });
+  input.onWheel((step) => {
+    if (!above.isOn && !walker.landing.isDown) cycleWeapon(arsenal, step);
+  });
+  renderer.autoClear = false;
+
+  const look = new Euler(0, 0, 0, 'YXZ'), turn = new Quaternion(), looking = new Vector3();
+  const eye = new Vector3(), tip = new Vector3(), guide = new Vector3();
+  const upward = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+  let last = performance.now();
+  // lets the console and automated checks look at the physics
+  if (import.meta.env.DEV) Object.assign(window, { debug: { walker, input, world, RAPIER, blasts, streaming, plants, boulders, arsenal, footprintLog, camera } });
+
   renderer.setAnimationLoop((now: number) => {
     const seconds = Math.min(0.05, (now - last) / 1000);
     last = now;
-    camera.rotation.set(input.look.pitch, input.look.yaw, 0);
-    if (isFlying) flyCamera.update(seconds);
-    else {
-      walker.update(seconds);
-      walker.eyePosition(camera.position);
-    }
+    colliders.update(walker.position.toArray(), boulders.obstacles);
+    world.step();
+    // what lies around a crater settles once its new ground is solid
+    impacts.reshape(craters);
+    for (const { position, reach } of boulders.blast(craters)) footprintLog.erase(position, reach * 1.3);
+    plantCells.blast(craters);
+    for (const crater of craters) footprintLog.erase(crater, crater.radius + BLAST.craterRoughness);
+    const isOnFoot = !above.isOn;
+    if (isOnFoot) walker.update(seconds);
     const stance = landingPose(walker.landing);
-    const footfall = isFlying ? null : updateFootsteps(footsteps, walker.speed(), walker.isGrounded(), seconds);
+    const footfall = isOnFoot ? updateFootsteps(footsteps, walker.speed(), walker.isGrounded(), seconds) : null;
     if (footfall) {
-      footprints.add(walker.position, input.look.yaw, footfall, footsteps.isLeft, walker.collider);
+      footprints.add(walker.position, walker.heading(input.look.yaw), footfall, footsteps.isLeft, walker.collider);
       sounds.footfall(footfall, walker.ground());
     }
-    // lying on the ground, the lamp would burn out the sand right in front of it
-    lamp.intensity = LAMP_INTENSITY * (isFlying ? 1 : 1 - stance.lower) ** 2;
-    if (!isFlying) {
-      camera.position.y -= stance.drop;
-      camera.rotation.x += stance.pitch;
-    }
     const jolt = updateShake(shake, seconds);
-    camera.rotation.x += jolt.pitch;
-    camera.rotation.y += jolt.yaw;
-    camera.rotation.z = (isFlying ? 0 : stance.roll) + jolt.roll;
-    const craters = chunks.update(camera.position.x, camera.position.z, seconds);
-    sky.update(camera.position);
+    walker.eyePosition(camera.position).addScaledVector(walker.up, -stance.drop);
+    look.set(input.look.pitch + stance.pitch + jolt.pitch, input.look.yaw + jolt.yaw, stance.roll + jolt.roll);
+    camera.quaternion.copy(walker.frame).multiply(turn.setFromEuler(look));
     audio.follow(camera);
-    jetpackSound.update(walker.jetpack, !isFlying);
+    jetpackSound.update(walker.jetpack, isOnFoot);
 
-    const canAct = !isFlying && !walker.landing.isDown;
-    const isTriggerHeld = canAct && input.isFiring();
-    const fired = updateArsenal(arsenal, isTriggerHeld, seconds);
-
+    const canAct = isOnFoot && !walker.landing.isDown;
+    const fired = updateArsenal(arsenal, canAct && input.isFiring(), seconds);
     const isAiming = canAct && input.isAiming()
       && arsenal.switching === 0 && arsenal.magazines[arsenal.current].reloading === 0;
     aiming.update({
@@ -156,7 +213,6 @@ async function start(): Promise<void> {
     }, seconds);
     const { amount, mark, direction } = aiming;
     hud.aim((mark.x * window.innerWidth) / 2, (-mark.y * window.innerHeight) / 2, arsenal.shown, amount);
-
     if (fired > 0) {
       viewModel.muzzle(camera, tip);
       for (let i = 0; i < fired; i++) {
@@ -173,13 +229,13 @@ async function start(): Promise<void> {
     rockets.update(seconds, walker.collider, isGuiding ? guide : null);
     const detonation = rockets.takeDetonation();
     if (detonation) startShake(shake, detonation.distanceTo(camera.position));
-    impacts.reshape(craters);
-    footprints.update(camera.position.x, camera.position.z);
+    dents.update(camera.position);
+    footprints.update(camera.position);
     impacts.update(seconds);
-    hud.update(arsenal, walker.jetpack, !isFlying);
+    hud.update(arsenal, walker.jetpack, isOnFoot);
 
-    const isUnderRock = world.castRay(aimRay(up, walker.eyePosition(eye)), 40, true, undefined, undefined, walker.collider, undefined, chunks.plants.isNotPlant) !== null;
-    if (!isFlying) landingDust(seconds, walker.landing, walker.position, isUnderRock ? DUST_CAVE : DUST_SAND);
+    const isUnderRock = world.castRay(aimRay(upward, walker.eyePosition(eye), walker.up), 40, true, undefined, undefined, walker.collider) !== null;
+    if (isOnFoot) landingDust(seconds, walker.landing, walker.position, isUnderRock ? DUST_CAVE : DUST_SAND);
     dust.update(seconds);
     screenDust.update(seconds);
     const magazines = arsenal.magazines[arsenal.shown];
@@ -192,6 +248,8 @@ async function start(): Promise<void> {
         yaw: input.look.yaw,
         pitch: input.look.pitch,
         isUnderRock,
+        towardsSun: sky.towardsSun,
+        daylight: sky.daylight,
         weapon: arsenal.shown,
         loaded: magazines.loaded,
         lower: Math.min(1, stance.lower + switchLower(arsenal)),
@@ -201,21 +259,33 @@ async function start(): Promise<void> {
       },
       camera,
     );
-    hint.hidden = chunks.progress() >= 1;
 
-    renderer.clear();
-    renderer.render(scene, camera);
-    if (!isFlying) {
-      const optic = viewModel.optic();
-      if (optic) scope.render(renderer, scene, camera, viewModel.camera, optic, amount, direction);
-      renderer.clearDepth();
-      renderer.render(viewModel.scene, viewModel.camera);
-      screenDust.render(renderer);
+    const view = above.isOn ? above.camera : camera;
+    if (above.isOn) {
+      above.camera.aspect = camera.aspect;
+      above.camera.updateProjectionMatrix();
+      above.update();
+    } else {
+      boulders.update(walker.position, streaming.progress === 1);
     }
+    plantCells.update(walker.position, streaming.progress === 1 && boulders.isComplete, seconds);
+    boulders.root.visible = plants.root.visible = !above.isOn;
+    clock.timeOfDay = advanceTime(clock.timeOfDay, seconds, DAY_SECONDS);
+    sky.update(view.position, clock.timeOfDay);
+    // lying on the ground, the lamp would burn out the sand right in front of it
+    lamp.intensity = isLampOn && !above.isOn ? LAMP_INTENSITY * (1 - stance.lower) ** 2 : 0;
+    craters = streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray());
+    hint.hidden = streaming.progress >= 1;
+    hint.textContent = `${loading} ${Math.round(streaming.progress * 100)} %`;
+    renderer.clear();
+    renderer.render(scene, view);
+    if (above.isOn) return;
+    const optic = viewModel.optic();
+    if (optic) scope.render(renderer, scene, camera, viewModel.camera, optic, amount, direction);
+    renderer.clearDepth();
+    renderer.render(viewModel.scene, viewModel.camera);
+    screenDust.render(renderer);
   });
-
-  // lets the console and automated checks jump around
-  if (import.meta.env.DEV) Object.assign(window, { debug: { footprintLog, audio, camera, input, walker, arsenal, chunks, blasts, world, RAPIER, dust, screenDust } });
 }
 
 void start();

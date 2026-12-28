@@ -8,6 +8,7 @@ import type { Dust } from '../world/dust';
 import { blastGlow } from '../world/fire-timing';
 import type { Impacts } from '../world/impacts';
 import type { Plants } from '../world/plants';
+import { upAt } from '../shared/up';
 import { advance, steer } from './ballistics';
 import { aimRay, createSight } from '../world/rays';
 
@@ -15,7 +16,7 @@ const POOL = 6;
 const SMOKE = new Color(0x8d877f);
 
 /** Flying projectiles of the launcher, with smoke trail and explosion. */
-export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, impacts: Impacts, audio: Audio, plants: Plants) {
+export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, impacts: Impacts, audio: Audio, plants: Pick<Plants, 'hit' | 'isNotPlant'>) {
   const root = new Group();
   const body = new ConeGeometry(0.08, 0.45, 10).rotateX(-Math.PI / 2);
   const paint = new MeshBasicNodeMaterial({ color: 0xffd27a });
@@ -31,7 +32,7 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
 
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 });
   const target = new Vector3(), normal = new Vector3();
-  const step = new Vector3(), direction = new Vector3();
+  const step = new Vector3(), direction = new Vector3(), up = new Vector3();
   const sight = createSight(rapier, world);
   /** where the last rocket went off, until it is collected */
   let detonation: Vector3 | null = null;
@@ -78,7 +79,7 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
         const isSteered = rocket.isGuided && guide !== null;
         if (isSteered) steer(rocket.velocity, position, guide, GUIDE_TURN_RATE, seconds);
         // the engine of a steered rocket holds it up
-        const length = advance(step, rocket.velocity, isSteered ? 0 : WEAPONS.launcher.gravity, seconds).length();
+        const length = advance(step, rocket.velocity, isSteered ? 0 : WEAPONS.launcher.gravity, seconds, upAt(position, up)).length();
         direction.copy(step).normalize();
         const hit = world.castRayAndGetNormal(
           aimRay(ray, position, direction), length, true, undefined, undefined, shooter, undefined, plants.isNotPlant,

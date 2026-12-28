@@ -49,5 +49,7 @@
   "tip.fall": "Ein Sturz aus großer Höhe wirft dich um.",
   "tip.lamp": "In Höhlen hilft die Lampe.",
   "key.right-button": "Rechte Taste",
-  "action.aim": "Zielen, Raketen lenken"
+  "action.aim": "Zielen, Raketen lenken",
+  "key.view-above": "M",
+  "action.view-above": "Ansicht von oben"
 }

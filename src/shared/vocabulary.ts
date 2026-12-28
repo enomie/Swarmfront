@@ -3,7 +3,7 @@
 
 /** Domain terms. Key = canonical code name, value = meaning. */
 export const TERMS = {
-  chunk: 'A square column of terrain, meshed and loaded as one unit. Not: tile, block, sector.',
+  chunk: 'A square column of terrain, meshed and loaded as one unit. Not: tile, sector; a block is a cube of the planet demo.',
   region: 'A square of neighboring chunks drawn as one mesh.',
   density: 'Signed field of the terrain: positive is rock, negative is air. Not: sdf, voxelValue.',
   cave: 'Hollow space inside rock. Not: cavern, hole.',
@@ -53,6 +53,7 @@ export const TERMS = {
   particle: 'Small flying thing: spark, chip or grain.',
   flame: 'Burning gas of an explosion: billow (fireball), tongue (jet) lick (small flame left burning) or core (solid ball in the middle).',
   ammunition: 'What the weapons shoot: rounds and rockets. Not: ammo.',
+  timeOfDay: 'Where the sun stands on the planet, as a share of a day. Not: daytime, clock.',
   lamp: 'The light of a soldier, for caves. Not: flashlight, torch.',
   weapon: 'What a soldier shoots with: rifle, pistol or rocket launcher. Not: gun.',
   sound: 'Anything audible, buffered at game start and played by name. Not: sfx, clip.',
@@ -70,6 +71,12 @@ export const TERMS = {
   crosshair: 'Marker in the hud where the weapon points; the dot in the middle is where the eyes look. Not: reticle (that is inside the scope).',
   guidedRocket: 'Rocket fired while aiming; it flies to what the eyes look at as long as aiming lasts. Not: missile.',
   listener: 'The ears in the 3D world: position and view direction of the camera.',
+  planet: 'The round world of the game: the landscape wrapped around a centre. Not: globe.',
+  block: 'A cube of the planet, meshed as one unit (planet only; the flat demo has chunks).',
+  step: 'Edge of a cell of a block in meters; coarser far away (planet only).',
+  plantSpace: 'Where plants grow, break and fall with +y as up; laid against the ground around the viewer (planet only).',
+  lattice: 'Grid on which slowly changing parts of the density are computed, interpolated in between (planet only).',
+  skirt: 'Strip hung below the rim of a coarse block, hiding the gap to its neighbour (planet only).',
 } as const;
 
 export type Term = keyof typeof TERMS;

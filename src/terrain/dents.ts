@@ -1,3 +1,5 @@
+import { Quaternion, Vector3 } from 'three';
+import { frameAt, upAt } from '../shared/up';
 import type { Dent } from './blasts';
 import { shoeProfile } from './shoe';
 import type { ChunkMesh } from './surface-nets';
@@ -18,6 +20,18 @@ const SEARCH_PAD = 1;
 
 type Point = { x: number; y: number; z: number };
 
+const offset = new Vector3(), frame = new Quaternion();
+const axes = { right: new Vector3(), ahead: new Vector3(), up: new Vector3() };
+
+/** the directions of a boot print on the ground of its place */
+function shoeAxes(dent: Dent, yaw: number): typeof axes {
+  frameAt(dent, frame);
+  axes.right.set(Math.cos(yaw), 0, -Math.sin(yaw)).applyQuaternion(frame);
+  axes.ahead.set(-Math.sin(yaw), 0, -Math.cos(yaw)).applyQuaternion(frame);
+  upAt(dent, axes.up);
+  return axes;
+}
+
 /** how far a point lies from the middle of a dent, 0 in the middle and 1 on the rim or beyond */
 function rim(dent: Dent, x: number, y: number, z: number): number {
   const dx = x - dent.x, dy = y - dent.y, dz = z - dent.z;
@@ -33,10 +47,10 @@ function sinking(dent: Dent, x: number, y: number, z: number): number {
     const u = rim(dent, x, y, z);
     return dent.depth * (1 - u * u) ** 2;
   }
-  if (Math.abs(y - dent.y) >= dent.radius) return 0;
-  const sin = Math.sin(dent.shoe.yaw), cos = Math.cos(dent.shoe.yaw);
-  const across = (x - dent.x) * cos - (z - dent.z) * sin;
-  const along = -(x - dent.x) * sin - (z - dent.z) * cos;
+  const { right, ahead, up } = shoeAxes(dent, dent.shoe.yaw);
+  offset.set(x - dent.x, y - dent.y, z - dent.z);
+  if (Math.abs(offset.dot(up)) >= dent.radius) return 0;
+  const across = offset.dot(right), along = offset.dot(ahead);
   return dent.depth * shoeProfile(across / dent.shoe.halfWidth, along / dent.radius);
 }
 
@@ -66,7 +80,7 @@ export function createDenter(mesh: ChunkMesh, originX: number, originZ: number) 
 
   /** triangles by the cubic meters they touch */
   const grid = new Map<number, number[]>();
-  const cube = (x: number, y: number, z: number): number => ((x + 512) * 1024 + y + 512) * 1024 + z + 512;
+  const cube = (x: number, y: number, z: number): number => ((x + 4096) * 8192 + y + 4096) * 8192 + z + 4096;
   const file = (triangle: number): void => {
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     for (let corner = 0; corner < 3; corner++) {
@@ -196,11 +210,15 @@ export function createDenter(mesh: ChunkMesh, originX: number, originZ: number) 
         if (dent.shoe) {
           // the outline is no circle, so the slope is read from the profile itself
           const step = 0.02;
-          tilt = [
-            (sinking(local, x + step, y, z) - sinking(local, x - step, y, z)) / (2 * step),
-            0,
-            (sinking(local, x, y, z + step) - sinking(local, x, y, z - step)) / (2 * step),
-          ];
+          const { right, ahead } = shoeAxes(local, dent.shoe.yaw);
+          // copied, as reading the depth uses the same vectors
+          const directions = [right.clone(), ahead.clone()];
+          tilt = [0, 0, 0];
+          for (const way of directions) {
+            const slope = (sinking(local, x + way.x * step, y + way.y * step, z + way.z * step)
+              - sinking(local, x - way.x * step, y - way.y * step, z - way.z * step)) / (2 * step);
+            tilt = [tilt[0]! + way.x * slope, tilt[1]! + way.y * slope, tilt[2]! + way.z * slope];
+          }
         } else {
           if (distance === 0) continue;
           const slope = (dent.depth * 4 * u * (1 - u * u)) / dent.radius;

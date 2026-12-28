@@ -2,6 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import {
   AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, TetrahedronGeometry, Vector3,
 } from 'three/webgpu';
+import { upAt } from '../shared/up';
 import { aimRay } from './rays';
 
 export type ParticleKind = 'spark' | 'chip' | 'grain';
@@ -43,7 +44,7 @@ export function createParticles(rapier: typeof RAPIER, world: RAPIER.World) {
   ) as unknown as Record<ParticleKind, { items: Particle[]; next: number }>;
 
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
-  const direction = new Vector3();
+  const direction = new Vector3(), up = new Vector3();
 
   return {
     root,
@@ -86,7 +87,7 @@ export function createParticles(rapier: typeof RAPIER, world: RAPIER.World) {
             mesh.scale.setScalar(particle.size * Math.min(1, left * 4));
             continue;
           }
-          velocity.y -= GRAVITY * seconds;
+          velocity.addScaledVector(upAt(mesh.position, up), -GRAVITY * seconds);
           const length = velocity.length() * seconds;
           if (kind === 'chip' && length > 0) {
             direction.copy(velocity).normalize();

@@ -1,3 +1,7 @@
+import { Vector3, type Quaternion } from 'three';
+
+const direction = new Vector3();
+
 /** meters along a ray at which rock is looked for */
 const DISTANCES = [1, 2, 3.5, 5.5, 8, 12, 16];
 /** meters off the surface where the rays start */
@@ -24,10 +28,13 @@ const DIRECTIONS: readonly (readonly [number, number, number])[] = [
 export function skyView(
   x: number, y: number, z: number, nx: number, ny: number, nz: number,
   isRock: (x: number, y: number, z: number) => boolean,
+  /** turns the up of flat ground into that of the place */
+  turn?: Quaternion,
 ): number {
   const px = x + nx * OFF_SURFACE, py = y + ny * OFF_SURFACE, pz = z + nz * OFF_SURFACE;
   let free = 0, total = 0;
-  for (const [dx, dy, dz] of DIRECTIONS) {
+  for (const way of DIRECTIONS) {
+    const [dx, dy, dz] = turn ? direction.set(...way).applyQuaternion(turn).toArray() : way;
     const weight = dx * nx + dy * ny + dz * nz + 0.15;
     if (weight <= 0) continue;
     total += weight;

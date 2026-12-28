@@ -5,6 +5,7 @@ import {
 import type { WeaponSpec } from '../shared/config';
 import type { Impacts } from '../world/impacts';
 import type { Plants } from '../world/plants';
+import { upAt } from '../shared/up';
 import { advance } from './ballistics';
 import { aimRay } from '../world/rays';
 
@@ -15,7 +16,7 @@ const TRACER_LENGTH = 6;
 const BLEND_DISTANCE = 8;
 
 /** Flying rounds of pistol and rifle, drawn as tracers, with dust where they land. */
-export function createShots(rapier: typeof RAPIER, world: RAPIER.World, impacts: Impacts, plants: Plants) {
+export function createShots(rapier: typeof RAPIER, world: RAPIER.World, impacts: Impacts, plants: Pick<Plants, 'hit' | 'isNotPlant'>) {
   const root = new Group();
   const tracerGeometry = new BoxGeometry(0.025, 0.025, 1);
   const tracerMaterial = new MeshBasicNodeMaterial({ color: 0xffe2a0, transparent: true, blending: AdditiveBlending });
@@ -31,7 +32,7 @@ export function createShots(rapier: typeof RAPIER, world: RAPIER.World, impacts:
   let next = 0;
 
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 });
-  const step = new Vector3(), direction = new Vector3(), head = new Vector3(), tail = new Vector3(), normal = new Vector3();
+  const step = new Vector3(), direction = new Vector3(), head = new Vector3(), tail = new Vector3(), normal = new Vector3(), up = new Vector3();
 
   return {
     root,
@@ -51,7 +52,7 @@ export function createShots(rapier: typeof RAPIER, world: RAPIER.World, impacts:
       for (const round of rounds) {
         const { spec, shooter, position, tracer } = round;
         if (!spec || !shooter) continue;
-        const length = advance(step, round.velocity, spec.gravity, seconds).length();
+        const length = advance(step, round.velocity, spec.gravity, seconds, upAt(position, up)).length();
         if (length === 0) continue;
         direction.copy(step).divideScalar(length);
         // plants are tested as drawn, thin twigs included, so their colliders do not count here

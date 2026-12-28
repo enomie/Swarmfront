@@ -35,15 +35,16 @@ export const printDent = ({ x, y, z, nx, ny, nz, yaw, scale }: Print): Dent => (
   shoe: { yaw, halfWidth: (FOOTPRINT.width / 2) * scale },
 });
 
-function file(lists: Map<string, LoggedPrint[]>, x: number, z: number, print: LoggedPrint): void {
-  const list = lists.get(`${x},${z}`);
+function file(lists: Map<string, LoggedPrint[]>, key: string, print: LoggedPrint): void {
+  const list = lists.get(key);
   if (list) list.push(print);
-  else lists.set(`${x},${z}`, [print]);
+  else lists.set(key, [print]);
 }
 
 /** Every footprint of a match, of all soldiers. Only places are kept, shapes are made when seen. */
 export function createFootprintLog() {
   const cells = new Map<string, LoggedPrint[]>();
+  const cellOf = (value: number): number => Math.floor(value / CELL);
   const chunks = new Map<string, LoggedPrint[]>();
   let lastId = 0, version = 0;
 
@@ -55,24 +56,26 @@ export function createFootprintLog() {
     },
     add(print: Print): void {
       const logged = { ...print, id: ++lastId, isPressed: false };
-      file(cells, Math.floor(print.x / CELL), Math.floor(print.z / CELL), logged);
+      file(cells, `${cellOf(print.x)},${cellOf(print.y)},${cellOf(print.z)}`, logged);
       version++;
       if (!print.isSoft) return;
       const reach = (FOOTPRINT.length / 2) * print.scale;
       for (let x = Math.floor((print.x - reach) / CHUNK_SIZE); x <= Math.floor((print.x + reach) / CHUNK_SIZE); x++) {
         for (let z = Math.floor((print.z - reach) / CHUNK_SIZE); z <= Math.floor((print.z + reach) / CHUNK_SIZE); z++) {
-          file(chunks, x, z, logged);
+          file(chunks, `${x},${z}`, logged);
         }
       }
     },
     /** soft prints that reach into a chunk, oldest first */
     forChunk: (x: number, z: number): LoggedPrint[] => chunks.get(`${x},${z}`) ?? NONE,
-    within(x: number, z: number, range: number): LoggedPrint[] {
+    within({ x, y, z }: { x: number; y: number; z: number }, range: number): LoggedPrint[] {
       const found: LoggedPrint[] = [];
-      for (let i = Math.floor((x - range) / CELL); i <= Math.floor((x + range) / CELL); i++) {
-        for (let j = Math.floor((z - range) / CELL); j <= Math.floor((z + range) / CELL); j++) {
-          for (const print of cells.get(`${i},${j}`) ?? NONE) {
-            if (Math.hypot(print.x - x, print.z - z) <= range) found.push(print);
+      for (let i = cellOf(x - range); i <= cellOf(x + range); i++) {
+        for (let j = cellOf(y - range); j <= cellOf(y + range); j++) {
+          for (let k = cellOf(z - range); k <= cellOf(z + range); k++) {
+            for (const print of cells.get(`${i},${j},${k}`) ?? NONE) {
+              if (Math.hypot(print.x - x, print.y - y, print.z - z) <= range) found.push(print);
+            }
           }
         }
       }

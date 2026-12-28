@@ -74,6 +74,8 @@ src/
 │   │   └── versions.json
 │   ├── game-audio.ts
 │   └── sounds.ts
+├── flat/
+│   └── main.ts
 ├── hud/
 │   ├── dust-envelope.test.ts
 │   ├── dust-envelope.ts
@@ -95,6 +97,43 @@ src/
 │   ├── volume-off.svg
 │   ├── volume-on.svg
 │   └── x.svg
+├── planet/
+│   ├── blasted-density.test.ts
+│   ├── blasted-density.ts
+│   ├── block-dents.test.ts
+│   ├── block-dents.ts
+│   ├── block-mesh.test.ts
+│   ├── block-mesh.ts
+│   ├── blocks.ts
+│   ├── boulders.ts
+│   ├── controls.ts
+│   ├── daytime.test.ts
+│   ├── daytime.ts
+│   ├── density.test.ts
+│   ├── density.ts
+│   ├── ground-colliders.test.ts
+│   ├── ground-colliders.ts
+│   ├── ground-query.test.ts
+│   ├── ground-query.ts
+│   ├── lattice.test.ts
+│   ├── lattice.ts
+│   ├── material.ts
+│   ├── planet-worker.ts
+│   ├── plant-cells.test.ts
+│   ├── plant-cells.ts
+│   ├── remove-floating.test.ts
+│   ├── remove-floating.ts
+│   ├── sample-block.ts
+│   ├── skirt.ts
+│   ├── sky-light.test.ts
+│   ├── sky-light.ts
+│   ├── sky.ts
+│   ├── smooth-density.test.ts
+│   ├── smooth-density.ts
+│   ├── start-place.ts
+│   ├── streaming.ts
+│   ├── thicken.test.ts
+│   └── thicken.ts
 ├── player/
 │   ├── weapon-models/
 │   │   ├── kit.ts
@@ -124,10 +163,13 @@ src/
 │   ├── sway.test.ts
 │   ├── sway.ts
 │   ├── view-model.ts
+│   ├── walker.test.ts
 │   └── walker.ts
 ├── shared/
 │   ├── config.ts
 │   ├── math.ts
+│   ├── up.test.ts
+│   ├── up.ts
 │   └── vocabulary.ts
 ├── spider-vendor/
 │   ├── plants/

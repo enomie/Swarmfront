@@ -16,16 +16,16 @@ describe('footprint log', () => {
     const log = createFootprintLog();
     log.add({ ...print(4, 4), isSoft: false });
     expect(log.forChunk(0, 0)).toHaveLength(0);
-    expect(log.within(4, 4, 1)).toHaveLength(1);
+    expect(log.within({ x: 4, y: 0, z: 4 }, 1)).toHaveLength(1);
   });
 
   it('finds prints by distance and forgets blasted ones', () => {
     const log = createFootprintLog();
     log.add(print(4, 4));
     log.add(print(300, 4));
-    expect(log.within(0, 0, 50)).toHaveLength(1);
+    expect(log.within({ x: 0, y: 0, z: 0 }, 50)).toHaveLength(1);
     log.erase({ x: 4, y: 0, z: 4 }, 2);
-    expect(log.within(0, 0, 50)).toHaveLength(0);
+    expect(log.within({ x: 0, y: 0, z: 0 }, 50)).toHaveLength(0);
     expect(log.forChunk(0, 0)).toHaveLength(0);
   });
 });

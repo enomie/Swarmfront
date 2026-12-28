@@ -1,6 +1,6 @@
 # Swarmfront
 
-Endlose sandfarbene Berg- und Schluchtenlandschaft mit Höhlen, Felsbrocken und fremdartigen Bäumen (Three.js, Rapier). Anforderungen: [REQUIREMENTS.md](REQUIREMENTS.md). Ziel: [docs/project-goal.md](docs/project-goal.md), geplantes Spiel: [docs/game-concept.md](docs/game-concept.md).
+Ein runder Planet aus sandfarbenen Bergen und Schluchten mit Höhlen und Felsbrocken (Three.js, Rapier), siehe [docs/planet.md](docs/planet.md). `flat.html` ist eine Demo der älteren flachen Landschaft mit ihren fremdartigen Bäumen. Anforderungen: [REQUIREMENTS.md](REQUIREMENTS.md). Ziel: [docs/project-goal.md](docs/project-goal.md), geplantes Spiel: [docs/game-concept.md](docs/game-concept.md).
 
 ```bash
 npm install

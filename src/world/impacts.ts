@@ -2,6 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Color, Group, Vector3 } from 'three/webgpu';
 import type { Audio } from '../audio/game-audio';
 import { BLAST, CHUNK_SIZE } from '../shared/config';
+import { upAt } from '../shared/up';
 import type { BlastLog, Crater } from '../terrain/blasts';
 import { sinkIntoDents } from '../terrain/dents';
 import { createDecals } from './decals';
@@ -14,14 +15,15 @@ const ROCK_DUST = new Color(0x9a7455);
 const RICOCHETS = ['ricochetHigh1', 'ricochetHigh2', 'ricochetLow1', 'ricochetLow2', 'ricochetBuzz'];
 
 /** What shots and explosions leave behind, depending on sand or rock. */
-export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, blasts: BlastLog, audio: Audio, isBoulder: (collider: RAPIER.Collider) => boolean) {
+export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, blasts: BlastLog | null, audio: Audio, isBoulder: (collider: RAPIER.Collider) => boolean) {
   const root = new Group();
   const particles = createParticles(rapier, world);
   const sink = (point: Vector3): void => {
+    if (!blasts) return;
     sinkIntoDents(point, blasts.forChunk(Math.floor(point.x / CHUNK_SIZE), Math.floor(point.z / CHUNK_SIZE)).dents);
   };
   // fine enough to follow a dent
-  const blastCount = (): number => blasts.all.length;
+  const blastCount = (): number => blasts?.all.length ?? 0;
   const holes = createDecals(rapier, world, 80, 8, 14, sink, blastCount);
   const scorches = createDecals(rapier, world, 8, 10, 30, sink, blastCount);
   const fire = createFire();
@@ -39,7 +41,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       particles.emit(kind, at, velocity, size * (0.5 + Math.random()), life * (0.6 + Math.random() * 0.7));
     }
   };
-  const bounce = new Vector3(), upward = new Vector3();
+  const bounce = new Vector3(), upward = new Vector3(), up = new Vector3();
 
   return {
     root,
@@ -49,12 +51,12 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       // a boulder takes only the mark: a dent would sink it below the surface
       const isHard = isBoulder(target);
       if (!isHard) {
-        blasts.add({
+        blasts?.add({
           kind: 'dent', x: point.x, y: point.y, z: point.z, nx: normal.x, ny: normal.y, nz: normal.z,
           radius: BLAST.dentRadius, depth: BLAST.dentDepth,
         });
       }
-      const isSand = surfaceKind(normal.y, isHard) === 'sand';
+      const isSand = surfaceKind(normal.dot(upAt(point, up)), isHard) === 'sand';
       fire.burst(point, normal, power);
       audio.playAt(isSand ? 'impactSand' : 'impactRock', point);
       // only rock throws a bullet off, and not every time
@@ -63,7 +65,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
         audio.playAt(take, point, { volume: 0.6 });
       }
       if (isSand) {
-        upward.set(0, 1.6, 0).add(normal).normalize();
+        upward.copy(up).multiplyScalar(1.6).add(normal).normalize();
         spray('grain', point, upward, Math.round(18 * power), 6 * power, 0.45, 0.04, 0.8);
         at.copy(point).addScaledVector(normal, 0.1);
         velocity.copy(upward).multiplyScalar(3.5 * power);
@@ -92,15 +94,16 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       const isHit = target !== null;
       const isOnWood = target === 'wood';
       const isOnBoulder = target !== null && target !== 'wood' && isBoulder(target);
-      const isSand = surfaceKind(normal.y, isOnBoulder || isOnWood) === 'sand';
+      const isSand = surfaceKind(normal.dot(upAt(point, up)), isOnBoulder || isOnWood) === 'sand';
       const ground = isSand ? DUST_SAND : ROCK_DUST;
-      const radius = isHit ? BLAST.craterRadius : 0;
-      if (isHit) blasts.add({ kind: 'crater', x: point.x, y: point.y, z: point.z, radius });
+      // without a blast log the ground stays whole
+      const radius = isHit && blasts ? BLAST.craterRadius : 0;
+      if (isHit) blasts?.add({ kind: 'crater', x: point.x, y: point.y, z: point.z, radius });
       fire.explode(point, normal, radius);
       if (!audio.playAt('rocketExplosion', point)) audio.playAt('rocketExplosionQuick', point);
       // only a little dust, the flames are the show
       for (let i = 0; i < 5; i++) {
-        velocity.set(Math.random() - 0.5, 0, Math.random() - 0.5).normalize().multiplyScalar(6).addScaledVector(normal, 1);
+        velocity.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).projectOnPlane(up).normalize().multiplyScalar(6).addScaledVector(normal, 1);
         dust.puff({ at: point, velocity, size: [0.5, 2.2], life: 0.9, opacity: 0.3, color: ground });
       }
       // embers
@@ -110,7 +113,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       // a rocket that burst in the air leaves no soot
       // the boulder is blown away, so its soot falls onto the ground below, not along the face that was hit
       // soot would hang in the air once the wood is gone
-      if (isHit && !isOnWood) scorches.add(point, isOnBoulder ? upward.set(0, 1, 0) : normal, 6.7, 0x170f0a, 0.85);
+      if (isHit && !isOnWood) scorches.add(point, isOnBoulder ? upward.copy(up) : normal, 6.7, 0x170f0a, 0.85);
     },
     /** settles what lies around new craters */
     reshape(craters: Crater[]): void {

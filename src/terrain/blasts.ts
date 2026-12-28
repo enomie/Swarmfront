@@ -74,9 +74,14 @@ export function createBlastLog() {
 
 export type BlastLog = ReturnType<typeof createBlastLog>;
 
+const isFlatBedrock = (_x: number, y: number): boolean => y <= MIN_Y + BEDROCK_HEIGHT;
+
 /** the density after all craters; the bedrock stays */
-export function carve(value: number, x: number, y: number, z: number, craters: readonly Crater[]): number {
-  if (y <= MIN_Y + BEDROCK_HEIGHT) return value;
+export function carve(
+  value: number, x: number, y: number, z: number, craters: readonly Crater[],
+  isBedrock: (x: number, y: number, z: number) => boolean = isFlatBedrock,
+): number {
+  if (isBedrock(x, y, z)) return value;
   for (const crater of craters) {
     const reach = crater.radius + BLAST.craterRoughness;
     const dx = x - crater.x, dy = y - crater.y, dz = z - crater.z;

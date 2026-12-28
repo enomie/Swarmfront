@@ -31,6 +31,9 @@ interface ViewState {
   yaw: number;
   pitch: number;
   isUnderRock: boolean;
+  /** where the world has day and night */
+  towardsSun?: Vector3;
+  daylight?: number;
   /** 0 from the hip, 1 aiming */
   aim: number;
   /** direction the weapon points, relative to the view */
@@ -54,6 +57,8 @@ function createFlash(): Mesh {
 }
 
 /** Weapon and hands, drawn over the world so they never stick into walls. */
+const flatSun = new Vector3(...SUN.direction);
+
 export function createViewModel() {
   const rifle = createRifle();
   const weapons: Record<WeaponId, WeaponModel> = { rifle, pistol: createPistol(), launcher: createLauncher() };
@@ -162,10 +167,13 @@ export function createViewModel() {
 
       // same sun direction as in the world, dimmed under rock
       shade += ((state.isUnderRock ? 0.3 : 1) - shade) * (1 - Math.exp(-3 * seconds));
-      sun.position.set(...SUN.direction).applyQuaternion(turned.copy(view.quaternion).invert());
-      sun.intensity = 2.4 * shade;
-      sky.intensity = 1.6 * shade;
-      fill.intensity = 1.6 * shade;
+      const day = state.daylight ?? 1;
+      sun.position.copy(state.towardsSun ?? flatSun).applyQuaternion(turned.copy(view.quaternion).invert());
+      sun.intensity = 2.4 * shade * day;
+      // by night only little is left to see the weapon by
+      const ambient = shade * (0.2 + 0.8 * day);
+      sky.intensity = 1.6 * ambient;
+      fill.intensity = 1.6 * ambient;
     },
   };
 }

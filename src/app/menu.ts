@@ -1,35 +1,11 @@
 import closeIcon from '../icons/x.svg?raw';
 import { onLocaleChange, t, type TextKey } from './i18n';
 
-/** key and action pairs, and plain tips */
-const CONTROLS: { title: TextKey; rows: [TextKey, TextKey][] }[] = [
-  {
-    title: 'menu.on-foot',
-    rows: [
-      ['key.click', 'action.look'],
-      ['key.wasd', 'action.walk'],
-      ['key.space', 'action.jump'],
-      ['key.shift', 'action.run'],
-      ['key.left-button', 'action.fire'],
-      ['key.right-button', 'action.aim'],
-      ['key.weapons', 'action.weapon'],
-      ['key.reload', 'action.reload'],
-      ['key.lamp', 'action.lamp'],
-      ['key.fly', 'action.fly'],
-      ['key.escape', 'action.free-mouse'],
-    ],
-  },
-  {
-    title: 'menu.flying',
-    rows: [
-      ['key.wasd', 'action.fly-move'],
-      ['key.up-down', 'action.up-down'],
-      ['key.shift', 'action.faster'],
-      ['key.fly', 'action.land'],
-    ],
-  },
-];
-const TIPS: TextKey[] = ['tip.mouse', 'tip.jetpack', 'tip.fall', 'tip.lamp'];
+/** what a page can do: key and action pairs, and plain tips */
+export interface MenuContent {
+  controls: { title: TextKey; rows: [TextKey, TextKey][] }[];
+  tips: TextKey[];
+}
 
 const add = <K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, name: K, text = ''): HTMLElementTagNameMap[K] => {
   const node = document.createElement(name);
@@ -38,7 +14,7 @@ const add = <K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, name: K
   return node;
 };
 
-export function createMenu() {
+export function createMenu({ controls, tips }: MenuContent) {
   const panel = add(document.body, 'section');
   panel.className = 'menu';
   panel.hidden = true;
@@ -56,7 +32,7 @@ export function createMenu() {
     button.title = t('menu.close');
     button.addEventListener('click', close);
     add(panel, 'h2', t('menu.controls'));
-    for (const { title, rows } of CONTROLS) {
+    for (const { title, rows } of controls) {
       add(panel, 'h3', t(title));
       const list = add(panel, 'dl');
       for (const [key, action] of rows) {
@@ -65,8 +41,8 @@ export function createMenu() {
       }
     }
     add(panel, 'h2', t('menu.tips'));
-    const tips = add(panel, 'ul');
-    for (const tip of TIPS) add(tips, 'li', t(tip));
+    const list = add(panel, 'ul');
+    for (const tip of tips) add(list, 'li', t(tip));
   });
 
   window.addEventListener('keydown', (event) => {
