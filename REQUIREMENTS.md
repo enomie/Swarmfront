@@ -79,7 +79,9 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - One atmosphere for sky, landscape and clouds: they look like one picture, the clouds do not stand on top of the haze.
 - The undersides of the clouds take the beige of the ground.
 - The planet has a radius of 7 km.
-- The terrain has levels of detail: distant ground is coarser.
+- The terrain has levels of detail: distant ground is coarser; far away it may be very coarse.
+- Loading times do not matter much.
+- Ground that cannot be seen is not computed.
 - Near the ground the planet looks like the flat landscape, in the same detail.
 
 ## Clouds

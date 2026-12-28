@@ -12,6 +12,15 @@ export const MAX_Y = 64;
 
 /** chunks visible in every direction */
 export const VIEW_RADIUS = 7;
+/** how far the ground of the planet is seen from near the ground, in meters */
+export const VIEW_DISTANCE = 500;
+/**
+ * Levels of detail of the planet: a block is split while the viewer is nearer than this many of its edges.
+ * Two gradings to compare.
+ */
+export const LOD_GRADINGS = { fine: 1.8, coarse: 1 } as const;
+export type LodGrading = keyof typeof LOD_GRADINGS;
+
 /** chunks around the viewer that get a physics collider */
 export const COLLIDER_RADIUS = 2;
 

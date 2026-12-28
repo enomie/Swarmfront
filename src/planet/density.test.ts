@@ -23,6 +23,15 @@ describe('planet', () => {
     expect(urgency(block(200), [0, 0, 0], [1, 0, 0])).toBeLessThan(urgency(block(-264), [0, 0, 0], [1, 0, 0]));
   });
 
+  it('sees 500 m far in both gradings, the coarse one with larger cells and fewer blocks', () => {
+    const eye = [30, PLANET_RADIUS + 2, 30] as const;
+    const fine = planetBlocks(eye, 'fine'), coarse = planetBlocks(eye, 'coarse');
+    const fineCells = (blocks: typeof fine): number => blocks.filter((block) => block.step === 1).length;
+    expect(fineCells(coarse)).toBeLessThan(fineCells(fine));
+    expect(fine.some((block) => block.step === 4 && block.origin[1] > 0)).toBe(true);
+    expect(coarse.length).toBeLessThan(fine.length);
+  });
+
   it('covers each place of the surface with exactly one block, fine near the viewer', () => {
     const blocks = planetBlocks([0, PLANET_RADIUS + 50, 0]);
     const holding = (p: number[]) => blocks.filter(({ origin, step }) =>

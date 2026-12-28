@@ -1,11 +1,12 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import type { BufferGeometry, Mesh, Object3D } from 'three';
-import { distanceTo, viewLimit, type Block } from './blocks';
+import { WEAPONS } from '../shared/config';
+import { distanceTo, type Block } from './blocks';
 import type { Obstacle } from './boulders';
 import type { Position } from './density';
 
-/** ground is solid as far as it is seen, so shots and rockets hit it; boulders only near, in meters */
-const REACH = viewLimit(0);
+/** ground is solid this far, so shots and rockets hit it; boulders only near, in meters */
+const REACH: number = WEAPONS.rifle.range;
 const ROCK_REACH = 96;
 /** kept a little longer, so walking to and fro on a border does not rebuild a collider */
 const KEEP = REACH + 16;

@@ -9,9 +9,8 @@ interface Region {
   chunks: Map<string, { x: number; z: number; geometry: BufferGeometry }>;
 }
 
-/** all geometries in one, each moved to the place of its chunk within the region */
-function join(region: Region): BufferGeometry {
-  const members = [...region.chunks.values()];
+/** all terrain geometries in one, each moved `eastward` and `southward` of where its vertices say */
+export function joinGeometries(members: { geometry: BufferGeometry; eastward?: number; southward?: number }[]): BufferGeometry {
   const count = (read: (geometry: BufferGeometry) => number): number =>
     members.reduce((sum, { geometry }) => sum + read(geometry), 0);
   const vertices = count((geometry) => geometry.getAttribute('position').count);
@@ -19,13 +18,14 @@ function join(region: Region): BufferGeometry {
   const sky = new Float32Array(vertices);
   const indices = new Uint32Array(count((geometry) => geometry.getIndex()!.count));
   let vertex = 0, index = 0;
-  for (const { x, z, geometry } of members) {
+  for (const { geometry, eastward = 0, southward = 0 } of members) {
     const at = geometry.getAttribute('position').array;
     positions.set(at, vertex * 3);
-    const eastward = (x - region.x * REGION_SIZE) * CHUNK_SIZE, southward = (z - region.z * REGION_SIZE) * CHUNK_SIZE;
-    for (let i = vertex * 3; i < vertex * 3 + at.length; i += 3) {
-      positions[i]! += eastward;
-      positions[i + 2]! += southward;
+    if (eastward !== 0 || southward !== 0) {
+      for (let i = vertex * 3; i < vertex * 3 + at.length; i += 3) {
+        positions[i]! += eastward;
+        positions[i + 2]! += southward;
+      }
     }
     normals.set(geometry.getAttribute('normal').array, vertex * 3);
     sky.set(geometry.getAttribute('sky').array, vertex);
@@ -40,6 +40,13 @@ function join(region: Region): BufferGeometry {
   joined.computeBoundingSphere();
   return joined;
 }
+
+/** the chunks of a region, each moved to its place within it */
+const join = (region: Region): BufferGeometry => joinGeometries([...region.chunks.values()].map(({ x, z, geometry }) => ({
+  geometry,
+  eastward: (x - region.x * REGION_SIZE) * CHUNK_SIZE,
+  southward: (z - region.z * REGION_SIZE) * CHUNK_SIZE,
+})));
 
 /**
  * Draws the terrain: a square of chunks shares one mesh, so the ground costs few draw calls. A changed chunk rebuilds

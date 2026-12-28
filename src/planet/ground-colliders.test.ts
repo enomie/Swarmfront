@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { BoxGeometry, Group, Mesh, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { WEAPONS } from '../shared/config';
 import { BLOCK_CELLS } from './blocks';
 import { createGroundColliders } from './ground-colliders';
 
@@ -41,6 +42,12 @@ describe('ground colliders', () => {
     const far = setUp(block(1));
     far.colliders.update([500, 1902, 5]);
     expect(far.ground()).toBeNull();
+  });
+
+  it('keeps the ground solid as far as the rifle shoots', () => {
+    const { colliders, ground } = setUp(block(2));
+    colliders.update([BLOCK_CELLS * 2 + WEAPONS.rifle.range - 2, 1902, 5]);
+    expect(ground()).toBeCloseTo(1901, 2);
   });
 
   it('makes near boulders solid and lets far ones go', () => {

@@ -34,6 +34,7 @@ import { createWalker } from './player/walker';
 import { BLAST, DAY_SECONDS, FOG_COLOR, LAMP_INTENSITY, SKY_COLOR, VIEW_FOV, WEAPONS } from './shared/config';
 import { makeWorldRound } from './shared/up';
 import { createBlockDents } from './planet/block-dents';
+import { createBlockRegions } from './planet/block-regions';
 import { createViewAbove } from './planet/controls';
 import { advanceTime } from './planet/daytime';
 import { createSkyLight } from './planet/sky-light';
@@ -103,7 +104,8 @@ async function start(): Promise<void> {
   });
   const sky = createSky(scene, atmosphere);
   const boulders = createBoulders(material, streaming.root);
-  scene.add(streaming.root, boulders.root);
+  const regions = createBlockRegions(material, streaming.root);
+  scene.add(streaming.root, regions.root, boulders.root);
   await Promise.all([renderer.init(), RAPIER.init()]);
   const clouds = createClouds(renderer, { radius: PLANET_RADIUS, atmosphere, groundColor: FOG_COLOR });
   scene.add(clouds.mesh);
@@ -174,6 +176,13 @@ async function start(): Promise<void> {
     const id = WEAPON_IDS[['Digit1', 'Digit2', 'Digit3'].indexOf(code)];
     if (id) selectWeapon(arsenal, id);
   });
+  // to compare the two levels of detail at the same place
+  if (import.meta.env.DEV) {
+    input.onPress((code) => {
+      if (code !== 'KeyK') return;
+      streaming.grading = streaming.grading === 'fine' ? 'coarse' : 'fine';
+    });
+  }
   input.onWheel((step) => {
     if (!above.isOn && !walker.landing.isDown) cycleWeapon(arsenal, step);
   });
@@ -238,6 +247,7 @@ async function start(): Promise<void> {
     const detonation = rockets.takeDetonation();
     if (detonation) startShake(shake, detonation.distanceTo(camera.position));
     dents.update(camera.position);
+    regions.update(camera.position.toArray());
     footprints.update(camera.position);
     impacts.update(seconds);
     hud.update(arsenal, walker.jetpack, isOnFoot);
@@ -283,8 +293,11 @@ async function start(): Promise<void> {
     // lying on the ground, the lamp would burn out the sand right in front of it
     lamp.intensity = isLampOn && !above.isOn ? LAMP_INTENSITY * (1 - stance.lower) ** 2 : 0;
     craters = streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray());
-    hint.hidden = streaming.progress >= 1;
-    hint.textContent = `${loading} ${Math.round(streaming.progress * 100)} %`;
+    const isBuilt = streaming.progress >= 1;
+    // while developing, the other grading is named so the two are not mixed up
+    const grading = import.meta.env.DEV && streaming.grading === 'fine' ? 'LOD fine' : '';
+    hint.hidden = isBuilt && !grading;
+    hint.textContent = [isBuilt ? '' : `${loading} ${Math.round(streaming.progress * 100)} %`, grading].join(' ').trim();
     clouds.sunDirection.copy(sky.towardsSun);
     clouds.render(view);
     renderer.clear();
