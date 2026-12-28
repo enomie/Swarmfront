@@ -11,7 +11,7 @@ import { PLANT_CELL, placeCell } from './plant-spots';
 const REACH = 170;
 /** plant space is laid anew after this way, before the ground falls away under it too much */
 const RECENTER = 250;
-/** how long placing plants may take per frame, in milliseconds */
+/** how long placing further plants may take per frame, in milliseconds */
 const BUDGET = 3;
 
 /** The plants around the viewer on the planet, always the same at the same place. */
@@ -53,8 +53,10 @@ export function createPlantCells(plants: Plants) {
         }
         open = [...wanted.values()].filter((cell) => !shown.has(cell.join()));
       }
-      if (isComplete) {
-        const until = performance.now() + BUDGET;
+      // with nothing standing, at the spawn point or when plant space is laid anew, all are placed at once
+      const isBare = shown.size === 0;
+      if (isComplete || isBare) {
+        const until = isBare ? Infinity : performance.now() + BUDGET;
         for (let i = open.length - 1; i >= 0 && performance.now() < until; i--) {
           const key = open[i]!.join();
           const spots = found.get(key) ?? placeCell(open[i]!, isBoulderNear);
@@ -68,6 +70,7 @@ export function createPlantCells(plants: Plants) {
       }
       for (const [key, center] of shown) plants.setSolid(key, center.distanceTo(viewer) <= (COLLIDER_RADIUS + 1) * CHUNK_SIZE);
       plants.update(0, 0, seconds);
+      if (isBare) plants.finish(0, 0);
     },
     blast(fresh: readonly Crater[]): void {
       if (fresh.length === 0) return;

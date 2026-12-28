@@ -508,6 +508,11 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
       building = null;
       show(step.value, buildingKeys);
     },
+    /** builds what is still to be drawn at once */
+    finish(centerX: number, centerZ: number): void {
+      do this.update(centerX, centerZ, 0);
+      while (building);
+    },
   };
 }
 

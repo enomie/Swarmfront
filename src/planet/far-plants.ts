@@ -19,13 +19,23 @@ const SINK = 0.6;
 const SINK_FROM = 150;
 const UP = new Vector3(0, 1, 0);
 
-/** whether a plant shows as a picture: near enough for its size, and still as it grew */
+const ground = new Quaternion(), spin = new Quaternion(), toViewer = new Vector3();
+
+/** how the picture of a plant stands: upright on the ground, its face towards the viewer */
+export function facePicture(position: Vector3, viewer: Vector3, out: Quaternion): Quaternion {
+  out.setFromUnitVectors(UP, toViewer.copy(position).normalize());
+  toViewer.copy(viewer).sub(position).applyQuaternion(ground.copy(out).invert());
+  return out.multiply(spin.setFromAxisAngle(UP, Math.atan2(toViewer.x, toViewer.z)));
+}
+
+/** whether a plant shows as a picture: far enough, near enough for its size, and still as it grew */
 export function isSeenFar(
   { id, species, position }: PlantSpot, viewer: Vector3,
   { isDamaged, craters }: { isDamaged: (id: string) => boolean; craters: readonly Crater[] },
 ): boolean {
   const reach = PLANT_SPECIES[species].isTree ? PLANT_FAR.tree : PLANT_FAR.sprout;
-  return position.distanceTo(viewer) <= reach && !isDamaged(id) && !craters.some((crater) => reaches(position, crater));
+  const away = position.distanceTo(viewer);
+  return away >= PLANT_FAR.from && away <= reach && !isDamaged(id) && !craters.some((crater) => reaches(position, crater));
 }
 
 /**
@@ -38,6 +48,8 @@ export function createFarPlants(
 ) {
   const atlas = createImpostorAtlas(renderer, plants.portraits());
   atlas.material.color.setRGB(...SHADE);
+  // of the two crossed pictures only the first is drawn, turned to the viewer
+  atlas.geometry.setDrawRange(0, 6);
   const batch = createInstanceBatch(atlas.geometry, atlas.material, CAPACITY, { picture: 1 });
   const worker = new Worker(new URL('./plant-worker.ts', import.meta.url), { type: 'module' });
   const found = new Map<string, PlantSpot[]>();
@@ -58,7 +70,7 @@ export function createFarPlants(
   };
   worker.onerror = (event) => console.error('plant worker failed', event.message);
 
-  const body = new Object3D(), turn = new Quaternion(), up = new Vector3();
+  const body = new Object3D(), up = new Vector3();
   const draw = (viewer: Vector3): void => {
     const state = { isDamaged: plants.isDamaged, craters };
     let count = 0;
@@ -72,7 +84,7 @@ export function createFarPlants(
         const sink = SINK * Math.min(1, Math.max(0, spot.position.distanceTo(viewer) - SINK_FROM) / SINK_FROM);
         up.copy(spot.position).normalize();
         body.position.copy(spot.position).addScaledVector(up, bottom - sink);
-        body.quaternion.setFromUnitVectors(UP, up).multiply(turn.setFromAxisAngle(UP, spot.turn));
+        facePicture(spot.position, viewer, body.quaternion);
         body.scale.set(half, top - bottom, half);
         batch.values.picture.setX(batch.add(body), picture);
         count++;

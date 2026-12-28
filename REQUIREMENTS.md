@@ -34,6 +34,8 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Fruits and the balls they burst into are somewhat see-through.
 - A plant whose ground is blasted away falls.
 - Plants are visible much farther away.
+- A far plant is one flat picture, not several; flat pictures are only for distant plants.
+- The spawn point is what everything is built around, terrain and flora alike: around it plants stand as 3D models from the start.
 - The plant system is maintained in `spider`; Swarmfront only uses it, and code improvements benefit every project.
 - Many rocks, large ones too.
 - Much cooler rocks that fit the terrain, lying and standing: at least three different instanced shapes, rotated and resized.

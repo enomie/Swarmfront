@@ -62,8 +62,11 @@ export const BOULDER = {
   farCapacity: 6000,
 } as const;
 
-/** how far pictures of plants are seen, in meters; low growth is too small to show as far as the ground */
-export const PLANT_FAR = { tree: VIEW_DISTANCE, sprout: 350 } as const;
+/**
+ * from where and how far pictures of plants are seen, in meters; nearer stand only full plants, and low growth
+ * is too small to show as far as the ground
+ */
+export const PLANT_FAR = { from: 90, tree: VIEW_DISTANCE, sprout: 350 } as const;
 
 /** plants: lengths in meters, ranges in chunks */
 export const PLANT = {

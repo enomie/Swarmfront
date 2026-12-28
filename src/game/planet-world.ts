@@ -44,6 +44,10 @@ export async function createPlanetWorld({ renderer, scene }: Stage, ground: Grou
   const plants = createPlants(RAPIER, physics, planetRock);
   const plantCells = createPlantCells(plants);
   const farPlants = createFarPlants(renderer, plants, plantCells);
+  // the plants around the spawn point stand before the first frame
+  const before = performance.now();
+  plantCells.update(ground.start, false, 0);
+  if (import.meta.env.DEV) console.debug(`plants at the spawn point: ${Math.round(performance.now() - before)} ms`);
   /** hard like rock: boulders and the petrified wood of plants */
   const isHard = (collider: RAPIER.Collider): boolean => colliders.isBoulder(collider) || plants.isPlant(collider);
 
