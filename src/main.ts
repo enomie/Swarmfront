@@ -18,7 +18,7 @@ import { createDust, DUST_CAVE, DUST_SAND } from './world/dust';
 import { createAiming } from './player/aiming';
 import { createSoldierSounds } from './player/soldier-sounds';
 import { createScope } from './weapon/scope';
-import { LAMP_INTENSITY, SCOPE, scopeGrowth, VIEW_FOV, WEAPONS } from './shared/config';
+import { LAMP_INTENSITY, VIEW_FOV, WEAPONS } from './shared/config';
 import { createArsenal, cycleWeapon, reloadWeapon, selectWeapon, switchLower, updateArsenal, WEAPON_IDS } from './weapon/arsenal';
 import { createRockets } from './weapon/rockets';
 import { createShake, startShake, updateShake } from './player/shake';
@@ -68,6 +68,7 @@ async function start(): Promise<void> {
   const walker = createWalker(RAPIER, world, input, chunks.isBoulder);
   const flyCamera = createFlyCamera(camera, input);
   const viewModel = createViewModel();
+  viewModel.prepare(renderer);
   const arsenal = createArsenal();
   const footsteps = createFootsteps();
   const dust = createDust();
@@ -205,11 +206,10 @@ async function start(): Promise<void> {
     renderer.clear();
     renderer.render(scene, camera);
     if (!isFlying) {
+      const optic = viewModel.optic();
+      if (optic) scope.render(renderer, scene, camera, viewModel.camera, optic, amount, direction);
       renderer.clearDepth();
       renderer.render(viewModel.scene, viewModel.camera);
-      if (arsenal.shown === 'rifle' && amount > SCOPE.appearsAt) {
-        scope.render(renderer, scene, camera, viewModel.camera, direction, mark, scopeGrowth(amount));
-      }
       screenDust.render(renderer);
     }
   });

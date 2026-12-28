@@ -1,7 +1,8 @@
 import {
   ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Scene,
-  Euler, Quaternion, SphereGeometry, Vector3,
+  Euler, PMREMGenerator, Quaternion, SphereGeometry, Vector3, type WebGPURenderer,
 } from 'three/webgpu';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SUN, type WeaponId } from '../shared/config';
 import { halfSlope } from '../shared/math';
 import { reloadPose } from './reload-motion';
@@ -51,7 +52,8 @@ function createFlash(): Mesh {
 
 /** Weapon and hands, drawn over the world so they never stick into walls. */
 export function createViewModel() {
-  const weapons: Record<WeaponId, WeaponModel> = { rifle: createRifle(), pistol: createPistol(), launcher: createLauncher() };
+  const rifle = createRifle();
+  const weapons: Record<WeaponId, WeaponModel> = { rifle, pistol: createPistol(), launcher: createLauncher() };
   const holder = new Group();
   for (const [id, { model }] of Object.entries(weapons)) {
     model.scale.setScalar(SCALE[id as WeaponId]);
@@ -77,6 +79,12 @@ export function createViewModel() {
   return {
     scene,
     camera,
+    /** reflections for the metal, rendered once */
+    prepare(renderer: WebGPURenderer): void {
+      rifle.setEnvironment(new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture);
+    },
+    /** the sight of the weapon in hand, if it has glass */
+    optic: () => held.optic,
     /** kick and muzzle flash of one round */
     shoot(weapon: WeaponId): void {
       held = weapons[weapon];
@@ -127,6 +135,7 @@ export function createViewModel() {
       aimed.set(-held.sight.x * model.scale.x, -held.sight.y * model.scale.y, held.aimDepth).applyQuaternion(turned);
       model.position.lerp(aimed, state.aim);
       model.quaternion.slerp(turned, state.aim);
+      held.showAim?.(state.aim);
 
       flash.visible = recoil > 0.6 && held.flash > 0;
       model.position.z += recoil * 0.035 * kick * (1 - 0.5 * state.aim);

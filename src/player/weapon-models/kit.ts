@@ -1,8 +1,14 @@
 import {
   BoxGeometry, BufferGeometry, CapsuleGeometry, CylinderGeometry, Group, type Material, Mesh, MeshStandardNodeMaterial, Quaternion, Vector3,
 } from 'three/webgpu';
+import type { createLens } from './sight';
 
 export type Point = [number, number, number];
+
+/** a sight with glass that shows a magnified picture */
+export interface Optic {
+  lens: ReturnType<typeof createLens>;
+}
 
 /** What the view model needs to hold and animate a weapon; muzzles point towards -z. */
 export interface WeaponModel {
@@ -22,6 +28,9 @@ export interface WeaponModel {
   grab: Vector3;
   /** size of the muzzle flash, 0 for none */
   flash: number;
+  optic?: Optic;
+  /** follows how far aiming has come in, 0..1 */
+  showAim?(amount: number): void;
   /** shows whether the magazine in the hand is filled */
   showCharge(isFresh: boolean, loaded: number): void;
 }

@@ -24,7 +24,6 @@
 
 .hud-center,
 .hud-crosshair,
-.hud-scope,
 .hud-guide {
   position: absolute;
   left: 50%;
@@ -69,31 +68,6 @@
   width: 2px;
   background: linear-gradient(to bottom, var(--visor) 10px, transparent 10px 24px, var(--visor) 24px);
 }
-
-/* housing around the lens of the rifle; the svg reaches beyond the lens, which has radius 100 of 130 */
-.hud-scope {
-  width: calc(var(--size) * 100vh);
-  height: calc(var(--size) * 100vh);
-}
-
-.hud-scope svg {
-  position: absolute;
-  inset: -15%;
-  width: 130%;
-  height: 130%;
-  overflow: visible;
-  fill: none;
-  filter: drop-shadow(0 0 14px rgb(0 0 0 / 70%));
-}
-
-.scope-shade { fill: rgb(0 10 14 / 40%); }
-.scope-body { fill: #2b3138; }
-.scope-edge { stroke: #8b929b; stroke-width: 2; }
-.scope-tab { fill: #c7922f; }
-.scope-glow { stroke: #2fd8ea; stroke-width: 2.2; }
-.scope-line { stroke: rgb(111 230 242 / 80%); stroke-width: 0.9; }
-.scope-mark { stroke: #ff5a2a; stroke-width: 1.8; }
-.scope-dot { fill: #ff5a2a; }
 
 /* mark a guided rocket flies to */
 .hud-guide {

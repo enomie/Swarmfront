@@ -54,7 +54,7 @@ export const TERMS = {
   settle: 'Correction of the generated rock: thin walls are smoothed, floating pieces removed, thin slabs thickened.',
   viewLink: 'Position and view direction of the viewer in the URL, to open the same sight again. Not: bookmark, permalink.',
   aiming: 'Looking over the sights or through the scope while the right mouse button is held. Not: ads, zooming.',
-  scope: 'Magnifying optic of the rifle, seen as a lens in the middle of the view. Not: sniper overlay.',
+  scope: 'Magnifying sight of the rifle: a housing on the model with a glass that shows the magnified world. Not: sniper overlay.',
   sights: 'Rear and front sight of the pistol. Not: irons.',
   sway: 'The weapon moving off the middle of the view by turning, walking, breathing and landing; shots go where it points. Not: recoil.',
   crosshair: 'Marker in the hud where the weapon points; the dot in the middle is where the eyes look. Not: reticle (that is inside the scope).',

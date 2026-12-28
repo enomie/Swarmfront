@@ -1,4 +1,3 @@
-import { clamp } from './math';
 
 /** app-wide settings */
 export const SEED = 1337;
@@ -151,16 +150,8 @@ export const AIM = {
   launcher: { fov: 55, sway: 1.5 },
 } as const satisfies Record<WeaponId, { fov: number; sway: number }>;
 export const VIEW_FOV = 70;
-/**
- * `size` is the lens diameter as a share of the screen height. The lens appears at `appearsAt` of aiming,
- * about as large as the sight on the rifle, and grows from there.
- */
-export const SCOPE = { magnification: 4, size: 0.5, pixels: 640, appearsAt: 0.7, startScale: 0.5 } as const;
-/** size of the lens, 0..1 of the full one, while aiming comes in */
-export const scopeGrowth = (aim: number): number => {
-  const share = clamp((aim - SCOPE.appearsAt) / (0.98 - SCOPE.appearsAt), 0, 1);
-  return SCOPE.startScale + (1 - SCOPE.startScale) * share;
-};
+/** `appearsAt` is the share of aiming at which the picture starts to show in the sight */
+export const SCOPE = { magnification: 4, pixels: 640, appearsAt: 0.7 } as const;
 /** how fast a guided rocket turns, in radians per second */
 export const GUIDE_TURN_RATE = 2.2;
 

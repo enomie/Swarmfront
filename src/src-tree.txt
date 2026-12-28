@@ -79,7 +79,6 @@ src/
 │   ├── dust-envelope.ts
 │   ├── hud.css
 │   ├── hud.ts
-│   ├── scope-frame.svg
 │   └── screen-dust.ts
 ├── icons/
 │   ├── ammunition.svg
@@ -101,7 +100,8 @@ src/
 │   │   ├── kit.ts
 │   │   ├── launcher.ts
 │   │   ├── pistol.ts
-│   │   └── rifle.ts
+│   │   ├── rifle.ts
+│   │   └── sight.ts
 │   ├── aiming.ts
 │   ├── footsteps.test.ts
 │   ├── footsteps.ts
