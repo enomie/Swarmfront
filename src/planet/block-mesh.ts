@@ -1,3 +1,5 @@
+import { MARGIN, smoothCube } from './smooth-field';
+
 export type Field = (x: number, y: number, z: number) => number;
 
 /** one entry per smoothing pass, as in the game */
@@ -21,16 +23,31 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
   const width = size + PAD * 2;
   const stride = [1, width, width * width] as const;
   const [ox, oy, oz] = origin;
-  const samples = new Float32Array(width ** 3);
-  let solid = 0;
-  for (let k = 0, at = 0; k < width; k++) {
-    for (let j = 0; j < width; j++) {
-      for (let i = 0; i < width; i++, at++) {
-        samples[at] = field(ox + (i - PAD) * step, oy + (j - PAD) * step, oz + (k - PAD) * step);
-        if (samples[at]! > 0) solid++;
+  /** thin walls and tears are only fine enough to see with small cells */
+  const margin = step <= 4 ? MARGIN : 0;
+  const wide = width + margin * 2;
+  const raw = new Float32Array(wide ** 3);
+  for (let k = 0, at = 0; k < wide; k++) {
+    for (let j = 0; j < wide; j++) {
+      for (let i = 0; i < wide; i++, at++) {
+        const shift = PAD + margin;
+        raw[at] = field(ox + (i - shift) * step, oy + (j - shift) * step, oz + (k - shift) * step);
       }
     }
   }
+  let samples = raw;
+  if (margin > 0) {
+    const smoothed = smoothCube(raw, wide);
+    samples = new Float32Array(width ** 3);
+    for (let k = 0; k < width; k++) {
+      for (let j = 0; j < width; j++) {
+        const row = margin + wide * (j + margin + wide * (k + margin));
+        samples.set(smoothed.subarray(row, row + width), width * (j + width * k));
+      }
+    }
+  }
+  let solid = 0;
+  for (const value of samples) if (value > 0) solid++;
 
   const positions: number[] = [];
   const normals: number[] = [];

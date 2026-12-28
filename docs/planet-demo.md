@@ -11,4 +11,4 @@ Click to look around, WASD to walk, Shift to run, Space to jump and hold for the
 
 The game is not touched; the demo only reads parts of it (noise, math, config, sand grain, boulder shapes). It is not part of the production build.
 
-Missing compared with the game: settling of thin walls (there may be floating pieces), plants, footprints, weapons and sound.
+Missing compared with the game: removal of floating rock, plants, footprints, weapons and sound.

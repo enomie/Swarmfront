@@ -9,3 +9,6 @@ self.onmessage = ({ data: { origin, step } }: MessageEvent<Block>) => {
   const block: BuiltBlock = addSkirt(meshBlock(origin, BLOCK_CELLS, field, step), step * 2);
   self.postMessage(block, { transfer: [block.positions.buffer, block.normals.buffer, block.indices.buffer] });
 };
+
+// jobs are only sent once this has arrived, so none is lost while the worker still loads
+self.postMessage(null);

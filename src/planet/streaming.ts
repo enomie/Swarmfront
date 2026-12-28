@@ -44,12 +44,18 @@ export function createStreaming(material: Material) {
   const workers = Array.from({ length: Math.max(1, Math.min(8, navigator.hardwareConcurrency - 1)) }, () => {
     const worker = new Worker(new URL('./planet-worker.ts', import.meta.url), { type: 'module' });
     let current: Block | undefined;
+    let isReady = false;
     const next = (): void => {
-      if (current) return;
+      if (!isReady || current) return;
       current = queue.pop();
       if (current) worker.postMessage(current);
     };
-    worker.onmessage = ({ data }: MessageEvent<BuiltBlock>) => {
+    worker.onmessage = ({ data }: MessageEvent<BuiltBlock | null>) => {
+      if (!data) {
+        isReady = true;
+        next();
+        return;
+      }
       const mesh = createMesh(data);
       built.set(blockKey(current!), mesh);
       // while nothing is shown yet, every block appears as soon as it is ready
@@ -61,6 +67,7 @@ export function createStreaming(material: Material) {
       }
       next();
     };
+    worker.onerror = (event) => console.error('planet worker failed', event.message);
     return next;
   });
 

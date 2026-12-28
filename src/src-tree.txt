@@ -106,6 +106,8 @@ src/
 │   ├── planet-worker.ts
 │   ├── rocks.ts
 │   ├── sky.ts
+│   ├── smooth-field.test.ts
+│   ├── smooth-field.ts
 │   ├── streaming.ts
 │   ├── walker.test.ts
 │   └── walker.ts
