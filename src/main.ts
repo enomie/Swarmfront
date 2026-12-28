@@ -105,7 +105,7 @@ async function start(): Promise<void> {
   const boulders = createBoulders(material, streaming.root);
   scene.add(streaming.root, boulders.root);
   await Promise.all([renderer.init(), RAPIER.init()]);
-  const clouds = createClouds(renderer, { radius: PLANET_RADIUS, atmosphere });
+  const clouds = createClouds(renderer, { radius: PLANET_RADIUS, atmosphere, groundColor: FOG_COLOR });
   scene.add(clouds.mesh);
   // no gravity of its own: down is different everywhere on a planet
   const world = new RAPIER.World({ x: 0, y: 0, z: 0 });

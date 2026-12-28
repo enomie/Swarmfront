@@ -17,6 +17,8 @@ export interface CloudOptions {
   resolution?: number;
   sunColor?: number;
   skyColor?: number;
+  groundColor?: number;
+  groundTint?: number;
   atmosphere?: Atmosphere | null;
 }
 

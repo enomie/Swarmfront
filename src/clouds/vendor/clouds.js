@@ -35,12 +35,17 @@ export const CLOUD_DEFAULTS = {
   resolution: 0.5,
   sunColor: 0xfff1dc,
   skyColor: 0x8fa7c4,
+  /** what lies below lights the undersides in this colour, this strongly (0..1) */
+  groundColor: 0xd9b48a,
+  groundTint: 0.75,
   /** from `createAtmosphere`: the clouds then fade into the same air as the ground */
   atmosphere: null,
 };
 
 const FRAY = 0.5;
 const SINK = 0.5;
+/** height in the layer up to which the ground's colour reaches */
+const TINT_HEIGHT = 0.75;
 /** optical depth of a full cloud straight through the layer */
 const THICKNESS = 11;
 /** looks towards the sun: distance and the length each stands for, in layer thicknesses */
@@ -64,6 +69,11 @@ export function createClouds(renderer, options = {}) {
   const sunColor = uniform(new Color(set.sunColor));
   const skyColor = uniform(new Color(set.skyColor));
   const strength = uniform(1);
+  // as bright as white, so the tint changes the hue and not the light
+  const ground = new Color(set.groundColor);
+  const luminance = ground.r * 0.2126 + ground.g * 0.7152 + ground.b * 0.0722;
+  const tint = uniform(new Vector3(ground.r, ground.g, ground.b).divideScalar(luminance).subScalar(1)
+    .multiplyScalar(set.groundTint).addScalar(1));
   /** meters a pixel of the march covers per meter of distance */
   const pixel = uniform(0.002);
 
@@ -159,6 +169,8 @@ export function createClouds(renderer, options = {}) {
       const light = vec2(0).toVar();
       /** distance, weighted by what each step covers */
       const depth = float(0).toVar();
+      /** how much of what is seen lies low in the layer */
+      const low = float(0).toVar();
       const t = range.x.toVar();
       const before = float(0).toVar();
       Loop({ start: int(1), end: int(set.steps), condition: '<=' }, ({ i }) => {
@@ -179,6 +191,7 @@ export function createClouds(renderer, options = {}) {
           const w = through.mul(float(1).sub(passed)).toVar();
           through.mulAssign(passed);
           depth.addAssign(next.sub(step.mul(0.5)).mul(w));
+          low.addAssign(float(1).sub(smoothstep(0, TINT_HEIGHT, layerHeight(middle))).mul(w));
           const tau = sunDepth(middle, wide).toVar();
           const day = dot(upOf(middle), sunDirection).toVar();
           // single scattering plus two weaker, wider octaves for light scattered many times
@@ -192,6 +205,7 @@ export function createClouds(renderer, options = {}) {
       });
       const cover = float(1).sub(through);
       let lit = sunColor.mul(light.x).add(skyColor.mul(light.y));
+      lit = lit.mul(mix(vec3(1), tint, low.div(max(cover, 1e-4))));
       const hazy = set.atmosphere;
       if (hazy) {
         const at = eye.add(direction.mul(depth.div(max(cover, 1e-4))));
