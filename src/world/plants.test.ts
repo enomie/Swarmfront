@@ -1,6 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Vector3 } from 'three/webgpu';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { Line3, Vector3 } from 'three/webgpu';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { growPlant, movePlant, placeOrgans } from '../spider-vendor/plants/core';
 import { CHUNK_SIZE, PLANT } from '../shared/config';
 import { column } from '../flat/density';
@@ -58,6 +58,14 @@ describe('plants', () => {
     const shoot = () => plants.hit(stem.clone().add(new Vector3(8, 0, 0)), new Vector3(-1, 0, 0), 20);
     return { world, plants, load, stem, isSolid, run, shoot };
   };
+
+  it('passes a group of plants far from the shot with one look', () => {
+    const { plants, stem } = create();
+    const looks = vi.spyOn(Line3.prototype, 'closestPointToPoint');
+    expect(plants.hit(stem.clone().add(new Vector3(0, 500, 0)), new Vector3(1, 0, 0), 20)).toBeNull();
+    expect(looks).toHaveBeenCalledTimes(1);
+    looks.mockRestore();
+  });
 
   it('has solid stems only where the wood is thick', () => {
     const { world, stem, isSolid } = create();

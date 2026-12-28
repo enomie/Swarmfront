@@ -61,6 +61,8 @@ interface Patch {
   z: number;
   trees: Tree[];
   isSolid: boolean;
+  /** around all its trees, for quick misses; worked out when first asked for after a change */
+  bounds: Sphere | null;
 }
 
 interface Falling {
@@ -220,8 +222,22 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
 
   /** brings colliders and bounds up to date */
   const refresh = (tree: Tree): void => {
-    solidify(tree, patchOf(tree)?.isSolid ?? false);
+    const patch = patchOf(tree);
+    solidify(tree, patch?.isSolid ?? false);
     tree.bounds = boundsOf(tree.wreck);
+    if (patch) patch.bounds = null;
+  };
+
+  const corner = new Vector3();
+  const around = (trees: readonly Tree[]): Sphere => {
+    const box = new Box3();
+    for (const { bounds: { center, radius } } of trees) {
+      // a tree with no wood left has an empty sphere
+      if (radius < 0) continue;
+      box.expandByPoint(corner.copy(center).addScalar(radius));
+      box.expandByPoint(corner.copy(center).addScalar(-radius));
+    }
+    return box.getBoundingSphere(new Sphere());
   };
 
   /** the piece has landed: from here on it is part of the wreck */
@@ -347,7 +363,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
       }
       return [{ spot, foot, wreck, bounds: boundsOf(wreck), colliders: [] }];
     });
-    patches.set(key, { x, z, trees, isSolid: false });
+    patches.set(key, { x, z, trees, isSolid: false, bounds: null });
     isDirty = true;
   }
 
@@ -418,8 +434,10 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
       const way = direction.clone().applyQuaternion(spaceBack);
       const start = toLocal(origin);
       axis.set(start, end.copy(start).addScaledVector(way, length));
-      for (const { trees } of patches.values()) {
-        for (const tree of trees) {
+      for (const patch of patches.values()) {
+        const group = (patch.bounds ??= around(patch.trees));
+        if (group.radius < 0 || axis.closestPointToPoint(group.center, true, onAxis).distanceTo(group.center) > group.radius + FRUIT_REACH) continue;
+        for (const tree of patch.trees) {
           const { center, radius } = tree.bounds;
           if (axis.closestPointToPoint(center, true, onAxis).distanceTo(center) > radius + FRUIT_REACH) continue;
           const { plant } = tree.wreck;
