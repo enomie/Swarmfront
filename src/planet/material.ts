@@ -1,7 +1,7 @@
 import { Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, RepeatWrapping } from 'three/webgpu';
 import type { Node } from 'three/webgpu';
 import {
-  abs, cameraPosition, color, cos, float, mix, mx_noise_float, normalWorldGeometry, positionWorld, sin, smoothstep,
+  abs, cameraPosition, color, cos, float, Fn, If, mix, mx_noise_float, normalWorldGeometry, positionWorld, sin, smoothstep,
   texture, transformNormalToView, vec3,
 } from 'three/tsl';
 import { buildGrain, GRAIN_SIZE } from '../world/sand-grain';
@@ -27,6 +27,21 @@ function createGrain(): DataTexture {
   grain.generateMipmaps = true;
   grain.needsUpdate = true;
   return grain;
+}
+
+/** the layered rock of the game, its layers lying round the centre */
+function rockColor(at: Node<'vec3'>, radius: Node<'float'>): Node<'vec3'> {
+  const height = radius.add(mx_noise_float(at.mul(0.08)).mul(1.6));
+  const broad = sin(height.mul(0.9)).mul(0.5).add(0.5);
+  const fine = mx_noise_float(vec3(at.x.mul(0.05), height.mul(1.7), at.z.mul(0.05))).mul(0.5).add(0.5);
+  return mix(mix(color(new Color(0x6e4a32)), color(new Color(0xa9774c)), broad), color(new Color(0xc99c69)), smoothstep(0.55, 0.8, fine))
+    .mul(mx_noise_float(at.mul(0.9)).mul(0.12).add(1));
+}
+
+/** the sand of the game; `shade` is that of the grain */
+function sandColor(at: Node<'vec3'>, shade: Node<'float'>): Node<'vec3'> {
+  return mix(color(new Color(0xc98f5c)), color(new Color(0xe2bd85)), mx_noise_float(at.mul(0.03)).mul(0.5).add(0.5))
+    .mul(shade.sub(0.5).mul(0.14).add(1));
 }
 
 /** The terrain look of the game, with "up" pointing away from the centre of the planet. */
@@ -59,23 +74,32 @@ export function createPlanetMaterial(): MeshStandardNodeMaterial {
     const arg = at.dot(vec3(...direction)).mul(wave).add(sin(turn).mul(bend));
     return vec3(...direction).mul(wave).add(side.mul(cos(turn).mul(bend * curve))).mul(cos(arg).mul(spacing));
   };
-  const patch = mx_noise_float(at.mul(0.23)).mul(1.5).add(0.5).clamp(0, 1);
-  const fine = windLine(LINES[0]).mul(LINES[0].share).mul(patch).add(windLine(LINES[1]).mul(LINES[1].share).mul(patch.oneMinus())).mul(1.6);
-  const lines = windLine(LINES[2]).mul(LINES[2].share).add(fine.mul(fineNear));
-  const level = smoothstep(0.9, 0.98, normalWorldGeometry.dot(up));
-  const slope3 = lines.mul(level.mul(RIPPLE_HEIGHT)).add(grainSlope.mul(GRAIN_HEIGHT));
-  // only the part along the ground tilts the normal
-  const slope = slope3.sub(up.mul(slope3.dot(up))).mul(near).mul(flat);
-  material.normalNode = transformNormalToView(normalWorldGeometry.sub(slope).normalize());
+  material.normalNode = Fn(() => {
+    // textures are read outside the branch, where their sharpness can be worked out
+    const grain = grainSlope.toVar();
+    const amount = near.mul(flat).toVar();
+    const tilt = vec3(0).toVar();
+    // far sand and rock skip the ripples
+    If(amount.greaterThan(0), () => {
+      const patch = mx_noise_float(at.mul(0.23)).mul(1.5).add(0.5).clamp(0, 1);
+      const fine = windLine(LINES[0]).mul(LINES[0].share).mul(patch).add(windLine(LINES[1]).mul(LINES[1].share).mul(patch.oneMinus())).mul(1.6);
+      const lines = windLine(LINES[2]).mul(LINES[2].share).add(fine.mul(fineNear));
+      const level = smoothstep(0.9, 0.98, normalWorldGeometry.dot(up));
+      const slope = lines.mul(level.mul(RIPPLE_HEIGHT)).add(grain.mul(GRAIN_HEIGHT));
+      // only the part along the ground tilts the normal
+      tilt.assign(slope.sub(up.mul(slope.dot(up))).mul(amount));
+    });
+    return transformNormalToView(normalWorldGeometry.sub(tilt).normalize());
+  })();
 
-  const height = radius.add(mx_noise_float(at.mul(0.08)).mul(1.6));
-  const broad = sin(height.mul(0.9)).mul(0.5).add(0.5);
-  const fineLayer = mx_noise_float(vec3(at.x.mul(0.05), height.mul(1.7), at.z.mul(0.05))).mul(0.5).add(0.5);
-  const rock = mix(mix(color(new Color(0x6e4a32)), color(new Color(0xa9774c)), broad), color(new Color(0xc99c69)), smoothstep(0.55, 0.8, fineLayer))
-    .mul(mx_noise_float(at.mul(0.9)).mul(0.12).add(1));
-  const sand = mix(color(new Color(0xc98f5c)), color(new Color(0xe2bd85)), mx_noise_float(at.mul(0.03)).mul(0.5).add(0.5))
-    .mul(shade.sub(0.5).mul(0.14).add(1));
   const depth = smoothstep(float(-26), float(-4), radius.sub(PLANET_RADIUS)).mul(0.45).add(0.55);
-  material.colorNode = mix(rock, sand, flat).mul(depth);
+  material.colorNode = Fn(() => {
+    const share = flat.toVar();
+    // each colour is only computed where it is seen, its noise is the costly part
+    const rock = vec3(0).toVar(), sand = vec3(0).toVar();
+    If(share.lessThan(1), () => void rock.assign(rockColor(at, radius)));
+    If(share.greaterThan(0), () => void sand.assign(sandColor(at, shade)));
+    return mix(rock, sand, share).mul(depth);
+  })();
   return material;
 }
