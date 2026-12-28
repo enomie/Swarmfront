@@ -5,7 +5,7 @@ export const SEED = 1337;
 /** edge length of a chunk in meters (one density cell is one meter) */
 export const CHUNK_SIZE = 32;
 /** chunks along each side of the square that is drawn with one mesh */
-export const REGION_SIZE = 2;
+export const REGION_SIZE = 3;
 export const MIN_Y = -32;
 export const MAX_Y = 64;
 
@@ -56,7 +56,10 @@ export const BOULDER = {
 export const PLANT = {
   /** places tried per chunk, and the part of them that gets one */
   places: 8,
-  share: 0.5,
+  share: 0.4,
+  /** part of the chunks with a tree, and what it keeps free */
+  treeShare: 0.3,
+  treeRoom: 2.5,
   /** ground at least this level */
   flatness: 0.85,
   /** kept free around the foot */
@@ -64,7 +67,7 @@ export const PLANT = {
   /** grown forms of each species */
   variants: 3,
   /** chunks around the viewer whose plants are drawn */
-  range: 2,
+  range: 4,
   salt: 9000,
 } as const;
 

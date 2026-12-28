@@ -9,10 +9,11 @@ import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from './pla
 
 /** growing costs far more than copying, so a few forms of each species are grown once */
 function growVariants(name: PlantSpeciesName): GrownPlant[] {
-  const definition = PLANT_SPECIES[name];
+  const { definition, scale } = PLANT_SPECIES[name];
+  const mount = { point: new Vector3(), up: new Vector3(0, 1, 0), scale };
   return Array.from({ length: PLANT.variants }, (_, i) => {
     const seed = i + 1;
-    const nodes = growPlant(definition, seed);
+    const nodes = growPlant(definition, seed, mount);
     return { nodes, leaves: placeLeaves(nodes, definition, seed), organs: placeOrgans(nodes, definition, seed) };
   });
 }
@@ -36,7 +37,7 @@ export function createPlants() {
 
   const standing = ({ species, variant, position, turn }: PlantSpot): FieldPlant => {
     const { nodes, leaves, organs } = movePlant(variants[species][variant]!, position, turn);
-    const { settings, shape } = PLANT_SPECIES[species];
+    const { settings, shape } = PLANT_SPECIES[species].definition;
     return { nodes, organs: organs ?? [], bark: shape.bark, foliage: { leaves, shape: settings.leafShape, droop: settings.leafDroop } };
   };
 

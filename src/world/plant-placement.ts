@@ -3,7 +3,10 @@ import { CHUNK_SIZE, PLANT, SEED } from '../shared/config';
 import { random } from '../terrain/noise';
 import type { ChunkMesh } from '../terrain/surface-nets';
 import { isOpenGround } from './open-ground';
-import { PLANT_SPECIES_NAMES, type PlantSpeciesName } from './plant-species';
+import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from './plant-species';
+
+const TREES = PLANT_SPECIES_NAMES.filter((name) => PLANT_SPECIES[name].isTree);
+const SPROUTS = PLANT_SPECIES_NAMES.filter((name) => !PLANT_SPECIES[name].isTree);
 
 /** where a plant stands */
 export interface PlantSpot {
@@ -26,20 +29,34 @@ export function placePlants(
 ): PlantSpot[] {
   const spots: PlantSpot[] = [];
   const count = positions.length / 3;
-  for (let n = 0; n < PLANT.places && count > 0; n++) {
-    // other salts than the boulders use, so plants do not follow them
-    const roll = (salt: number): number => random(chunkX, chunkZ, PLANT.salt + n * 8 + salt, SEED);
-    const i = Math.floor(roll(0) * count) * 3;
-    if (normals[i + 1]! < PLANT.flatness || roll(1) > PLANT.share) continue;
+  // other salts than the boulders use, so plants do not follow them
+  const roll = (salt: number): number => random(chunkX, chunkZ, PLANT.salt + salt, SEED);
+
+  /** puts a plant on a mesh corner picked by the rolls from `salt` on, if it has room there */
+  const put = (names: readonly PlantSpeciesName[], salt: number, room: number): boolean => {
+    const i = Math.floor(roll(salt) * count) * 3;
+    if (normals[i + 1]! < PLANT.flatness) return false;
     const position = new Vector3(chunkX * CHUNK_SIZE + positions[i]!, positions[i + 1]!, chunkZ * CHUNK_SIZE + positions[i + 2]!);
-    if (!isOpenGround(position, PLANT.room)) continue;
-    if (boulders.some((b) => Math.hypot(b.position.x - position.x, b.position.z - position.z) < b.reach + PLANT.room)) continue;
+    if (!isOpenGround(position, room)) return false;
+    const isNear = (other: Vector3, reach: number): boolean => Math.hypot(other.x - position.x, other.z - position.z) < reach + room;
+    if (boulders.some((b) => isNear(b.position, b.reach)) || spots.some((s) => isNear(s.position, 0))) return false;
     spots.push({
-      species: PLANT_SPECIES_NAMES[Math.floor(roll(2) * PLANT_SPECIES_NAMES.length)]!,
-      variant: Math.floor(roll(3) * PLANT.variants),
+      species: names[Math.floor(roll(salt + 1) * names.length)]!,
+      variant: Math.floor(roll(salt + 2) * PLANT.variants),
       position,
-      turn: roll(4) * Math.PI * 2,
+      turn: roll(salt + 3) * Math.PI * 2,
     });
+    return true;
+  };
+
+  if (count === 0) return spots;
+  // at most one tree, with a few tries to find it a place
+  if (roll(0) < PLANT.treeShare) {
+    for (let n = 0; n < PLANT.places && !put(TREES, 4 + n * 4, PLANT.treeRoom); n++);
+  }
+  for (let n = 0; n < PLANT.places; n++) {
+    const salt = 100 + n * 8;
+    if (roll(salt) <= PLANT.share) put(SPROUTS, salt + 1, PLANT.room);
   }
   return spots;
 }

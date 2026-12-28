@@ -134,13 +134,13 @@ export function* plantFieldSteps(
   const direction = new Vector3();
   const start = new Vector3();
   for (const { nodes, bark = 'brown' } of plants) {
-    const { dark, light, marks } = BARKS[bark];
+    const { dark, light, marks, stem = STEM_COLOR, young = YOUNG_COLOR } = BARKS[bark];
     const barkData = [dark.r, dark.g, dark.b, marks, light.r, light.g, light.b];
     const thickest = nodes[0]?.radius ?? 1;
     const thinnest = nodes.reduce((least, node) => Math.min(least, node.radius), thickest);
     for (const node of nodes) {
       if (ball > 0 && ball % NODES_PER_STEP === 0) yield;
-      color.copy(YOUNG_COLOR).lerp(STEM_COLOR, Math.sqrt((node.radius - thinnest) / (thickest - thinnest || 1)));
+      color.copy(young).lerp(stem, Math.sqrt((node.radius - thinnest) / (thickest - thinnest || 1)));
       const size = node.ballRadius;
       matrix.makeScale(size, size, size).setPosition(node.position);
       balls?.setMatrixAt(ball, matrix);
@@ -180,9 +180,9 @@ export function* plantFieldSteps(
 
   for (const [shape, organs] of groupOrgans(plants)) {
     const mesh = instances(createOrganGeometry(shape), materials().organs, organs.length);
-    // too small for their shadows to be worth a second draw
-    mesh.castShadow = false;
-    mesh.userData.isShadowless = true;
+    // apart from the broad discs too small for their shadows to be worth a second draw
+    mesh.castShadow = shape === 'disc';
+    mesh.userData.isShadowless = !mesh.castShadow;
     loose.push({ mesh, ranges: rangesOf(plants, (plant) => plant.organs?.filter((organ) => organ.shape === shape).length ?? 0) });
     for (let first = 0; first < organs.length; first += LEAVES_PER_STEP) {
       yield;
