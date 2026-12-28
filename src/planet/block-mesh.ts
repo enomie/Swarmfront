@@ -1,5 +1,6 @@
 import type { Field } from './field-slope';
-import { sampleBlock } from './sample-block';
+import { removeFloating } from './remove-floating';
+import { sampleBlock, sampleCube } from './sample-block';
 
 /** one entry per smoothing pass, as in the game */
 const SMOOTHING = [0.6, 0.6];
@@ -19,12 +20,14 @@ export interface BlockMesh {
  * Surface nets on a cube of `size` cells of `step` meters, starting at `origin`. The game's mesher is bound
  * to its flat chunks, so the planet demo has this small one.
  */
-export function meshBlock(origin: readonly [number, number, number], size: number, field: Field, step = 1): BlockMesh {
+export function meshBlock(origin: readonly [number, number, number], size: number, field: Field, step = 1, isSettled = false): BlockMesh {
   // extra samples on both sides, so neighbouring blocks share their border vertices
   const width = size + PAD * 2;
   const stride = [1, width, width * width] as const;
   const [ox, oy, oz] = origin;
   const samples = sampleBlock(origin, width, PAD, field, step);
+  // coarse blocks have the plain ground, where nothing floats
+  if (isSettled && step === 1) removeFloating(sampleCube(samples, width, [ox - PAD, oy - PAD, oz - PAD], field));
   let solid = 0;
   for (const value of samples) if (value > 0) solid++;
 

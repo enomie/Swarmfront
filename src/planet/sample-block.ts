@@ -1,4 +1,6 @@
 import type { Field } from './field-slope';
+import { MAX_DEPTH, PLANET_RADIUS } from './field';
+import type { SampleCube } from './remove-floating';
 import { MARGIN, smoothCube } from './smooth-field';
 import { thicken, THICKEN_MARGIN } from './thicken';
 
@@ -35,4 +37,22 @@ export function sampleBlock(
     }
   }
   return samples;
+}
+
+/** edge of the cubes sampled beyond a block */
+const BESIDE = 8;
+
+/** The samples of a fine block for `removeFloating`, which also asks for samples around it. */
+export function sampleCube(values: Float32Array, width: number, origin: readonly [number, number, number], field: Field): SampleCube {
+  const beyond = new Map<string, Float32Array>();
+  const sample = (i: number, j: number, k: number): number => {
+    if (i >= 0 && i < width && j >= 0 && j < width && k >= 0 && k < width) return values[i + width * (j + width * k)]!;
+    const place = [origin[0] + i, origin[1] + j, origin[2] + k] as const;
+    const corner = place.map((v) => Math.floor(v / BESIDE) * BESIDE) as [number, number, number];
+    const key = corner.join();
+    let cube = beyond.get(key);
+    if (!cube) beyond.set(key, (cube = sampleBlock(corner, BESIDE, 0, field, 1)));
+    return cube[place[0] - corner[0] + BESIDE * (place[1] - corner[1] + BESIDE * (place[2] - corner[2]))]!;
+  };
+  return { values, width, origin, sample, core: PLANET_RADIUS - MAX_DEPTH };
 }

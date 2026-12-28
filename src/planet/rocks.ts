@@ -1,12 +1,11 @@
 import {
-  BufferGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Quaternion, Vector3, type Material,
+  BufferGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Quaternion, Raycaster, Vector3, type Material, type Object3D,
 } from 'three/webgpu';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SEED } from '../shared/config';
 import { random } from '../terrain/noise';
 import { BOULDER_KINDS, boulderSurface, LOOKS, type BoulderKind } from '../world/boulder-shapes';
-import { fieldSlope } from './field-slope';
-import { ground, PLANET_RADIUS, planetDensity } from './field';
+import { ground, PLANET_RADIUS } from './field';
 import type { Obstacle } from './walker';
 
 /** edge of the lattice cells that hold at most one group of boulders */
@@ -16,11 +15,6 @@ const CAPACITY = 1500;
 const UP = new Vector3(0, 1, 0);
 /** flat enough to lie on, as in the game */
 const FLAT = 0.85;
-
-/** how much the ground at a point faces up: 1 level, 0 a wall */
-function levelness(at: Vector3, up: Vector3): number {
-  return new Vector3(...fieldSlope(planetDensity, at.x, at.y, at.z, 0.5)).normalize().dot(up);
-}
 
 function createGeometry(kind: BoulderKind): BufferGeometry {
   const ball = new IcosahedronGeometry(1, kind === 'rubble' ? 1 : 4);
@@ -36,18 +30,37 @@ function createGeometry(kind: BoulderKind): BufferGeometry {
   return geometry;
 }
 
-/** the ground along a direction, or null over a cave mouth or a canyon wall */
-function surfaceAlong(direction: Vector3): Vector3 | null {
+const ray = new Raycaster();
+
+/** where the drawn ground is below a point, if it is flat enough there to lie on */
+function groundBelow(terrain: Object3D, above: Vector3, up: Vector3): number | null {
+  ray.set(above, up.clone().negate());
+  ray.far = 12;
+  const hit = ray.intersectObject(terrain, true)[0];
+  return hit?.face && hit.face.normal.dot(up) >= FLAT ? hit.point.length() : null;
+}
+
+/**
+ * Where a boulder of this width rests: on the lowest of the ground under its middle and its rim, so no
+ * edge hangs in the air. Null where there is no flat ground.
+ */
+function restingPlace(terrain: Object3D, direction: Vector3, width: number): Vector3 | null {
   const { height } = ground(direction.x * PLANET_RADIUS, direction.y * PLANET_RADIUS, direction.z * PLANET_RADIUS);
-  const top = PLANET_RADIUS + height + 2.5;
-  const solid = (r: number): boolean => planetDensity(direction.x * r, direction.y * r, direction.z * r) > 0;
-  if (solid(top)) return null;
-  for (let r = top - 0.4; r > top - 5; r -= 0.4) if (solid(r)) return direction.clone().multiplyScalar(r + 0.2);
-  return null;
+  const above = direction.clone().multiplyScalar(PLANET_RADIUS + height + 4);
+  const middle = groundBelow(terrain, above, direction);
+  if (middle === null) return null;
+  const side = new Vector3(1, 0, 0).cross(direction).normalize();
+  let lowest = middle;
+  for (let n = 0; n < 4; n++) {
+    const rim = groundBelow(terrain, above.clone().addScaledVector(side.applyAxisAngle(direction, Math.PI / 2), width), direction);
+    if (rim === null || middle - rim > width) return null;
+    lowest = Math.min(lowest, rim);
+  }
+  return direction.clone().multiplyScalar(lowest);
 }
 
 /** Boulders around the viewer, one instanced mesh per kind; always the same at the same place. */
-export function createRocks(material: Material) {
+export function createRocks(material: Material, terrain: Object3D) {
   const root = new Group();
   const meshes = Object.fromEntries(BOULDER_KINDS.map((kind) => {
     const mesh = new InstancedMesh(createGeometry(kind), material, CAPACITY);
@@ -64,10 +77,10 @@ export function createRocks(material: Material) {
 
   const put = (kind: BoulderKind, direction: Vector3, size: number, angle: number): void => {
     const mesh = meshes[kind];
-    const at = surfaceAlong(direction);
-    if (!at || mesh.count >= CAPACITY || levelness(at, direction) < FLAT) return;
     turn.setFromUnitVectors(UP, direction).multiply(twist.setFromAxisAngle(UP, angle));
     const half = LOOKS[kind].extent.map((value) => value * size) as [number, number, number];
+    const at = restingPlace(terrain, direction, Math.min(half[0], half[2]) * 0.7);
+    if (!at || mesh.count >= CAPACITY) return;
     at.addScaledVector(direction, half[1] * 0.4);
     mesh.setMatrixAt(mesh.count++, matrix.compose(at, turn, new Vector3(size, size, size)));
     if (kind === 'rubble') return;

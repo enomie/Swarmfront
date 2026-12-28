@@ -7,7 +7,7 @@ export type BuiltBlock = BlockMesh;
 
 self.onmessage = ({ data: { origin, step } }: MessageEvent<Block>) => {
   const field = (x: number, y: number, z: number): number => planetDensity(x, y, z, step);
-  const mesh = meshBlock(origin, BLOCK_CELLS, field, step);
+  const mesh = meshBlock(origin, BLOCK_CELLS, field, step, true);
   const block: BuiltBlock = step > 1 ? addSkirt(mesh, step * 2) : mesh;
   self.postMessage(block, { transfer: [block.positions.buffer, block.normals.buffer, block.indices.buffer] });
 };

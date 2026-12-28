@@ -106,6 +106,8 @@ src/
 │   ├── main.ts
 │   ├── material.ts
 │   ├── planet-worker.ts
+│   ├── remove-floating.test.ts
+│   ├── remove-floating.ts
 │   ├── rocks.ts
 │   ├── sample-block.ts
 │   ├── skirt.ts

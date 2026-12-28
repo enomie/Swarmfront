@@ -27,7 +27,7 @@ async function start(): Promise<void> {
   const sky = createSky(scene);
   const material = createPlanetMaterial();
   const streaming = createStreaming(material);
-  const rocks = createRocks(material);
+  const rocks = createRocks(material, streaming.root);
   scene.add(streaming.root, rocks.root);
 
   const resize = (): void => {
@@ -69,7 +69,8 @@ async function start(): Promise<void> {
       orbit.aspect = camera.aspect;
       orbit.updateProjectionMatrix();
       controls.update();
-    } else {
+    } else if (streaming.progress === 1) {
+      // boulders stand on the drawn ground, so it has to be there
       rocks.update(walk.position);
     }
     rocks.root.visible = !isAbove;
