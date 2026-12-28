@@ -12,7 +12,7 @@ Spiders, animals and destructible plants in Swarmfront. All of it comes from the
 |---|---|
 | Creature motion and data | `spider`, `src/core/`, `src/shared/` |
 | Creature drawing | `spider`, `src/render/`, separated from the demo scenery |
-| Animals (being built on `feat/tiger`) | `spider`, `src/animals/` |
+| Animals | `spider`, `src/animals/` |
 | Plant system, new plant shapes | `spider`, `src/plants/` |
 | Common building blocks of both | `spider`, one new module |
 | Alien plant species, where things spawn and grow, AI, damage, sounds | Swarmfront |
@@ -52,5 +52,6 @@ Creatures and animals follow afterwards: sync of the creature kit, instanced dra
 ## Risks
 
 - No splitting of files in `spider` while another feature branch there changes them.
-- The frame rate with many creatures is unknown until step 5.
-- Creatures need solid ground around them, also far from the player; checked in step 4.
+- The frame rate with many creatures is unknown.
+- Creatures need solid ground around them, also far from the player.
+- The draw call limit leaves little room for creatures.

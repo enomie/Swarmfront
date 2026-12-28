@@ -1,20 +1,33 @@
 # Planet
 
-The world of the game: the landscape with its caves wrapped into a round planet. The start page `index.html` opens it; `flat.html` is the demo of the old flat landscape, for walking and looking only.
+The world of the game: the landscape with its caves wrapped into a round planet. The start page `index.html` opens it; `flat.html` is the demo of the old flat landscape, for walking, flying and looking only.
 
 Controls are listed in the menu at the top right.
 
+## Levels of detail
+
+The planet is built from cubic blocks around the viewer. A block has the same number of cells whatever its size, so far ground has larger cells.
+
+- Which distance gets which cell size is a grading; the gradings, the sight distance and the radius are set in `src/shared/config.ts` and `src/planet/density.ts`. While developing, the K key switches between the gradings.
+- The coarsest cells show only the plain ground, without rock layers and caves. Far blocks have no cave light.
+- Craters appear in the finer blocks, shot holes and pressed footprints only in the finest.
+- Skirts hide the gaps between cell sizes.
+- Blocks away from the viewer are drawn joined; physics and searches still use the single blocks.
+- The ground is solid as far as the rifle shoots. Boulders and plants reach less far than the ground is seen.
+
+## Files
+
 - `src/planet/density.ts`, `lattice.ts`: landscape and caves around a centre; what changes slowly is computed on a grid
 - `src/planet/blocks.ts`, `streaming.ts`, `planet-worker.ts`: which blocks are needed, built in workers
-- `src/planet/block-regions.ts`: blocks away from the viewer drawn joined, for few draw calls
+- `src/planet/block-regions.ts`: the joined drawing of blocks
 - `src/planet/sample-block.ts`, `smooth-density.ts`, `thicken.ts`, `remove-floating.ts`, `block-mesh.ts`, `skirt.ts`: from the density to a mesh
 - `src/planet/blasted-density.ts`, `block-dents.ts`: craters in the density, shot holes and prints pressed into the drawn blocks
 - `src/planet/material.ts`, `sky.ts`, `boulders.ts`, `ground-query.ts`: the look, with up pointing away from the centre
 - `src/planet/sky-light.ts`, `daytime.ts`: how much sky a place sees, and where the sun stands
 - `src/planet/plant-cells.ts`: where plants stand; the plants themselves are those of `src/world/plants.ts`
-- `src/clouds/vendor/`: the clouds and the one air of sky, ground and clouds, a copy of the shared kit (`npm run sync:clouds`), never edited here
 - `src/planet/ground-colliders.ts`: the drawn ground, and the boulders near by, solid for the physics
 - `src/main.ts`, `src/planet/start-place.ts`, `controls.ts`: scene, where one starts and which way is down, the view from above
+- `src/clouds/vendor/`: the clouds and the one air of sky, ground and clouds, a copy of the shared kit (`npm run sync:clouds`), never edited here
 - the soldier is the one of the flat demo, `src/player/walker.ts`, told where up is
 - weapons, effects, footprints, hud and sound are those of the game; `src/shared/up.ts` tells them which way is up
 - `src/flat/main.ts`: the flat demo

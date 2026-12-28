@@ -7,4 +7,4 @@ npm install
 npm run dev
 ```
 
-Port: siehe `vite.config.ts`. `npm test` startet die Tests, `npm run build` erzeugt `dist/`. `npm run sync:spider` holt die gemeinsamen Teile aus dem Projekt `spider`.
+Port: siehe `vite.config.ts`. `npm test` startet die Tests, `npm run build` erzeugt `dist/`. `npm run sync:audio`, `sync:clouds` und `sync:spider` erneuern die Kopien der gemeinsamen Projekte.

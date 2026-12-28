@@ -1,6 +1,6 @@
 # Game concept: Swarmfront
 
-A first person shooter in the endless canyon landscape: futuristic human soldiers against spiders and other creatures living in this world. Own name, creatures, soldiers and weapons; the reference pictures only guide the mood. Status: walking in first person, the three weapons with reloading, the ammunition display and the three kinds of trees are built; everything else is concept only.
+A first person shooter on a round planet of canyons and caves: futuristic human soldiers against spiders and other creatures living in this world. Own name, creatures, soldiers and weapons; the reference pictures only guide the mood. What is built is listed in [project-goal.md](project-goal.md).
 
 ## Players
 
@@ -35,7 +35,7 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 
 - Futuristic ballistic weapons: rifle, pistol and rocket launcher.
 - Pistol: single shots, several magazines. Rocket launcher: rockets in magazines (numbers: `src/shared/config.ts`).
-- Rifle: 130 rounds per magazine, 4 magazines carried on the body.
+- Rifle: large magazines, several carried on the body.
 - When empty, the soldier has to walk to a supply point to restock.
 
 ## Impacts

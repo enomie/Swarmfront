@@ -7,15 +7,19 @@ npm install
 npm run dev
 ```
 
-Port: see `vite.config.ts`. `npm test` runs the tests, `npm run build` writes `dist/`. `npm run sync:spider` copies the shared parts of the `spider` project.
+Port: see `vite.config.ts`. `npm test` runs the tests, `npm run build` writes `dist/`.
 
-- `src/planet/` – the planet: density, meshing in workers, look and walking
+- `src/planet/` – the planet: ground with levels of detail built in workers, its look, sky and time of day
 - `src/flat/` – the demo of the flat landscape
-- `src/terrain/` – density field and meshing (runs in workers)
-- `src/world/` – chunk streaming and colliders, material with sand ripples and grain, boulders (shapes, placement, instancing), trees and shrubs (species, placement, drawing), sky, dust and impacts
-- `src/player/` – walking and the first person view of weapon and hands
+- `src/terrain/` – density field, meshing, blasts and dents
+- `src/world/` – material, boulders, trees and shrubs, footprints, dust and impacts; chunk streaming of the flat demo
+- `src/player/` – walking, jetpack, landing and the first person view of weapon and hands
 - `src/weapon/` – weapons, magazines, shots and rockets
 - `src/hud/` – helmet visor and screen dust
+- `src/audio/` – sounds and voices of the game, with generated copies of the shared audio projects
+- `src/clouds/` – generated copy of the shared clouds and atmosphere
 - `src/app/` – input, fly camera, toolbar, menu and texts
 - `src/shared/` – settings and vocabulary
-- `src/spider-vendor/` – generated copy of the plant system of `spider`, never edited here
+- `src/spider-vendor/` – generated copy of the plant system of `spider`
+
+Generated copies are never edited here; `npm run sync:audio`, `sync:clouds` and `sync:spider` renew them.
