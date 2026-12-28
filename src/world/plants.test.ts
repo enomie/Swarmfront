@@ -64,6 +64,26 @@ describe('plants', () => {
     expect(PLANT_SPECIES.greatTree.isTree).toBe(true);
   });
 
+  it('carries the soldier on the fruits of the great tree, until they burst', () => {
+    const { world, plants, run } = create();
+    const balls = (): RAPIER.Collider[] => {
+      const found: RAPIER.Collider[] = [];
+      world.forEachCollider((collider) => { if (collider.shape.type === RAPIER.ShapeType.Ball) found.push(collider); });
+      return found;
+    };
+    const before = balls();
+    expect(before.length).toBeGreaterThan(0);
+    // the first one that no wood hides from below
+    const strike = before.map((ball) => {
+      const { x, y, z } = ball.translation();
+      const from = new Vector3(x, y - (ball.shape as RAPIER.Ball).radius - 0.2, z);
+      return plants.hit(from, new Vector3(0, 1, 0), 1);
+    }).find((hit) => hit?.isFruit)!;
+    strike.strike();
+    run(0.1);
+    expect(balls().length).toBeLessThan(before.length);
+  });
+
   it('breaks under enough shots and stays broken when the chunk comes back', () => {
     const { world, plants, load, stem, isSolid, shoot, run } = create();
     // some wood well above the foot, where the soldier's shot can still reach

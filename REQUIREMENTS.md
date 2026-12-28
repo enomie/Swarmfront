@@ -29,6 +29,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Fruits burst when hit, by shots, rockets or the fall of their branch, into small balls that land on the terrain; the splats disappear again. This costs hardly any draw calls.
 - A hit breaks a plant where it struck: only the hit piece vanishes, what was above it falls, the rest stays standing.
 - Thick stems and limbs of plants are solid; thin parts are walked through.
+- The soldier can stand and walk on the fruits of the great tree.
 - A plant whose ground is blasted away falls.
 - The plant system is maintained in `spider`; Swarmfront only uses it, and code improvements benefit every project.
 - Many rocks, large ones too.
