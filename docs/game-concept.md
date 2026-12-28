@@ -1,6 +1,6 @@
 # Game concept: Swarmfront
 
-A first person shooter in the endless canyon landscape: futuristic human soldiers against spiders and other creatures living in this world. Own name, creatures, soldiers and weapons; the reference pictures only guide the mood. Status: walking in first person, the three weapons with reloading and the ammunition display are built; everything else is concept only.
+A first person shooter in the endless canyon landscape: futuristic human soldiers against spiders and other creatures living in this world. Own name, creatures, soldiers and weapons; the reference pictures only guide the mood. Status: walking in first person, the three weapons with reloading, the ammunition display and the three kinds of trees are built; everything else is concept only.
 
 ## Players
 
@@ -27,7 +27,8 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 - Every kind of hostile spider has its own kind of tree; the fruits hanging on it belong to that spider.
 - The larger the spider, the larger its tree: the great tree with the pale fruits belongs to the largest spider.
 - As many kinds of trees as kinds of hostile spiders (three, if there are three).
-- What the fruits do in the game is open. Only the trees exist so far.
+- The trees, each with its own fruits, stand in the landscape (kinds: `src/world/plant-species.ts`); they cannot be destroyed or walked into yet.
+- What the fruits do in the game is open. The spiders are not integrated yet.
 
 ## Weapons and ammunition
 

@@ -1,6 +1,6 @@
 # Plan: creatures and plants from `spider`
 
-Status: proposal, nothing built yet. Wishes are recorded in [REQUIREMENTS.md](../REQUIREMENTS.md).
+Status: plants are in the game, creatures are not started. Wishes are recorded in [REQUIREMENTS.md](../REQUIREMENTS.md).
 
 ## Goal
 
@@ -30,13 +30,15 @@ Decided by the owner: plants come into Swarmfront first, creatures and animals l
 
 Each step ends runnable, tested, committed, and is shown to the owner before the next one starts.
 
-| Step | Project | Content | Visible afterwards |
+| Step | Project | Content | State |
 |---|---|---|---|
-| 1 | Swarmfront | Sync script and first copy of `src/plants/`; a few existing plant kinds on the terrain, drawn together per terrain region | Plants in the canyons |
-| 2 | spider | Move the generic part of breaking (falling, colliders, splinters) into `src/plants/` | Nothing new in spider |
-| 3 | Swarmfront | Shots and rockets destroy plants; a plant whose ground is blasted away falls | Destructible plants |
-| 4 | spider | New alien plant shapes on the demo page | Alien forms |
-| 5 | Swarmfront | Alien species tuned, earthly ones removed | Final vegetation |
+| 1 | Swarmfront | Sync script, copy of `src/plants/`, plants on the terrain | done |
+| 2 | spider | Move the generic part of breaking (falling, colliders, splinters) into `src/plants/` | open |
+| 3 | Swarmfront | Shots and rockets destroy plants; a plant whose ground is blasted away falls; soldiers collide with thick stems | open |
+| 4 | spider | Alien forms of the plant system: glowing fruits, smooth stems without joint balls, stouter stems, own stem looks | done |
+| 5 | Swarmfront | One tree kind per spider kind; earthly plants removed | done |
+
+So far a plant only disappears when a rocket takes its ground.
 
 Creatures and animals follow afterwards: sync of the creature kit, instanced drawing, one spider in the canyon, then more kinds, behaviors and attacks. Merging of common building blocks happens in `spider` along the way.
 
@@ -55,6 +57,5 @@ Creatures and animals follow afterwards: sync of the creature kit, instanced dra
 
 ## Open questions
 
-- Alien plant species? Proposal: bulb stalk (open sand), tendril bush (foot of walls), rare spine column, glow cluster (caves).
 - Do soldiers collide with thick stems? Proposal: yes, thin parts are walked through.
 - Do broken plant pieces stay? Proposal: while the place is loaded.
