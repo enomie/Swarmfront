@@ -49,5 +49,7 @@
   "tip.fall": "A fall from high up knocks you down.",
   "tip.lamp": "The lamp helps in caves.",
   "key.right-button": "Right button",
-  "action.aim": "Aim, guide rockets"
+  "action.aim": "Aim, guide rockets",
+  "key.view-above": "M",
+  "action.view-above": "View from above"
 }

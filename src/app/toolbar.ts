@@ -5,17 +5,17 @@ import volumeOffIcon from '../icons/volume-off.svg?raw';
 import volumeOnIcon from '../icons/volume-on.svg?raw';
 import { isAudioMuted, toggleMute } from './audio';
 import { getLocale, onLocaleChange, setLocale, t, type Locale } from './i18n';
-import { createMenu } from './menu';
+import { createMenu, type MenuContent } from './menu';
 import './toolbar.css';
 
 const SEGMENTS: Locale[] = ['de', 'en'];
 
 /** Language, audio, fullscreen and menu in the top right corner. */
-export function createToolbar(): void {
+export function createToolbar(content: MenuContent): void {
   const root = document.createElement('div');
   root.className = 'toolbar';
   document.body.append(root);
-  const menu = createMenu();
+  const menu = createMenu(content);
 
   const createButton = (parent: HTMLElement, onClick: () => void): HTMLButtonElement => {
     const button = document.createElement('button');

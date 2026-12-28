@@ -74,6 +74,8 @@ src/
 │   │   └── versions.json
 │   ├── game-audio.ts
 │   └── sounds.ts
+├── flat/
+│   └── main.ts
 ├── hud/
 │   ├── dust-envelope.test.ts
 │   ├── dust-envelope.ts
@@ -108,7 +110,6 @@ src/
 │   ├── ground-query.ts
 │   ├── lattice.test.ts
 │   ├── lattice.ts
-│   ├── main.ts
 │   ├── material.ts
 │   ├── planet-worker.ts
 │   ├── remove-floating.test.ts
