@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
+import { BLAST } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
-import { skyView } from '../terrain/sky-view';
+import { SKY_REACH, skyView } from '../terrain/sky-view';
 import { blastedDensity } from './blasted-density';
 
 const Y = new Vector3(0, 1, 0);
@@ -23,4 +24,34 @@ export function createSkyLight(craters: readonly Crater[], near: readonly [numbe
   };
   return (x: number, y: number, z: number, nx: number, ny: number, nz: number): number =>
     skyView(x, y, z, nx, ny, nz, isRock, turn);
+}
+
+type Look = ReturnType<typeof createSkyLight>;
+
+/** a vertex within its block, to 1/64 m, as one number */
+const placeKey = (positions: Float32Array, at: number, origin: readonly [number, number, number]): number =>
+  origin.reduce((key, low, axis) => key * 16384 + Math.round((positions[at + axis]! - low) * 64) + 4096, 0);
+
+/**
+ * The sky every vertex sees. Where a vertex was there before and no new crater is in the reach of its rays, what it
+ * saw then still holds.
+ */
+export function bakeSky(
+  { positions: p, normals: n }: { positions: Float32Array; normals: Float32Array },
+  origin: readonly [number, number, number], seen: Look,
+  before?: { positions: Float32Array; sky: Float32Array }, fresh: readonly Crater[] = [],
+): Float32Array {
+  const known = new Map<number, number>();
+  if (before) {
+    for (let v = 0; v < before.sky.length; v++) known.set(placeKey(before.positions, v * 3, origin), before.sky[v]!);
+  }
+  const sky = new Float32Array(p.length / 3);
+  for (let v = 0; v < sky.length; v++) {
+    const x = p[v * 3]!, y = p[v * 3 + 1]!, z = p[v * 3 + 2]!;
+    const isChanged = fresh.some((crater) =>
+      Math.hypot(x - crater.x, y - crater.y, z - crater.z) < crater.radius + BLAST.craterRoughness + SKY_REACH);
+    const old = isChanged ? undefined : known.get(placeKey(p, v * 3, origin));
+    sky[v] = old ?? seen(x, y, z, n[v * 3]!, n[v * 3 + 1]!, n[v * 3 + 2]!);
+  }
+  return sky;
 }
