@@ -25,24 +25,21 @@ function species(
 }
 
 /** size of the trees */
-const TREE_SCALE = 22;
+const TREE_SCALE = 6.5;
 
-/** an old, withered olive tree: short twisted trunk, a few heavy crooked limbs */
+/** the broadleaf tree of the plant system, withered like an old olive tree: slim, gnarled and finely branched */
 const olive = (settings: Partial<PlantSettings>, shape: Partial<PlantShape>): PlantSpecies => species(TREE_SCALE, true,
-  { height: 0.45, branching: 0.7, gnarl: 0.8, growthDirection: 0.2, branchAngle: 65, thickness: 2.3, ballSize: 1,
-    crownStart: 0.3, crownShape: 'free', lignification: 1, fruitDensity: 1, ...settings },
-  { minSegments: 9, maxSegments: 13, segmentLength: 0.2, branchLength: 1.1, maxOrder: 2, tipRadius: 0.018,
-    leafReach: 1.3, irregularity: 0.9, isFruitAtTips: true, bark: 'sand', ...shape });
+  { height: 0.6, branching: 0.95, gnarl: 0.5, growthDirection: 0.25, branchAngle: 55, thickness: 1.1, ballSize: 1,
+    crownStart: 0.25, crownShape: 'round', lignification: 1, ...settings },
+  { irregularity: 0.8, isFruitAtTips: true, bark: 'sand', ...shape });
 
 export const PLANT_SPECIES = {
   /** a few large glowing balls */
-  orbTree: olive({ branching: 0.8, fruitShape: 'orb', fruitColor: '#e8ad5c', fruitSize: 1 }, { fruitLength: 0.12 }),
+  orbTree: olive({ fruitShape: 'orb', fruitColor: '#e8ad5c', fruitDensity: 0.1 }, { fruitLength: 0.2 }),
   /** many small ones */
-  beadTree: olive({ branching: 0.95, fruitShape: 'orb', fruitColor: '#e6d392', fruitSize: 1 },
-    { maxOrder: 3, fruitLength: 0.05, isFruitAtTips: false, leafReach: 4 }),
+  beadTree: olive({ fruitShape: 'orb', fruitColor: '#e6d392', fruitDensity: 0.5 }, { fruitLength: 0.06 }),
   /** thin pointed thorns that glow */
-  thornTree: olive({ branching: 0.85, growthDirection: 0.45, fruitShape: 'spike', fruitColor: '#e08a55', fruitSize: 1 },
-    { fruitLength: 0.14, isFruitAtTips: false }),
+  thornTree: olive({ growthDirection: 0.45, fruitShape: 'spike', fruitColor: '#e08a55', fruitDensity: 0.35 }, { fruitLength: 0.22 }),
   /** a dry, crooked stick near the ground */
   drySprout: species(0.9, false,
     { height: 0.2, branching: 0.9, gnarl: 0.9, growthDirection: 0.5, branchAngle: 60, thickness: 1.4, crownShape: 'free',
