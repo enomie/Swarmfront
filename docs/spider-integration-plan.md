@@ -24,25 +24,21 @@ One sync script copies all shared parts from the committed state of `spider` and
 
 Plants and creatures follow the same idea (nodes, tapered segments, joint balls) but keep their own data: a plant is a static tree, a creature is a body chain with limbs solved every tick. Shared are only the blocks underneath: segment geometry, hit test, collision capsule and, if the comparison supports it, drawing.
 
-## Steps
+## Steps: plants first
+
+Decided by the owner: plants come into Swarmfront first, creatures and animals later. The draw call limit of [REQUIREMENTS.md](../REQUIREMENTS.md) holds in every step.
 
 Each step ends runnable, tested, committed, and is shown to the owner before the next one starts.
 
 | Step | Project | Content | Visible afterwards |
 |---|---|---|---|
-| 1 | spider | Review the creature, animal and plant code; report the findings, the owner decides what gets fixed | A list of findings |
-| 2 | spider | Common building blocks in one module; split the large creature files into clear parts, behavior unchanged | Nothing new: spider behaves as before |
-| 3 | spider | Separate creature drawing from the demo scenery; move the generic part of plant breaking into `src/plants/` | Nothing new |
-| 4 | Swarmfront | Sync script and first copy; one spider walks the canyon, its walls and caves | A spider |
-| 5 | Swarmfront | Shoot the spider; several kinds and animals; measure how many the frame rate allows | Creatures to fight |
-| 6 | Swarmfront | A few existing plant kinds on the terrain, destructible | Plants |
-| 7 | spider | New alien plant shapes on the demo page | Alien forms |
-| 8 | Swarmfront | Alien species tuned, earthly ones removed | Final vegetation |
-| 9 | both | Behaviors and attacks as planned in `spider`: motion there, decisions here | Spiders that act and attack |
+| 1 | Swarmfront | Sync script and first copy of `src/plants/`; a few existing plant kinds on the terrain, drawn together per terrain region | Plants in the canyons |
+| 2 | spider | Move the generic part of breaking (falling, colliders, splinters) into `src/plants/` | Nothing new in spider |
+| 3 | Swarmfront | Shots and rockets destroy plants; a plant whose ground is blasted away falls | Destructible plants |
+| 4 | spider | New alien plant shapes on the demo page | Alien forms |
+| 5 | Swarmfront | Alien species tuned, earthly ones removed | Final vegetation |
 
-## Order while animals are being built
-
-Merging and splitting (step 2) waits until the gecko work is in `main` of `spider`; a second animal shows what is really common. Until then: the spider path (ground filter, cost of resting creatures, separating the creature drawing, sync, one spider in the canyon).
+Creatures and animals follow afterwards: sync of the creature kit, instanced drawing, one spider in the canyon, then more kinds, behaviors and attacks. Merging of common building blocks happens in `spider` along the way.
 
 ## Rules for clean code
 
