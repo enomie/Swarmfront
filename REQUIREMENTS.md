@@ -122,6 +122,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 ## Technical
 
+- The code is clean, modular and fit for the future.
 - Three.js for rendering, Rapier for physics.
 - UI texts in English and German.
 - The URL carries the current view, so the same sight can be opened again.
