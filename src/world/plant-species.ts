@@ -26,18 +26,26 @@ function species(
   };
 }
 
-/** size of the trees */
+/** size of the great tree; the other trees are measured against it */
 const TREE_SCALE = 5.7;
 
 /** the broadleaf tree of the plant system, withered like an old olive tree: slim, gnarled and finely branched */
-const olive = (settings: Partial<PlantSettings>, shape: Partial<PlantShape>): PlantSpecies => species(TREE_SCALE, true,
+const olive = (scale: number, settings: Partial<PlantSettings>, shape: Partial<PlantShape>): PlantSpecies => species(scale, true,
   { height: 0.6, branching: 0.52, gnarl: 0.5, growthDirection: 0.25, branchAngle: 55, thickness: 1.5, ballSize: 1,
     crownStart: 0.25, crownShape: 'round', lignification: 1, ...settings },
   { irregularity: 0.8, isFruitAtTips: true, stemGirth: 3.5, bark: 'sand', ...shape });
 
+/** one kind of tree for each kind of hostile spider, the larger for the larger one */
 export const PLANT_SPECIES = {
-  /** carries a few large glowing balls */
-  orbTree: { footBall: 1.1, ...olive({ fruitShape: 'orb', fruitColor: '#e6d6a6', fruitDensity: 1 }, { fruitLength: 0.78 }) },
+  /** pale fruits of the largest spider */
+  greatTree: { footBall: 1.1, ...olive(TREE_SCALE, { fruitShape: 'orb', fruitColor: '#e6d6a6', fruitDensity: 1 }, { fruitLength: 0.78 }) },
+  /** violet-red fruits of the medium spider, on limbs that reach out level */
+  mediumTree: {
+    footBall: 1.1,
+    ...olive(TREE_SCALE * 0.6,
+      { fruitShape: 'orb', fruitColor: '#b0486e', fruitDensity: 1, growthDirection: 0, branchAngle: 85, crownShape: 'free', crownStart: 0.35 },
+      { fruitLength: 0.55, branchLength: 0.95 }),
+  },
   /** a dry, crooked stick near the ground */
   drySprout: species(0.9, false,
     { height: 0.2, branching: 0.9, gnarl: 0.9, growthDirection: 0.5, branchAngle: 60, thickness: 1.4, crownShape: 'free',

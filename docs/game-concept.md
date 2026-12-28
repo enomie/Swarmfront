@@ -22,6 +22,13 @@ A first person shooter in the endless canyon landscape: futuristic human soldier
 - Other creatures of this world besides spiders.
 - Spiders come from the separate `spider` project (not integrated yet).
 
+## Trees and spiders
+
+- Every kind of hostile spider has its own kind of tree; the fruits hanging on it belong to that spider.
+- The larger the spider, the larger its tree: the great tree with the pale fruits belongs to the largest spider.
+- As many kinds of trees as kinds of hostile spiders (three, if there are three).
+- What the fruits do in the game is open. Only the trees exist so far.
+
 ## Weapons and ammunition
 
 - Futuristic ballistic weapons: rifle, pistol and rocket launcher.
