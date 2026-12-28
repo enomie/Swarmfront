@@ -166,6 +166,12 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
         tree.colliders.push(collider);
       }
     }
+    if (!PLANT_SPECIES[tree.spot.species].hasSolidFruits) return;
+    for (const { position, size } of plant?.organs ?? []) {
+      const collider = world.createCollider(rapier.ColliderDesc.ball(size / 2).setTranslation(position.x, position.y, position.z));
+      handles.add(collider.handle);
+      tree.colliders.push(collider);
+    }
   };
 
   const boundsOf = ({ plant, pieces }: Wreck): Sphere => {
@@ -200,6 +206,8 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
     splash(organs, along);
     tree.wreck.plant = removeOrgans(plant, organs);
     wrecks.set(keyOf(tree.spot), tree.wreck);
+    // no standing on what has burst
+    if (PLANT_SPECIES[tree.spot.species].hasSolidFruits) refresh(tree);
     for (const organ of organs) {
       drawn?.hideOrgan(drawnKeys.indexOf(tree), organ);
       for (const standIn of standIns) if (standIn.owner === tree) standIn.mesh.hideOrgan(0, organ);
