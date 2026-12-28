@@ -99,6 +99,8 @@ src/
 │   ├── weapon-models/
 │   │   ├── kit.ts
 │   │   ├── launcher.ts
+│   │   ├── merge-static.test.ts
+│   │   ├── merge-static.ts
 │   │   ├── pistol.ts
 │   │   ├── rifle.ts
 │   │   └── sight.ts

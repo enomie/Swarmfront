@@ -56,6 +56,7 @@ export function createPistol(): WeaponModel {
   box(0.05, 0.018, 0.082, accent, [0, -0.162, 0.05]);
   // on the base plate, clear of the grip surface
   const gauge = box(0.004, 0.008, 0.06, glow, [-0.0262, -0.162, 0.05]);
+  gauge.userData.isLive = true;
   into(model);
 
   // right hand: web behind the grip, fingers round its front, thumb along the left side

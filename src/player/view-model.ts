@@ -1,12 +1,14 @@
 import {
-  ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Scene,
+  type BufferGeometry, ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Scene,
   Euler, PMREMGenerator, Quaternion, SphereGeometry, Vector3, type WebGPURenderer,
 } from 'three/webgpu';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SUN, type WeaponId } from '../shared/config';
 import { halfSlope } from '../shared/math';
 import { reloadPose } from './reload-motion';
 import type { WeaponModel } from './weapon-models/kit';
+import { mergeStatic } from './weapon-models/merge-static';
 import { createLauncher } from './weapon-models/launcher';
 import { createPistol } from './weapon-models/pistol';
 import { createRifle } from './weapon-models/rifle';
@@ -39,13 +41,14 @@ interface ViewState {
 function createFlash(): Mesh {
   const flash = new Mesh(new SphereGeometry(0.03, 8, 6), new MeshBasicNodeMaterial({ color: 0xfff2b0 }));
   const flame = new MeshBasicNodeMaterial({ color: 0xff8a1f, transparent: true, opacity: 0.9, depthWrite: false });
+  const spikes: BufferGeometry[] = [];
   for (let i = 0; i < 6; i++) {
     const angle = (i / 6) * Math.PI * 2;
     const out = new Vector3(Math.cos(angle), Math.sin(angle), i % 2 ? -0.7 : -1.4).normalize();
-    const spike = new Mesh(new ConeGeometry(0.018, 0.11, 5).translate(0, 0.055, 0), flame);
-    spike.quaternion.setFromUnitVectors(UP, out);
-    flash.add(spike);
+    const turn = new Quaternion().setFromUnitVectors(UP, out);
+    spikes.push(new ConeGeometry(0.018, 0.11, 5).translate(0, 0.055, 0).applyQuaternion(turn));
   }
+  flash.add(new Mesh(mergeGeometries(spikes)!, flame));
   flash.visible = false;
   return flash;
 }
@@ -56,6 +59,7 @@ export function createViewModel() {
   const weapons: Record<WeaponId, WeaponModel> = { rifle, pistol: createPistol(), launcher: createLauncher() };
   const holder = new Group();
   for (const [id, { model }] of Object.entries(weapons)) {
+    mergeStatic(model);
     model.scale.setScalar(SCALE[id as WeaponId]);
     holder.add(model);
   }

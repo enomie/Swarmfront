@@ -108,6 +108,7 @@ export function createRifle(): WeaponModel & { setEnvironment(environment: Textu
   merged(magazine, gun, [drum(0.112, 0.022, -0.05), drum(0.112, 0.022, 0.05), drum(0.045, 0.158)]);
   // charge strip on the side the eye sees
   const gauge = merged(magazine, glow, [block(0.003, 0.012, 0.09, -0.08, -0.19, -0.1)]);
+  gauge.userData.isLive = true;
 
   // the sight, after the sketch: long body on a thin base and a small mount block
   const sight = new Group();
