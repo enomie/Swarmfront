@@ -39,7 +39,7 @@ The base is sound: small focused solvers, deterministic plant core, clean data d
 | C2 | Jump, charge, fixed-step loop, turning and trail code is written twice | `core/`, `animals/core/` |
 | C3 | Ray against tapered segment is written twice | `core/severing.ts`, `plants/core/breaking.ts` |
 | C4 | Instanced "tapered segment and ball" drawing would serve plants and creatures (also solves B3) | `plants/render/`, `render/` |
-| C5 | Creature drawing is tied to the demo sky and sun | `render/` |
+| C5 | Fixed: creature drawing is tied to the demo sky and sun | `render/` |
 | C6 | Tests of the creature core need fixtures from the demo world | `core/` |
 
 Kept separate on purpose: plant and creature data, leg and leg-pair hit logic, the two body-path models, cat footwork.
