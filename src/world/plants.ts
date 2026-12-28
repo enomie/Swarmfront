@@ -41,7 +41,8 @@ function growVariants(name: PlantSpeciesName): GrownPlant[] {
 
 const ORIGIN = new Vector3(), UP = new Vector3(0, 1, 0);
 
-const reaches = (position: Vector3, crater: Crater): boolean =>
+/** whether a crater takes the ground of a plant that stands here */
+export const reaches = (position: Vector3, crater: Crater): boolean =>
   Math.hypot(position.x - crater.x, position.y - crater.y, position.z - crater.z) < crater.radius + PLANT.room / 2;
 
 /** a plant of a chunk */
@@ -368,6 +369,10 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock?: 
     root,
     isPlant,
     isNotPlant,
+    /** whether a plant has been damaged, so it no longer looks as it grew */
+    isDamaged: (id: string): boolean => wrecks.has(id),
+    /** every grown form, upright at the origin: species by species, variant by variant */
+    portraits: (): FieldPlant[] => PLANT_SPECIES_NAMES.flatMap((name) => variants[name].map((plant) => fieldPlant(name, plant))),
     /** (re)places the plants of a chunk */
     set(
       key: string, x: number, z: number, ground: ChunkMesh,

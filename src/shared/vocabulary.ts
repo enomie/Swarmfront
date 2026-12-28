@@ -78,6 +78,7 @@ export const TERMS = {
   blockRegion: 'Neighbouring blocks away from the viewer drawn as one mesh (planet only; chunk regions in the flat demo).',
   plantSpace: 'Where plants grow, break and fall with +y as up; laid against the ground around the viewer (planet only).',
   spot: 'Where a plant or boulder belongs, computed from seed and density alone; the same for everyone.',
+  impostor: 'Flat picture of a plant standing in for it far away. Not: billboard.',
   batch: 'Many copies of one look drawn in one draw call (instance batch, sprite batch).',
   lattice: 'Grid on which slowly changing parts of the density are computed, interpolated in between (planet only).',
   skirt: 'Strip hung below the rim of a coarse block, hiding the gap to its neighbour (planet only).',

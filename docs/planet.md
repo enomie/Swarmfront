@@ -13,7 +13,7 @@ The planet is built from cubic blocks around the viewer. A block has the same nu
 - Craters appear in the finer blocks, shot holes and pressed footprints only in the finest.
 - Skirts hide the gaps between cell sizes.
 - Blocks away from the viewer are drawn joined; physics and searches still use the single blocks.
-- The ground is solid as far as the rifle shoots. Boulders and plants reach less far than the ground is seen.
+- The ground is solid as far as the rifle shoots. Boulders reach less far than the ground is seen; beyond the full plants, flat pictures stand in for them.
 
 ## Files
 
@@ -25,7 +25,8 @@ The planet is built from cubic blocks around the viewer. A block has the same nu
 - `src/planet/material.ts`, `sky.ts`, `boulders.ts`, `ground-query.ts`: the look, with up pointing away from the centre
 - `src/planet/sky-light.ts`, `daytime.ts`: how much sky a place sees, and where the sun stands
 - `src/planet/cells.ts`, `surface-place.ts`, `boulder-spots.ts`: where things stand, from seed and density alone, the same for everyone
-- `src/planet/plant-cells.ts`: where plants stand; the plants themselves are those of `src/world/plants.ts`
+- `src/planet/plant-spots.ts`, `plant-worker.ts`, `far-plants.ts`: the places of plants, and the pictures of the far ones
+- `src/planet/plant-cells.ts`: which plants stand in full; the plants themselves are those of `src/world/plants.ts`
 - `src/planet/ground-colliders.ts`: the drawn ground, and the boulders near by, solid for the physics
 - `src/main.ts`, `src/planet/start-place.ts`, `controls.ts`: scene, where one starts and which way is down, the view from above
 - `src/clouds/vendor/`: the clouds and the one air of sky, ground and clouds, a copy of the shared kit (`npm run sync:clouds`), never edited here

@@ -38,6 +38,7 @@ import { createBlockRegions } from './planet/block-regions';
 import { createViewAbove } from './planet/controls';
 import { advanceTime } from './planet/daytime';
 import { createSkyLight } from './planet/sky-light';
+import { createFarPlants } from './planet/far-plants';
 import { createPlantCells } from './planet/plant-cells';
 import { createGroundColliders } from './planet/ground-colliders';
 import { PLANET_RADIUS } from './planet/density';
@@ -115,7 +116,8 @@ async function start(): Promise<void> {
 
   const plants = createPlants(RAPIER, world, planetRock);
   const plantCells = createPlantCells(plants);
-  scene.add(plants.root);
+  const farPlants = createFarPlants(renderer, plants, plantCells);
+  scene.add(plants.root, farPlants.root);
   /** hard like rock: boulders and the petrified wood of plants */
   const isHard = (collider: RAPIER.Collider): boolean => colliders.isBoulder(collider) || plants.isPlant(collider);
 
@@ -193,7 +195,7 @@ async function start(): Promise<void> {
   const eye = new Vector3(), tip = new Vector3(), guide = new Vector3();
   let last = performance.now();
   // lets the console and automated checks look at the physics
-  if (import.meta.env.DEV) Object.assign(window, { debug: { walker, input, world, RAPIER, blasts, streaming, plants, boulders, arsenal, footprintLog, camera, clouds, renderer } });
+  if (import.meta.env.DEV) Object.assign(window, { debug: { walker, input, world, RAPIER, blasts, streaming, plants, plantCells, farPlants, boulders, arsenal, footprintLog, camera, clouds, renderer } });
 
   /** the weapon and hands, drawn over the world */
   const renderViewModel = (): void => {
@@ -213,6 +215,7 @@ async function start(): Promise<void> {
     impacts.reshape(craters);
     for (const { position, reach } of boulders.blast(craters)) footprintLog.erase(position, reach * 1.3);
     plantCells.blast(craters);
+    farPlants.blast(craters);
     for (const crater of craters) footprintLog.erase(crater, crater.radius + BLAST.craterRoughness);
     const isOnFoot = !above.isOn;
     if (isOnFoot) walker.update(seconds);
@@ -296,7 +299,8 @@ async function start(): Promise<void> {
       boulders.update(walker.position, streaming.progress === 1);
     }
     plantCells.update(walker.position, streaming.progress === 1 && boulders.isComplete, seconds);
-    boulders.root.visible = plants.root.visible = !above.isOn;
+    farPlants.update(walker.position);
+    boulders.root.visible = plants.root.visible = farPlants.root.visible = !above.isOn;
     clock.timeOfDay = advanceTime(clock.timeOfDay, seconds, DAY_SECONDS);
     sky.update(view.position, clock.timeOfDay);
     // lying on the ground, the lamp would burn out the sand right in front of it

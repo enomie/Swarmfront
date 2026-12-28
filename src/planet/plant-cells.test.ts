@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { isBoulderNear } from './boulder-spots';
 import { cellsAround } from './cells';
 import { PLANET_RADIUS } from './density';
-import { placeCell } from './plant-cells';
+import { placeCell } from './plant-spots';
 
 describe('plant cells', () => {
   const cells = cellsAround(new Vector3(0, -PLANET_RADIUS, 0), 32, 100);

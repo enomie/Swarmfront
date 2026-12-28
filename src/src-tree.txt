@@ -136,6 +136,8 @@ src/
 │   ├── daytime.ts
 │   ├── density.test.ts
 │   ├── density.ts
+│   ├── far-plants.test.ts
+│   ├── far-plants.ts
 │   ├── ground-colliders.test.ts
 │   ├── ground-colliders.ts
 │   ├── lattice.test.ts
@@ -144,6 +146,8 @@ src/
 │   ├── planet-worker.ts
 │   ├── plant-cells.test.ts
 │   ├── plant-cells.ts
+│   ├── plant-spots.ts
+│   ├── plant-worker.ts
 │   ├── remove-floating.test.ts
 │   ├── remove-floating.ts
 │   ├── sample-block.ts
