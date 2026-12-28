@@ -22,7 +22,7 @@ The planet is built from cubic blocks around the viewer. A block has the same nu
 - `src/planet/block-regions.ts`: the joined drawing of blocks
 - `src/planet/sample-block.ts`, `smooth-density.ts`, `thicken.ts`, `remove-floating.ts`, `block-mesh.ts`, `skirt.ts`: from the density to a mesh
 - `src/planet/blasted-density.ts`, `block-dents.ts`: craters in the density, shot holes and prints pressed into the drawn blocks
-- `src/planet/material.ts`, `sky.ts`, `boulders.ts`, `ground-query.ts`: the look, with up pointing away from the centre
+- `src/planet/material.ts`, `sky.ts`, `boulders.ts`: the look, with up pointing away from the centre
 - `src/planet/sky-light.ts`, `daytime.ts`: how much sky a place sees, and where the sun stands
 - `src/planet/cells.ts`, `surface-place.ts`, `boulder-spots.ts`: where things stand, from seed and density alone, the same for everyone
 - `src/planet/plant-spots.ts`, `plant-worker.ts`, `far-plants.ts`: the places of plants, and the pictures of the far ones

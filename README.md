@@ -10,16 +10,16 @@ npm run dev
 Port: see `vite.config.ts`. `npm test` runs the tests, `npm run build` writes `dist/`.
 
 - `src/planet/` – the planet: ground with levels of detail built in workers, its look, sky and time of day
-- `src/flat/` – the demo of the flat landscape, with its ground; the game uses nothing of it
+- `src/flat/` – the demo of the flat landscape, with its ground, chunk streaming and fly camera
 - `src/game/` – puts the game together: stage, ground, planet world, soldier
 - `src/terrain/` – density field, meshing, blasts and dents
-- `src/world/` – material, boulders, trees and shrubs, footprints, dust and impacts; chunk streaming of the flat demo
+- `src/world/` – what lies, grows and flies on the ground: boulder shapes, plants, footprints, dust, fire and impacts
 - `src/player/` – walking, jetpack, landing and the first person view of weapon and hands
 - `src/weapon/` – weapons, magazines, shots and rockets
 - `src/hud/` – helmet visor and screen dust
 - `src/audio/` – sounds and voices of the game, with generated copies of the shared audio projects
 - `src/clouds/` – generated copy of the shared clouds and atmosphere
-- `src/app/` – input, fly camera, toolbar, menu and texts
+- `src/app/` – input, toolbar, menu, view link, audio switch and texts
 - `src/shared/` – settings and vocabulary
 - `src/spider-vendor/` – generated copy of the plant system of `spider`
 
