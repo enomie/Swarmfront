@@ -118,7 +118,7 @@ export function createRifle(): WeaponModel & { setEnvironment(environment: Textu
   const base = SIGHT.bottom;
   merged(sight, frame, [shell]).material = Object.assign(frame.clone(), { side: 2 });
   merged(sight, gun, [
-    block(0.06, 0.005, SIGHT.long * 1.7, 0, base - 0.0025, 0),
+    block(0.03, 0.005, SIGHT.long * 1.7, 0, base - 0.0025, 0),
     block(0.024, 0.016, SIGHT.long * 1.6, 0, base - 0.012, 0),
   ]);
   const lens = createLens();
