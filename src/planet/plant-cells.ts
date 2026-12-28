@@ -29,10 +29,11 @@ export function createPlantCells(plants: Plants) {
 
   return {
     get version(): number {
-      return version;
+      // both only grow
+      return version + plants.fieldsShown;
     },
-    /** whether the plants of a cell stand here in full */
-    shows: (key: string): boolean => shown.has(key),
+    /** whether the plants of a cell stand here in full, built and on show */
+    shows: (key: string): boolean => shown.has(key) && plants.isDrawn(key),
     /** `isComplete`: the ground and the boulders around the viewer are there */
     update(viewer: Vector3, isComplete: boolean, seconds: number): void {
       if (isFirst || centeredAt.distanceTo(viewer) > RECENTER) {

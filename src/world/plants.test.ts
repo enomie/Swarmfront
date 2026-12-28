@@ -140,4 +140,18 @@ describe('plants', () => {
     expect(isSolid(stem.clone().add(new Vector3(0, 7, 0)))).toBe(false);
     expect(world.colliders.len()).toBeGreaterThan(0);
   });
+
+  it('counts a group as drawn only once the field with it is shown', () => {
+    const { plants } = create();
+    const { x, z } = found;
+    expect(plants.isDrawn('tree')).toBe(false);
+    const before = plants.fieldsShown;
+    plants.finish(x, z);
+    expect(plants.isDrawn('tree')).toBe(true);
+    expect(plants.fieldsShown).toBeGreaterThan(before);
+    // loaded anew: the field on show does not have it yet
+    plants.remove('tree');
+    plants.add('tree', x, z, [found.spot], []);
+    expect(plants.isDrawn('tree')).toBe(false);
+  });
 });

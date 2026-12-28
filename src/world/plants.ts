@@ -104,6 +104,9 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
   const wrecks = new Map<string, Wreck>();
 
   let drawn: PlantMesh | null = null;
+  /** the groups the drawn field and the one being built have */
+  let drawnPatches = new Set<Patch>(), buildingPatches = new Set<Patch>();
+  let fieldsShown = 0;
   /** what each plant of the drawn field and of the one being built stands for */
   let drawnKeys: object[] = [], buildingKeys: object[] = [];
   let building: ReturnType<typeof plantFieldSteps> | null = null;
@@ -308,7 +311,9 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
     for (const piece of broken) startFall(tree, piece, push, piece.isRooted ? UNDERMINED : 0);
   };
 
-  const show = (next: PlantMesh | null, keys: object[]): void => {
+  const show = (next: PlantMesh | null, keys: object[], shownPatches: Set<Patch>): void => {
+    drawnPatches = shownPatches;
+    fieldsShown++;
     drawn?.object.removeFromParent();
     drawn?.dispose();
     drawn = next;
@@ -330,6 +335,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
     builds++;
     const list: FieldPlant[] = [];
     buildingKeys = [];
+    buildingPatches = new Set(patches.values());
     for (const { x, z, trees } of patches.values()) {
       if (Math.max(Math.abs(x - centerX), Math.abs(z - centerZ)) > PLANT.range) continue;
       for (const tree of trees) {
@@ -344,7 +350,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
         }
       }
     }
-    if (list.length === 0) show(null, []);
+    if (list.length === 0) show(null, [], buildingPatches);
     else building = plantFieldSteps(list);
   };
 
@@ -376,6 +382,15 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
     /** every grown form, upright at the origin: species by species, variant by variant */
     portraits: (): FieldPlant[] => PLANT_SPECIES_NAMES.flatMap((name) => variants[name].map((plant) => fieldPlant(name, plant))),
     add,
+    /** whether the field on show has this group; until then something else has to stand in for it */
+    isDrawn(key: string): boolean {
+      const patch = patches.get(key);
+      return patch !== undefined && drawnPatches.has(patch);
+    },
+    /** counts the fields put on show */
+    get fieldsShown(): number {
+      return fieldsShown;
+    },
     remove(key: string): void {
       const patch = patches.get(key);
       if (!patch) return;
@@ -489,7 +504,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
       building = null;
       hidden.clear();
       burstOrgans = [];
-      show(null, []);
+      show(null, [], new Set());
     },
     update(centerX: number, centerZ: number, seconds: number): void {
       for (const one of falling) {
@@ -507,7 +522,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
       const step = building?.next();
       if (!step?.done) return;
       building = null;
-      show(step.value, buildingKeys);
+      show(step.value, buildingKeys, buildingPatches);
     },
     /** builds what is still to be drawn at once */
     finish(centerX: number, centerZ: number): void {
