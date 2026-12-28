@@ -26,6 +26,8 @@ export const CLOUD_DEFAULTS = {
   lumpSize: 260,
   /** more (up to 1) or less (down to -1) cloud */
   coverage: 0,
+  /** 0 crisp; larger widens the rim and thins the cloud, so it looks softer */
+  softness: 0,
   seed: 88675123,
   /** texels of the weather map round the planet */
   mapWidth: 2048,
@@ -59,7 +61,7 @@ export function createClouds(renderer, options = {}) {
   });
 
   const thickness = set.top - set.base;
-  const extinction = THICKNESS / thickness;
+  const extinction = THICKNESS / (thickness * (1 + set.softness));
   const texel = (2 * Math.PI * set.radius) / set.mapWidth;
   const centre = uniform(new Vector3(...set.centre));
   const eye = uniform(new Vector3());
@@ -93,7 +95,8 @@ export function createClouds(renderer, options = {}) {
   };
   const shaped = (c, h, spread) => {
     const wide = spread.mul(Math.sqrt(3));
-    return smoothstep(wide.negate(), wide.add(0.3), c.sub(h)).mul(smoothstep(0, 0.08, h));
+    const soft = 1 + set.softness;
+    return smoothstep(wide.negate(), wide.add(0.3 * soft), c.sub(h)).mul(smoothstep(0, 0.08 * soft, h));
   };
 
   const density = Fn(([p, wide]) => {

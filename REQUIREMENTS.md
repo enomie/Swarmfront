@@ -20,6 +20,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Destructible plants from the node-based plant system of the `spider` project: far fewer than there, strange alien ones that fit the terrain.
 - The plants are alien ones of a science fiction planet, not earthly kinds.
 - Scattered, very large trees with large branches, like old withered olive trees; no leaves.
+- The low shrubs between the trees are sparse and bushy, with many branches and fruits.
 - The low shrubs between the trees stay, but much larger, a few metres high, with longer branches. They carry long, plump red drop-shaped fruits in pairs that stick out from the branches that work like the tree fruits; a pair is one instance, to save draw calls.
 - Plants are subtle and take the beige cast of the biome; the trunk blends into the terrain.
 - Plants spend no triangles that add nothing to the picture.
@@ -89,6 +90,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 ## Clouds
 
+- The cloud layer is flat rather than towering, and the clouds look soft.
 - The clouds are built so that any other Three.js WebGPU game can integrate them.
 
 ## Audio

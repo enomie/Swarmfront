@@ -72,7 +72,7 @@ export const PLANT_FAR = { from: 90, tree: VIEW_DISTANCE, sprout: 350 } as const
 export const PLANT = {
   /** places tried per chunk, and the part of them that gets one */
   places: 8,
-  share: 0.4,
+  share: 0.4 / 3,
   /** part of the chunks with a tree, and what it keeps free */
   treeShare: 0.12,
   treeRoom: 7,
@@ -100,6 +100,8 @@ export const PLANT = {
 
 export const FOG_COLOR = 0xd9b48a;
 export const SKY_COLOR = 0x8fa7c4;
+/** the clouds: a flat layer (heights over the planet) with soft rims */
+export const CLOUD_LAYER = { base: 120, top: 170, softness: 0.8 } as const;
 
 export const LOOK_SPEED = 0.0025;
 

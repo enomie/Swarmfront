@@ -14,7 +14,7 @@ import { planetRock } from '../planet/material';
 import { createPlantCells } from '../planet/plant-cells';
 import { createSky } from '../planet/sky';
 import { createSkyLight } from '../planet/sky-light';
-import { BLAST, DAY_SECONDS, FOG_COLOR, SKY_COLOR } from '../shared/config';
+import { BLAST, CLOUD_LAYER, DAY_SECONDS, FOG_COLOR, SKY_COLOR } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
 import { createDust } from '../world/dust';
 import { createFootprintLog } from '../world/footprint-log';
@@ -35,7 +35,7 @@ export async function createPlanetWorld({ renderer, scene }: Stage, ground: Grou
   const regions = createBlockRegions(material, streaming.root);
   scene.add(streaming.root, regions.root, boulders.root);
   await Promise.all([renderer.init(), RAPIER.init()]);
-  const clouds = createClouds(renderer, { radius: PLANET_RADIUS, atmosphere, groundColor: FOG_COLOR });
+  const clouds = createClouds(renderer, { radius: PLANET_RADIUS, atmosphere, groundColor: FOG_COLOR, ...CLOUD_LAYER });
   scene.add(clouds.mesh);
   // no gravity of its own: down is different everywhere on a planet
   const physics = new RAPIER.World({ x: 0, y: 0, z: 0 });
