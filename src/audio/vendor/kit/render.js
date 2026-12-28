@@ -108,7 +108,8 @@ export function makeSeamless(data, fade) {
 }
 
 /** A grunt of speech-synthesis, or null if the text says nothing. */
-export function renderGrunt(voice, { grunt, gender = 'male', intensity = 1, pitch = 1 }, rate) {
-  const rendered = voice.render(grunt, gender, intensity, pitch, rate);
-  return rendered && { channels: [rendered.samples], rate };
+export function renderGrunt(voice, { grunt, gender = 'male', intensity = 1, pitch = 1, effect }, rate) {
+  const rendered = voice.render(grunt, gender, intensity, pitch, rate, undefined, effect);
+  // seconds and starts (when each sound begins) are for subtitles and mouth movement
+  return rendered && { channels: [rendered.samples], rate, seconds: rendered.seconds, starts: rendered.starts };
 }

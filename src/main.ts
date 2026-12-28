@@ -204,6 +204,7 @@ async function start(): Promise<void> {
       footprints.add(walker.position, walker.heading(input.look.yaw), footfall, footsteps.isLeft, walker.collider);
       sounds.footfall(footfall, walker.ground());
     }
+    sounds.grunt(walker.takeVoiceEvent());
     const jolt = updateShake(shake, seconds);
     walker.eyePosition(camera.position).addScaledVector(walker.up, -stance.drop);
     look.set(input.look.pitch + stance.pitch + jolt.pitch, input.look.yaw + jolt.yaw, stance.roll + jolt.roll);

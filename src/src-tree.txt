@@ -37,17 +37,27 @@ src/
 │   │   ├── kit/
 │   │   │   ├── engine.d.ts
 │   │   │   ├── engine.js
+│   │   │   ├── player-voice.d.ts
+│   │   │   ├── player-voice.js
 │   │   │   ├── prebake-worker.js
 │   │   │   └── render.js
 │   │   ├── speech-synthesis/
 │   │   │   └── engine/
 │   │   │       ├── data/
+│   │   │       │   ├── characters.js
 │   │   │       │   ├── index.js
 │   │   │       │   ├── letters.js
 │   │   │       │   ├── rewrites.js
 │   │   │       │   ├── sounds.js
 │   │   │       │   ├── throats.js
 │   │   │       │   └── voices.js
+│   │   │       ├── effects/
+│   │   │       │   ├── dsp.js
+│   │   │       │   ├── echo.js
+│   │   │       │   ├── helmet.js
+│   │   │       │   ├── index.js
+│   │   │       │   ├── radio.js
+│   │   │       │   └── reverb.js
 │   │   │       ├── plan/
 │   │   │       │   ├── constants.js
 │   │   │       │   ├── noise-profile.js
@@ -73,6 +83,8 @@ src/
 │   │   ├── README.md
 │   │   └── versions.json
 │   ├── game-audio.ts
+│   ├── grunts.d.ts
+│   ├── grunts.js
 │   └── sounds.ts
 ├── clouds/
 │   └── vendor/

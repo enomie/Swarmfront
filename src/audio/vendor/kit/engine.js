@@ -9,6 +9,7 @@ const MAX_VOICES = 32;
 export function createGameAudio({ isMuted = () => false, near = NEAR, far = FAR } = {}) {
   const buffers = new Map(); // name -> { channels, rate } until there is a context, then AudioBuffer
   const playing = new Set();
+  const infos = new Map(); // name -> { seconds, starts }
   let context = null, output = null, gate = null;
 
   const toBuffer = (entry) => {
@@ -45,7 +46,11 @@ export function createGameAudio({ isMuted = () => false, near = NEAR, far = FAR 
             return;
           }
           if (data.error) console.warn(`[audio] ${data.name}: ${data.error}`);
-          else buffers.set(data.name, toBuffer(data));
+          else {
+            const seconds = data.seconds ?? data.channels[0].length / data.rate;
+            infos.set(data.name, { seconds, starts: data.starts });
+            buffers.set(data.name, toBuffer(data));
+          }
           onProgress(++done / total);
         };
         worker.onerror = (event) => {
@@ -70,6 +75,9 @@ export function createGameAudio({ isMuted = () => false, near = NEAR, far = FAR 
       }
       if (context.state === 'suspended') void context.resume();
     },
+
+    /** Length of a prepared sound and, for voices, when each speech sound begins. */
+    info: (name) => infos.get(name) ?? null,
 
     /** Position and view direction of the ears, every frame. */
     setListener(position, forward, up = [0, 1, 0]) {

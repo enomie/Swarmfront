@@ -131,6 +131,7 @@ async function start(): Promise<void> {
       footprints.add(walker.position, walker.heading(input.look.yaw), footfall, footsteps.isLeft, walker.collider);
       sounds.footfall(footfall, walker.ground());
     }
+    sounds.grunt(walker.takeVoiceEvent());
     // lying on the ground, the lamp would burn out the sand right in front of it
     lamp.intensity = LAMP_INTENSITY * (isFlying ? 1 : 1 - stance.lower) ** 2;
     if (!isFlying) {

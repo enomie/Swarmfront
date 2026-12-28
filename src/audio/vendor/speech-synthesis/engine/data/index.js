@@ -4,3 +4,4 @@ export * from './letters.js';
 export * from './rewrites.js';
 export * from './throats.js';
 export * from './voices.js';
+export * from './characters.js';

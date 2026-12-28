@@ -17,7 +17,7 @@ const planet: Footing = {
 };
 
 /** a soldier on a small round planet, walking forwards while `keys.ahead` is 1 */
-function setUp() {
+function setUp(isJumpHeld = () => false) {
   const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
   const ball = new IcosahedronGeometry(RADIUS, 40);
   const positions = ball.getAttribute('position').array as Float32Array;
@@ -26,7 +26,7 @@ function setUp() {
   const input = {
     look: { yaw: 0, pitch: 0 },
     axis: (positive: string) => (positive === 'KeyW' ? keys.ahead : 0),
-    isDown: () => false,
+    isDown: (code: string) => code === 'Space' && isJumpHeld(),
     isShift: () => false,
   } as unknown as Input;
   const walker = createWalker(RAPIER, world, input, () => false, planet);
@@ -67,5 +67,31 @@ describe('walker on a planet', () => {
     walker.teleport(walker.position.x, walker.position.y, walker.position.z);
     const again = new Vector3(0, 0, -1).applyAxisAngle(new Vector3(0, 1, 0), yaw).applyQuaternion(walker.frame);
     expect(again.dot(forward)).toBeCloseTo(1, 4);
+  });
+});
+
+describe('what the soldier says', () => {
+  const listen = (jump: boolean) => {
+    const keys = { jump: false };
+    const { walker, run } = setUp(() => keys.jump);
+    run(3);
+    walker.takeVoiceEvent();
+    keys.jump = jump;
+    const heard: string[] = [];
+    for (let n = 0; n < 180; n++) {
+      run(1 / 60);
+      const event = walker.takeVoiceEvent();
+      if (event) heard.push(event);
+      if (n === 0) keys.jump = false;
+    }
+    return heard;
+  };
+
+  it('grunts once on take off and once on landing', () => {
+    expect(listen(true)).toEqual(['jump', 'land']);
+  });
+
+  it('is quiet while standing', () => {
+    expect(listen(false)).toEqual([]);
   });
 });

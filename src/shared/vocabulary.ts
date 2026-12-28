@@ -61,7 +61,7 @@ export const TERMS = {
   gait: 'Phase of the walk cycle: footfalls, weapon bob and sway follow it. Not: stride.',
   footprint: 'Shoe shaped dent of a footstep in sand, only a flat mark on other ground. All of a match are kept in the footprint log. Not: track, trace.',
   skyView: 'Share of the sky a surface point sees, calculated with the terrain; darkens caves. Not: occlusion, ao.',
-  grunt: 'Voice sound of a soldier, made by speech-synthesis.',
+  grunt: 'Voice sound of a soldier, made by speech-synthesis, said on a voice event: jump, land or landHard.',
   settle: 'Correction of the generated rock: thin walls are smoothed, floating pieces removed, thin slabs thickened.',
   viewLink: 'Position and view direction of the viewer in the URL, to open the same sight again. Not: bookmark, permalink.',
   aiming: 'Looking over the sights or through the scope while the right mouse button is held. Not: ads, zooming.',

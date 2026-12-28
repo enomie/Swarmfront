@@ -1,7 +1,8 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import type { Input } from '../app/input';
-import { JETPACK, MIN_Y, SOLDIER, SPAWN } from '../shared/config';
+import type { VoiceEvent } from '../audio/vendor/kit/player-voice.js';
+import { JETPACK, LANDING, MIN_Y, SOLDIER, SPAWN } from '../shared/config';
 import { column } from '../terrain/density';
 import { surfaceKind, type SurfaceKind } from '../world/surface';
 import { createJetpack, updateJetpack } from './jetpack';
@@ -79,6 +80,8 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
   const appear = (at: Vector3): void => teleport(at.x, at.y, at.z);
   appear(footing.start());
 
+  let voiceEvent: VoiceEvent | null = null;
+
   return {
     teleport,
     collider,
@@ -92,6 +95,12 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
     },
     jetpack,
     landing,
+    /** what the soldier has to say since the last call */
+    takeVoiceEvent(): VoiceEvent | null {
+      const event = voiceEvent;
+      voiceEvent = null;
+      return event;
+    },
     position,
     isGrounded: (): boolean => isGrounded,
     /** horizontal speed that was actually reached */
@@ -118,6 +127,9 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
       // the raw key counts, so a key held through a fall has to be released first
       updateJetpack(jetpack, isJumpHeld, seconds);
       if (landing.isDown) jetpack.isThrusting = false;
+      // a take off from the ground; the thrust of the jetpack alone is none
+      const isTakingOff = can === 1 && isJumpHeld && !wasJumpHeld && isGrounded;
+      if (isTakingOff) voiceEvent = 'jump';
       const velocity = steer(
         {
           forward: can * input.axis('KeyW', 'KeyS'),
@@ -143,7 +155,10 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
       moved.applyQuaternion(turn.copy(frame).invert());
       const wasGrounded = isGrounded;
       isGrounded = controller.computedGrounded();
-      if (isGrounded && !wasGrounded) land(landing, -velocity.y);
+      if (isGrounded && !wasGrounded) {
+        land(landing, -velocity.y);
+        if (-velocity.y >= LANDING.soft) voiceEvent = -velocity.y >= LANDING.hard ? 'landHard' : 'land';
+      }
       // a blocked jump (ceiling) ends the rise
       fall = velocity.y > 0 && moved.y < velocity.y * seconds * 0.5 ? 0 : velocity.y;
       // sliding down a slope is slower than free fall and must not count as one

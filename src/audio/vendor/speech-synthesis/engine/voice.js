@@ -10,6 +10,7 @@ import { planFrames } from './plan/plan-frames.js';
 import { renderFrames } from './synth/render-frames.js';
 import { createRenderCache } from './render-cache.js';
 import { blendPulse } from './synth/source.js';
+import { applyEffect } from './effects/index.js';
 export { declination } from './prosody.js';
 
 const VOICE_BUS_GAIN = 0.8; // voice level into the master chain; the renders are quiet, so this brings speech to a normal listening level
@@ -30,7 +31,7 @@ export function formantScale(tract, pitchScale, size) {
 export function createVoice(A) {
   const V = { bus: null, cur: null, busyUntil: 0, lastPhrase: '' };
   /** Live knobs of the playground: 1 = default, 0 = off. */
-  V.tuning = { melody: 1, vibrato: 1, jitter: 1, burst: 1, liquid: 1, nasal: 1, band: 1, glottal: 1, breath: 1, breathPulse: 1, vowelClarity: 1, genderSource: 1, brilliance: 1, lateral: 1, size: 1, hiss: 1, presence: 0, shout: 1, grain: 1, lean: 1, tempo: 1, roughness: 0, bodySize: 1, whisper: 0, wobble: 0, drift: 1, onset: 0, release: 0, effort: 0 };
+  V.tuning = { melody: 1, vibrato: 1, jitter: 1, burst: 1, liquid: 1, nasal: 1, band: 1, glottal: 1, breath: 1, breathPulse: 1, vowelClarity: 1, genderSource: 1, brilliance: 1, lateral: 1, size: 1, hiss: 1, presence: 0, shout: 1, grain: 1, lean: 1, tempo: 1.85, roughness: 0, bodySize: 1, whisper: 0, wobble: 0, drift: 1, onset: 0, release: 0, effort: 0 };
   const BAND_LIMIT = 7000; // Hz: speech carries nothing above this (16 kHz telephone-wideband speech is enough); tuning.band = 0 switches the lowpass off
   const HIGH_BANDS = [[2800, 4, 1.35], [3600, 4, 1.35], [4800, 3, 1.1], [6200, 3, 0.7]]; // [Hz, Q, gain] parallel bands for the highs, scaled with the vocal tract; tuning.presence sets their level
   const JITTER = 0.004; // random pitch wobble of a living voice (relative)
@@ -81,36 +82,40 @@ export function createVoice(A) {
    * Renders `text` to samples at `sampleRate`, with no audio context: the whole utterance in one go (also used for tests and WAV files).
    * Returns { samples, seconds, pitch, frames, phones, starts } or null if there is nothing to say. Pass a seeded `random` for repeatable output.
    */
-  V.render = function (text, gender, intensity, pitchScale, sampleRate, random) {
+  V.render = function (text, gender, intensity, pitchScale, sampleRate, random, effect) {
     const phones = V.phones(text);
     if (!phones.length) return null;
-    const base = VOICES[gender === 'female' ? 'female' : 'male'];
-    const body = V.tuning.bodySize > 0 ? V.tuning.bodySize : 1; // a longer tract lowers all formants
+    const character = D.CHARACTERS[gender] || D.CHARACTERS.male; // `gender` is a gender or a character of it
+    const base = VOICES[character.gender];
+    const body = (V.tuning.bodySize > 0 ? V.tuning.bodySize : 1) * character.size; // a longer tract lowers all formants
+    const tuning = { ...V.tuning, roughness: V.tuning.roughness + character.roughness, wobble: V.tuning.wobble + character.wobble };
     const vs = {
-      pitch: base.pitch * (pitchScale || 1), breath: base.breath * (1 + (base.breathiness - 1) * V.tuning.genderSource),
+      pitch: base.pitch * character.pitch * (pitchScale || 1), breath: base.breath * character.breath * (1 + (base.breathiness - 1) * V.tuning.genderSource),
       clarity: V.tuning.vowelClarity, upperGain: 10 ** (base.brilliance * V.tuning.brilliance / 20), brightness: base.brightness, intensity: base.intensity * (intensity || 1),
       formantScale: formantScale(base.tract, pitchScale || 1, V.tuning.size) / body,
       throat: base.throat, spread: base.spread, throatScale: formantScale(1, pitchScale || 1, V.tuning.size) / body, // the singing tables already have the size of their singer
     };
     const { phones: timed, starts, melody, seconds } = scheduleSpeech(phones, V.tuning.melody, V.tuning.tempo);
-    const frames = planFrames({ phones: timed, starts, melody, vs, tuning: V.tuning, seconds: seconds + 0.12, intensity: intensity || 1 });
+    const frames = planFrames({ phones: timed, starts, melody, vs, tuning, seconds: seconds + 0.12, intensity: intensity || 1 });
     const samples = renderFrames(frames, sampleRate, {
       softness: V.tuning.glottal * (1 + (base.softness - 1) * V.tuning.genderSource),
-      pulse: blendPulse(base.pulse, V.tuning.genderSource), breathPulse: V.tuning.breathPulse, voiceGain: 1 + (base.level - 1) * V.tuning.genderSource, limit: V.tuning.band > 0 ? BAND_LIMIT : 0, jitter: JITTER * V.tuning.jitter, random: random || Math.random,
+      pulse: blendPulse(base.pulse, V.tuning.genderSource), breathPulse: V.tuning.breathPulse, voiceGain: 1 + (base.level - 1) * V.tuning.genderSource, limit: V.tuning.band > 0 ? BAND_LIMIT : 0, jitter: JITTER * V.tuning.jitter * character.jitter, random: random || Math.random,
       lean: V.tuning.lean * base.lean,
-      roughness: V.tuning.roughness, drift: V.tuning.drift,
+      roughness: tuning.roughness, drift: V.tuning.drift,
       presence: V.tuning.presence, higher: HIGH_BANDS.map(([freq, q, gain]) => [freq * vs.formantScale, q, gain]),
     });
     let peak = 0;
     for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
     if (peak > MAX_PEAK) for (let i = 0; i < samples.length; i++) samples[i] *= MAX_PEAK / peak; // never clip: a loud utterance is scaled down as a whole
-    return { samples, seconds, pitch: vs.pitch, frames, phones: timed, starts };
+    if (!effect?.name) return { samples, seconds, pitch: vs.pitch, frames, phones: timed, starts };
+    const sent = applyEffect(samples, sampleRate, effect, random); // may start later and ring on
+    return { samples: sent.samples, seconds: sent.samples.length / sampleRate, pitch: vs.pitch, frames, phones: timed, starts: starts.map((s) => s + sent.delay) };
   };
 
   /** Like render, but each combination of text, voice, sample rate and knobs is rendered only once. */
-  V.renderCached = function (text, gender, intensity, pitchScale, sampleRate) {
-    const key = JSON.stringify([text, gender, intensity || 1, pitchScale || 1, sampleRate, V.tuning]);
-    return cache.get(key, () => V.render(text, gender, intensity, pitchScale, sampleRate));
+  V.renderCached = function (text, gender, intensity, pitchScale, sampleRate, effect) {
+    const key = JSON.stringify([text, gender, intensity || 1, pitchScale || 1, sampleRate, V.tuning, effect]);
+    return cache.get(key, () => V.render(text, gender, intensity, pitchScale, sampleRate, undefined, effect));
   };
 
   /** Renders a set of texts ahead of time, one per task so the page stays responsive. Needs a started audio context. */
@@ -123,11 +128,11 @@ export function createVoice(A) {
   };
 
   /** Speak `text` once. intensity ~0.5..1.3 scales loudness, pitchScale shifts the voice (heavier = lower). `force` (the splat) cuts in over a running phrase. Returns true if started. */
-  V.say = function (text, gender, intensity, pitchScale, force) {
+  V.say = function (text, gender, intensity, pitchScale, force, effect) {
     const ctx = A.ctx;
     if (!ctx || ctx.state !== 'running' || A.muted) return false;
     if (!force && ctx.currentTime < V.busyUntil) return false; // rate limit; a grunt that passes cuts the running one
-    const rendered = V.renderCached(text, gender, intensity, pitchScale, ctx.sampleRate);
+    const rendered = V.renderCached(text, gender, intensity, pitchScale, ctx.sampleRate, effect);
     if (!rendered) return false;
     if (V.cur) { // cut the running grunt: fast fade, then drop it
       const old = V.cur, t = ctx.currentTime;
@@ -137,7 +142,9 @@ export function createVoice(A) {
     const buffer = ctx.createBuffer(1, rendered.samples.length, ctx.sampleRate);
     buffer.getChannelData(0).set(rendered.samples);
     const source = ctx.createBufferSource(), out = ctx.createGain();
-    source.buffer = buffer; source.connect(out); out.connect(ensureBus()); V.cur = out; A.voiceReverb(rendered.pitch);
+    source.buffer = buffer; source.connect(out); const voiceBus = ensureBus();
+    out.connect(effect?.name ? A.bus : voiceBus); V.cur = out; // an effect brings its own room
+    A.voiceReverb(rendered.pitch);
     const t0 = ctx.currentTime + 0.015, end = t0 + rendered.seconds;
     out.gain.setValueAtTime(0.0001, ctx.currentTime); out.gain.linearRampToValueAtTime(0.95, t0);
     out.gain.setValueAtTime(0.95, Math.max(t0, end - 0.02)); out.gain.linearRampToValueAtTime(0.0001, end + 0.06);

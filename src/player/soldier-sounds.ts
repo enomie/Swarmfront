@@ -1,11 +1,19 @@
 import type { Audio } from '../audio/game-audio';
-import type { WeaponId } from '../shared/config';
+import { EVENT_GRUNTS } from '../audio/grunts.js';
+import { createPlayerVoice, type VoiceEvent } from '../audio/vendor/kit/player-voice.js';
+import { SOLDIER_VOICE, type WeaponId } from '../shared/config';
 import type { SurfaceKind } from '../world/surface';
 
 /** What the own soldier makes heard: footfalls, shots and the change of a magazine. */
 export function createSoldierSounds(audio: Audio) {
   let wasReloading: WeaponId | null = null;
+  const voice = createPlayerVoice(audio, { grunts: EVENT_GRUNTS, voice: SOLDIER_VOICE });
+  voice.prepare().catch((error: unknown) => console.warn('[audio]', error));
   return {
+    /** a grunt for what the soldier just did */
+    grunt(event: VoiceEvent | null): void {
+      if (event) voice.say(event);
+    },
     footfall(kind: 'step' | 'land', ground: SurfaceKind): void {
       const material = ground === 'sand' ? 'Sand' : 'Rock';
       const name = kind === 'land' ? `land${material}` : `step${material}${1 + Math.floor(Math.random() * 3)}`;

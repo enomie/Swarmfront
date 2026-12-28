@@ -15,3 +15,10 @@ export const PHRASES = [
 /** Take-off and splat grunts: one is picked at random, never the same twice in a row. */
 export const JUMP_GRUNTS = ['ha', 'hap!', 'haa!', 'huu!', 'jaa!', 'wii!', 'wuu!', 'hei hoo!'];
 export const SPLAT_GRUNTS = ['ak', 'ukh!', 'erk', 'uuf!', 'gaa!', 'bleg', 'umpf!', 'ag!'];
+
+/** What a player character grunts when a game reports an event (games only name the event). Reuses the jump and splat grunts where they fit. */
+export const EVENT_GRUNTS = {
+  jump: JUMP_GRUNTS.filter((t) => ['ha', 'hap!', 'haa!', 'huu!'].includes(t)), // effort, no cheering
+  land: ['uf', 'umf', 'hng', 'hmf'],
+  landHard: [...SPLAT_GRUNTS.filter((t) => ['ukh!', 'uuf!', 'umpf!', 'ag!'].includes(t)), 'aarg!', 'autsh!'],
+};

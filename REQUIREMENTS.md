@@ -99,6 +99,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Footsteps are heard in step with the movement of the weapon.
 - Footsteps and landings sound like the ground underfoot (sand, stone, metal, glass and so on), after Ragdoll Fun; the bank lives in Beat Studio.
 - Every soldier, team and enemies alike, leaves shoe-shaped footprints, turned the right way, also on landing after a jump: pressed into the sand like the bullet holes, only flat on other ground. All prints stay; they need not be visible from far, and the terrain may be optimised for that.
+- The soldier grunts on jumping off and landing (harder when the landing is hard); the player may be a man or a woman, with several voices of each.
 - Every sound respects mute; audio starts only after a user gesture.
 
 ## Look and layout

@@ -1,3 +1,4 @@
+import type { VoiceName } from '../audio/vendor/kit/engine.js';
 
 /** app-wide settings */
 export const SEED = 1337;
@@ -142,6 +143,9 @@ export const DAY_SECONDS = 1200;
 
 /** the same sun lights the world and the weapon in the hands */
 export const SUN = { color: 0xffe3bd, direction: [0.5, 0.75, 0.35] } as const;
+
+/** voice of the own soldier: a gender or a character of speech-synthesis (see the kit's VoiceName) */
+export const SOLDIER_VOICE: VoiceName = 'male';
 
 export const LANDING = {
   /** impact speeds in m/s: below `soft` nothing happens, above `hard` the soldier falls over */
