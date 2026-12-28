@@ -161,7 +161,12 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       const craters = cratersOf(block);
       current = { block, craters: craters.length, isUrgent };
       const isKept = block.step === 1 && distanceTo(block, viewer) <= KEPT_REACH;
-      worker.postMessage({ ...block, craters, isKept, kept: built.get(blockKey(block))?.kept } satisfies BlockJob);
+      const old = built.get(blockKey(block));
+      const kept = isKept ? old?.kept : undefined;
+      // handed over, not copied: it comes back with the result, and after a failed worker it is computed anew
+      if (old) old.kept = undefined;
+      const buffers = [kept?.samples, kept?.positions, kept?.sky].flatMap((part) => (part ? [part.buffer] : []));
+      worker.postMessage({ ...block, craters, isKept, kept } satisfies BlockJob, buffers);
     };
     const receive = ({ data }: MessageEvent<(BlockMesh & { kept?: Kept }) | null>): void => {
       if (!data) {
