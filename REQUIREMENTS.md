@@ -22,7 +22,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Plants are subtle and take the beige cast of the biome; the trunk blends into the terrain.
 - Plants spend no triangles that add nothing to the picture.
 - Each kind of hostile spider has its own kind of tree, whose fruits belong to it; larger spider, larger tree.
-- The great tree carries pale glowing round fruits. The medium tree looks alike, has violet-red fruits and spreads out more horizontally. The small tree, for the smallest spider, has blue fruits that are pressed flat a little.
+- The great tree carries pale glowing round fruits. The medium tree looks alike, has violet-red fruits and spreads out more horizontally. The small tree, for the smallest spider, has blue fruits that are pressed flat a little, an umbrella shaped crown and a dark beige trunk.
 - The plant system is maintained in `spider`; Swarmfront only uses it, and code improvements benefit every project.
 - Many rocks, large ones too.
 - Much cooler rocks that fit the terrain, lying and standing: at least three different instanced shapes, rotated and resized.

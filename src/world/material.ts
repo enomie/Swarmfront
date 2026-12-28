@@ -1,6 +1,7 @@
 import { Color, DoubleSide, MeshStandardNodeMaterial } from 'three/webgpu';
 import { CAVE_LIGHT } from '../shared/config';
 import { attribute, color, float, mix, mx_noise_float, normalWorldGeometry, positionWorld, sin, smoothstep, vec3 } from 'three/tsl';
+import { BARKS } from '../spider-vendor/plants/render/bark';
 import { sandGrain, sandNormal } from './sand';
 
 /** the layered rock of this world at a place */
@@ -19,7 +20,8 @@ export function petrify(materials: readonly MeshStandardNodeMaterial[]): void {
   const stone = mix(rockColor(positionWorld), color(new Color(0xe2bd85)), 0.5);
   for (const material of materials) {
     material.roughness = 0.95;
-    material.colorNode = stone;
+    // the darker the bark of a plant, the darker its stone
+    material.colorNode = stone.mul(attribute<'vec3'>('barkLight', 'vec3').div(vec3(...BARKS.sand.light.toArray())).toVarying());
     // smooth like stone, without the furrows of bark
     material.normalNode = (material.userData.plainNormal as typeof material.normalNode | undefined) ?? null;
   }
