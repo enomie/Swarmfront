@@ -12,6 +12,8 @@ export interface BlockMesh {
   /** pointing into the air */
   normals: Float32Array;
   indices: Uint32Array;
+  /** share of the sky each vertex sees */
+  sky?: Float32Array;
 }
 
 /**

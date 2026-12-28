@@ -9,6 +9,7 @@ Controls are listed in the menu at the top right.
 - `src/planet/sample-block.ts`, `smooth-density.ts`, `thicken.ts`, `remove-floating.ts`, `block-mesh.ts`, `skirt.ts`: from the density to a mesh
 - `src/planet/blasted-density.ts`, `block-dents.ts`: craters in the density, shot holes and prints pressed into the drawn blocks
 - `src/planet/material.ts`, `sky.ts`, `boulders.ts`, `ground-query.ts`: the look, with up pointing away from the centre
+- `src/planet/sky-light.ts`, `daytime.ts`: how much sky a place sees, and where the sun stands
 - `src/planet/plant-cells.ts`: where plants stand; the plants themselves are those of `src/world/plants.ts`
 - `src/planet/ground-colliders.ts`: the drawn ground, and the boulders near by, solid for the physics
 - `src/main.ts`, `src/planet/start-place.ts`, `controls.ts`: scene, where one starts and which way is down, the view from above
@@ -16,4 +17,4 @@ Controls are listed in the menu at the top right.
 - weapons, effects, footprints, hud and sound are those of the game; `src/shared/up.ts` tells them which way is up
 - `src/flat/main.ts`: the flat demo
 
-Not yet on the planet, moving over in stages: cave light and the lamp.
+Cave light is baked into the finer blocks. The sun circles the planet; the address of the page keeps the time of day with the view.

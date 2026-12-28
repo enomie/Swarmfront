@@ -4,7 +4,7 @@ import { toMesh, type BlockMesh } from './block-mesh';
  * Hangs a strip below every open rim, which hides the gaps between blocks of different cell sizes.
  * `depth` is how far it reaches against the normal.
  */
-export function addSkirt({ positions, normals, indices }: BlockMesh, depth: number): BlockMesh {
+export function addSkirt({ positions, normals, indices, sky }: BlockMesh, depth: number): BlockMesh {
   const edges = new Set<string>();
   const corners = (t: number): [number, number][] => [0, 1, 2].map((e) => [indices[t + e]!, indices[t + ((e + 1) % 3)]!]);
   for (let t = 0; t < indices.length; t += 3) for (const [a, b] of corners(t)) edges.add(`${a},${b}`);
@@ -30,5 +30,12 @@ export function addSkirt({ positions, normals, indices }: BlockMesh, depth: numb
       allIndices.push(b, a, belowA, b, belowA, belowB);
     }
   }
-  return toMesh(allPositions, allNormals, allIndices);
+  const mesh = toMesh(allPositions, allNormals, allIndices);
+  if (sky) {
+    // the strip sees what its rim sees
+    mesh.sky = new Float32Array(allPositions.length / 3);
+    mesh.sky.set(sky);
+    for (const [rim, below] of lowered) mesh.sky[below] = sky[rim]!;
+  }
+  return mesh;
 }

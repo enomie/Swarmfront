@@ -48,6 +48,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
+    geometry.setAttribute('sky', new BufferAttribute(data.sky!, 1));
     geometry.setIndex(new BufferAttribute(data.indices, 1));
     const mesh = new Mesh(geometry, material);
     mesh.castShadow = mesh.receiveShadow = true;

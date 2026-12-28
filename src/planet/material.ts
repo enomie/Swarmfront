@@ -1,9 +1,10 @@
 import { Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, RepeatWrapping } from 'three/webgpu';
 import type { Node } from 'three/webgpu';
 import {
-  abs, cameraPosition, color, cos, float, Fn, If, mix, mx_noise_float, normalWorldGeometry, positionWorld, sin, smoothstep,
+  abs, attribute, cameraPosition, color, cos, float, Fn, If, mix, mx_noise_float, normalWorldGeometry, positionWorld, sin, smoothstep,
   texture, transformNormalToView, vec3,
 } from 'three/tsl';
+import { CAVE_LIGHT } from '../shared/config';
 import { buildGrain, GRAIN_SIZE } from '../world/sand-grain';
 import { PLANET_RADIUS } from './density';
 
@@ -104,5 +105,7 @@ export function createPlanetMaterial(): MeshStandardNodeMaterial {
     If(share.greaterThan(0), () => void sand.assign(sandColor(at, shade)));
     return mix(rock, sand, share).mul(depth);
   })();
+  // sky light only reaches where the sky is seen; sun and lamp are not touched
+  material.aoNode = mix(float(CAVE_LIGHT), float(1), attribute('sky', 'float'));
   return material;
 }

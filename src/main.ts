@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
-import { ACESFilmicToneMapping, Euler, PerspectiveCamera, Quaternion, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
+import { ACESFilmicToneMapping, Euler, PerspectiveCamera, PointLight, Quaternion, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { getLocale, onLocaleChange, t } from './app/i18n';
 import type { MenuContent } from './app/menu';
 import { createToolbar } from './app/toolbar';
@@ -29,10 +29,12 @@ import { parseViewLink } from './app/view-link';
 import { syncViewLink } from './app/view-link-sync';
 import { landingPose } from './player/landing';
 import { createWalker } from './player/walker';
-import { BLAST, VIEW_FOV, WEAPONS } from './shared/config';
+import { BLAST, DAY_SECONDS, LAMP_INTENSITY, VIEW_FOV, WEAPONS } from './shared/config';
 import { makeWorldRound } from './shared/up';
 import { createBlockDents } from './planet/block-dents';
 import { createViewAbove } from './planet/controls';
+import { advanceTime } from './planet/daytime';
+import { createSkyLight } from './planet/sky-light';
 import { createPlantCells } from './planet/plant-cells';
 import { createGroundColliders } from './planet/ground-colliders';
 import { PLANET_RADIUS } from './planet/density';
@@ -55,11 +57,12 @@ const MENU: MenuContent = {
       ['key.right-button', 'action.aim'],
       ['key.weapons', 'action.weapon'],
       ['key.reload', 'action.reload'],
+      ['key.lamp', 'action.lamp'],
       ['key.view-above', 'action.view-above'],
       ['key.escape', 'action.free-mouse'],
     ],
   }],
-  tips: ['tip.mouse', 'tip.jetpack', 'tip.fall'],
+  tips: ['tip.mouse', 'tip.jetpack', 'tip.fall', 'tip.lamp'],
 };
 
 async function start(): Promise<void> {
@@ -125,7 +128,12 @@ async function start(): Promise<void> {
   input.look.pitch = link?.pitch ?? -0.08;
   const footprintLog = createFootprintLog();
   const walker = createWalker(RAPIER, world, input, isHard, planetFooting(start));
-  syncViewLink({ input, camera, walker, isFlying: () => false, setFlying: () => {} });
+  const clock = { timeOfDay: link?.timeOfDay ?? 0 };
+  syncViewLink({ input, camera, walker, isFlying: () => false, setFlying: () => {}, clock });
+  const lamp = new PointLight(0xffd9a0, LAMP_INTENSITY, 40, 1.6);
+  camera.add(lamp);
+  scene.add(camera);
+  let isLampOn = true;
 
   const viewModel = createViewModel();
   viewModel.prepare(renderer);
@@ -135,8 +143,8 @@ async function start(): Promise<void> {
   const footsteps = createFootsteps();
   const dust = createDust();
   const impacts = createImpacts(RAPIER, world, dust, blasts, audio, isHard);
-  // the planet bakes no sky light yet
-  const footprints = createFootprints(RAPIER, world, footprintLog, isHard, () => 1);
+  const footprints = createFootprints(RAPIER, world, footprintLog, isHard, (x, y, z, nx, ny, nz) =>
+    createSkyLight(blasts.all.filter((blast): blast is Crater => blast.kind === 'crater'), [x, y, z])(x, y, z, nx, ny, nz));
   const shots = createShots(RAPIER, world, impacts, plants);
   const shake = createShake();
   const dents = createBlockDents(streaming.root, blasts, footprintLog);
@@ -152,6 +160,8 @@ async function start(): Promise<void> {
   const sight = createSight(RAPIER, world);
   const sounds = createSoldierSounds(audio);
   input.onPress((code) => {
+    // switched off by its intensity: hiding a light would compile all shaders anew
+    if (code === 'KeyL') isLampOn = !isLampOn;
     if (above.isOn || walker.landing.isDown) return;
     if (code === 'KeyR') reloadWeapon(arsenal);
     const id = WEAPON_IDS[['Digit1', 'Digit2', 'Digit3'].indexOf(code)];
@@ -238,6 +248,8 @@ async function start(): Promise<void> {
         yaw: input.look.yaw,
         pitch: input.look.pitch,
         isUnderRock,
+        towardsSun: sky.towardsSun,
+        daylight: sky.daylight,
         weapon: arsenal.shown,
         loaded: magazines.loaded,
         lower: Math.min(1, stance.lower + switchLower(arsenal)),
@@ -258,7 +270,10 @@ async function start(): Promise<void> {
     }
     plantCells.update(walker.position, streaming.progress === 1 && boulders.isComplete, seconds);
     boulders.root.visible = plants.root.visible = !above.isOn;
-    sky.update(view.position);
+    clock.timeOfDay = advanceTime(clock.timeOfDay, seconds, DAY_SECONDS);
+    sky.update(view.position, clock.timeOfDay);
+    // lying on the ground, the lamp would burn out the sand right in front of it
+    lamp.intensity = isLampOn && !above.isOn ? LAMP_INTENSITY * (1 - stance.lower) ** 2 : 0;
     craters = streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray());
     hint.hidden = streaming.progress >= 1;
     hint.textContent = `${loading} ${Math.round(streaming.progress * 100)} %`;

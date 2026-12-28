@@ -16,3 +16,11 @@ describe('view link', () => {
     expect(parseViewLink('#view=1,,3,4,5')).toBeNull();
   });
 });
+
+describe('view link with a time of day', () => {
+  it('keeps the time, and does without one', () => {
+    const view = { x: 1, y: 2, z: 3, yaw: 0, pitch: 0, isFlying: false, timeOfDay: 0.25 };
+    expect(parseViewLink(formatViewLink(view))).toEqual(view);
+    expect(parseViewLink('#view=1,2,3,0,0')).not.toHaveProperty('timeOfDay');
+  });
+});

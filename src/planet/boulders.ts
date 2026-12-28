@@ -1,5 +1,5 @@
 import {
-  BufferGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Quaternion, Vector3, type Material, type Object3D,
+  BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Quaternion, Vector3, type Material, type Object3D,
 } from 'three/webgpu';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SEED } from '../shared/config';
@@ -34,6 +34,8 @@ function createGeometry(kind: BoulderKind): BufferGeometry {
     position.setXYZ(i, ...surface(position.getX(i), position.getY(i), position.getZ(i)));
   }
   geometry.computeVertexNormals();
+  // the terrain material asks how much sky a point sees; boulders stand in the open
+  geometry.setAttribute('sky', new BufferAttribute(new Float32Array(position.count).fill(1), 1));
   return geometry;
 }
 

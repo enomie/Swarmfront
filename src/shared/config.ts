@@ -137,6 +137,9 @@ export const CAVE_LIGHT = 0.12;
 
 export const LAMP_INTENSITY = 60;
 
+/** length of a day and night on the planet */
+export const DAY_SECONDS = 1200;
+
 /** the same sun lights the world and the weapon in the hands */
 export const SUN = { color: 0xffe3bd, direction: [0.5, 0.75, 0.35] } as const;
 

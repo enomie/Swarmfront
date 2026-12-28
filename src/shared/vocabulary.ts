@@ -53,6 +53,7 @@ export const TERMS = {
   particle: 'Small flying thing: spark, chip or grain.',
   flame: 'Burning gas of an explosion: billow (fireball), tongue (jet) lick (small flame left burning) or core (solid ball in the middle).',
   ammunition: 'What the weapons shoot: rounds and rockets. Not: ammo.',
+  timeOfDay: 'Where the sun stands on the planet, as a share of a day. Not: daytime, clock.',
   lamp: 'The light of a soldier, for caves. Not: flashlight, torch.',
   weapon: 'What a soldier shoots with: rifle, pistol or rocket launcher. Not: gun.',
   sound: 'Anything audible, buffered at game start and played by name. Not: sfx, clip.',

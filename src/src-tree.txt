@@ -107,6 +107,8 @@ src/
 │   ├── blocks.ts
 │   ├── boulders.ts
 │   ├── controls.ts
+│   ├── daytime.test.ts
+│   ├── daytime.ts
 │   ├── density.test.ts
 │   ├── density.ts
 │   ├── ground-colliders.test.ts
@@ -123,6 +125,8 @@ src/
 │   ├── remove-floating.ts
 │   ├── sample-block.ts
 │   ├── skirt.ts
+│   ├── sky-light.test.ts
+│   ├── sky-light.ts
 │   ├── sky.ts
 │   ├── smooth-density.test.ts
 │   ├── smooth-density.ts

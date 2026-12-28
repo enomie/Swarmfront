@@ -25,11 +25,13 @@ export function createBlockDents(terrain: Object3D, blasts: BlastLog, footprints
       positions: old.getAttribute('position').array as Float32Array,
       normals: old.getAttribute('normal').array as Float32Array,
       indices: old.index!.array as Uint32Array,
+      sky: old.getAttribute('sky')?.array as Float32Array | undefined,
     }, 0, 0);
-    const { positions, normals, indices } = state.press(dents);
+    const { positions, normals, indices, sky } = state.press(dents);
     const geometry = old.clone() as BufferGeometry;
     geometry.setAttribute('position', new BufferAttribute(positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(normals, 3));
+    if (sky) geometry.setAttribute('sky', new BufferAttribute(sky, 1));
     geometry.setIndex(new BufferAttribute(indices, 1));
     geometry.boundingSphere = geometry.boundingBox = null;
     mesh.geometry = geometry;
