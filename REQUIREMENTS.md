@@ -81,7 +81,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 ## Clouds
 
-- The clouds are built so that any other game can integrate them.
+- The clouds are built so that any other Three.js WebGPU game can integrate them.
 
 ## Audio
 
