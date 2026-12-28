@@ -105,6 +105,8 @@ src/
 │   ├── field.ts
 │   ├── ground-query.test.ts
 │   ├── ground-query.ts
+│   ├── lattice.test.ts
+│   ├── lattice.ts
 │   ├── main.ts
 │   ├── material.ts
 │   ├── planet-worker.ts

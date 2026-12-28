@@ -4,7 +4,7 @@ A look at the landscape wrapped into a round planet, independent of the game. St
 
 Click to look around, WASD to walk, Shift to run, Space to jump and hold for the jetpack, M for the view from above.
 
-- `src/planet/field.ts`, `field-slope.ts`: landscape and caves around a centre
+- `src/planet/field.ts`, `lattice.ts`, `field-slope.ts`: landscape and caves around a centre; what changes slowly is computed on a grid
 - `src/planet/blocks.ts`, `streaming.ts`, `planet-worker.ts`: which blocks are needed, built in workers
 - `src/planet/sample-block.ts`, `smooth-field.ts`, `thicken.ts`, `remove-floating.ts`, `block-mesh.ts`, `skirt.ts`: from the field to a mesh
 - `src/planet/material.ts`, `sky.ts`, `rocks.ts`, `ground-query.ts`: the game's look, with up pointing away from the centre

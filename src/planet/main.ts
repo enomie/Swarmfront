@@ -13,9 +13,17 @@ import { createWalk, createWalkAt, updateWalk, yawOf } from './walker';
 const EYE = SOLDIER.radius + SOLDIER.halfHeight + SOLDIER.eye;
 
 async function start(): Promise<void> {
+  const material = createPlanetMaterial();
+  const streaming = createStreaming(material);
+  // the address holds the view, as in the game, so the same sight can be opened again
+  const link = parseViewLink(location.hash);
+  const walk = link ? createWalkAt(new Vector3(link.x, link.y, link.z), link.yaw) : createWalk(startPlace());
+  if (!link) faceOpenSide(walk);
+  // the workers build the ground while the renderer starts up
+  const eye = walk.position.clone().setLength(walk.position.length() + EYE);
+  streaming.update(eye.toArray(), walk.forward.toArray());
   const progress = document.querySelector<HTMLElement>('#progress')!;
   const renderer = new WebGPURenderer({ antialias: true });
-  await renderer.init();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -25,10 +33,9 @@ async function start(): Promise<void> {
   const scene = new Scene();
   const camera = new PerspectiveCamera(VIEW_FOV, 1, 0.1, PLANET_RADIUS * 20);
   const sky = createSky(scene);
-  const material = createPlanetMaterial();
-  const streaming = createStreaming(material);
   const rocks = createRocks(material, streaming.root);
   scene.add(streaming.root, rocks.root);
+  await renderer.init();
 
   const resize = (): void => {
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -38,10 +45,6 @@ async function start(): Promise<void> {
   window.addEventListener('resize', resize);
   resize();
 
-  // the address holds the view, as in the game, so the same sight can be opened again
-  const link = parseViewLink(location.hash);
-  const walk = link ? createWalkAt(new Vector3(link.x, link.y, link.z), link.yaw) : createWalk(startPlace());
-  if (!link) faceOpenSide(walk);
   const controls = createControls(canvas, walk, link?.pitch ?? -0.08);
   const { orbit } = controls;
   setInterval(() => {
@@ -50,7 +53,7 @@ async function start(): Promise<void> {
   }, 500);
   window.addEventListener('hashchange', () => location.reload());
 
-  const up = new Vector3(), ahead = new Vector3();
+  const up = new Vector3(), ahead = new Vector3(), looking = new Vector3();
   let last = performance.now();
   renderer.setAnimationLoop((now: number) => {
     const seconds = Math.min(0.05, (now - last) / 1000);
@@ -74,7 +77,7 @@ async function start(): Promise<void> {
     }
     rocks.root.visible = !isAbove;
     sky.update(view.position);
-    streaming.update(view.position.toArray());
+    streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray());
     progress.textContent = streaming.progress < 1 ? `${Math.round(streaming.progress * 100)} %` : '';
     renderer.render(scene, view);
   });

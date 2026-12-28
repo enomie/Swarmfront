@@ -1,27 +1,51 @@
 /** how many samples around it a smoothed sample depends on */
 export const MARGIN = 4;
 
-/** smallest or largest value of each sample and its neighbours, one of the `axes` after the other */
-function spread(values: Float32Array, width: number, isLargest: boolean, axes: readonly number[]): Float32Array {
-  let from = values;
-  for (const stride of axes.map((axis) => width ** axis)) {
-    const to = from.slice();
-    for (let at = 0; at < from.length; at++) {
-      const place = Math.floor(at / stride) % width;
-      let value = from[at]!;
-      if (place > 0) {
-        const before = from[at - stride]!;
-        if (isLargest ? before > value : before < value) value = before;
-      }
-      if (place < width - 1) {
-        const after = from[at + stride]!;
-        if (isLargest ? after > value : after < value) value = after;
-      }
-      to[at] = value;
+/** scratch space per cube size, so no pass allocates */
+const spares: Float32Array[] = [];
+
+/** smallest or largest value of each sample and its neighbours along one axis */
+function pass(from: Float32Array, to: Float32Array, width: number, stride: number, isLargest: boolean): void {
+  const block = stride * width, last = block - stride;
+  for (let base = 0; base < from.length; base += block) {
+    // the two ends have one neighbour only
+    for (let lane = base; lane < base + stride; lane++) {
+      const a = from[lane]!, b = from[lane + stride]!, c = from[lane + last]!, d = from[lane + last - stride]!;
+      to[lane] = isLargest === b > a ? b : a;
+      to[lane + last] = isLargest === d > c ? d : c;
     }
-    from = to;
+    // separate loops, so the inner one has no branch on the kind
+    if (isLargest) {
+      for (let at = base + stride; at < base + last; at++) {
+        let value = from[at]!;
+        const before = from[at - stride]!, after = from[at + stride]!;
+        if (before > value) value = before;
+        to[at] = after > value ? after : value;
+      }
+    } else {
+      for (let at = base + stride; at < base + last; at++) {
+        let value = from[at]!;
+        const before = from[at - stride]!, after = from[at + stride]!;
+        if (before < value) value = before;
+        to[at] = after < value ? after : value;
+      }
+    }
   }
-  return from;
+}
+
+/** the passes of `axes` one after the other; the result is a new array */
+function spread(values: Float32Array, width: number, isLargest: boolean, axes: readonly number[]): Float32Array {
+  let spare = spares[0];
+  if (spare?.length !== values.length) spare = spares[0] = new Float32Array(values.length);
+  const result = new Float32Array(values.length);
+  let from = values;
+  axes.forEach((axis, n) => {
+    // alternating, so that the last pass ends in the result
+    const to = (axes.length - n) % 2 === 1 ? result : spare;
+    pass(from, to, width, width ** axis, isLargest);
+    from = to;
+  });
+  return result;
 }
 
 /** the two axes that run along the ground, for each axis that is closest to up */
@@ -35,13 +59,16 @@ const ALONG_GROUND = [[1, 2], [0, 2], [0, 1]] as const;
 export function smoothCube(
   values: Float32Array, width: number, [ox, oy, oz]: readonly [number, number, number], step: number,
 ): Float32Array {
-  const opened = ALONG_GROUND.map((axes) => spread(spread(values, width, false, axes), width, true, axes));
+  /** opened along two axes, only computed for the directions of up that occur in the cube */
+  const opened: (Float32Array | undefined)[] = [];
+  const variant = (up: number): Float32Array =>
+    (opened[up] ??= spread(spread(values, width, false, ALONG_GROUND[up]!), width, true, ALONG_GROUND[up]!));
   const upright = new Float32Array(values.length);
   for (let k = 0, at = 0; k < width; k++) {
     for (let j = 0; j < width; j++) {
       for (let i = 0; i < width; i++, at++) {
         const x = Math.abs(ox + i * step), y = Math.abs(oy + j * step), z = Math.abs(oz + k * step);
-        upright[at] = opened[x >= y && x >= z ? 0 : y >= z ? 1 : 2]![at]!;
+        upright[at] = variant(x >= y && x >= z ? 0 : y >= z ? 1 : 2)[at]!;
       }
     }
   }

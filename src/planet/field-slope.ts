@@ -1,4 +1,8 @@
-export type Field = (x: number, y: number, z: number) => number;
+export interface Field {
+  (x: number, y: number, z: number): number;
+  /** may prove that a box holds no rock, which saves sampling it */
+  isAllAir?: (low: readonly [number, number, number], high: readonly [number, number, number]) => boolean;
+}
 
 /** how fast the field falls towards the air, per meter along each axis, measured `reach` to both sides */
 export function fieldSlope(field: Field, x: number, y: number, z: number, reach: number): [number, number, number] {

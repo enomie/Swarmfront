@@ -10,13 +10,18 @@ export const THICKEN_MARGIN = 4;
  */
 export function thicken(values: Float32Array, width: number, [ox, oy, oz]: readonly [number, number, number]): Float32Array {
   const layer = width * width;
-  /** steps in the sample index that lead 0, 1, 2 … meters away from the centre */
-  const upward = (i: number, j: number, k: number): number[] => {
+  /** steps in the sample index that lead -2 … 3 meters away from the centre; reused for every sample */
+  const up = new Int32Array(6);
+  const findUp = (i: number, j: number, k: number): void => {
     const x = ox + i, y = oy + j, z = oz + k;
-    const length = Math.hypot(x, y, z) || 1;
-    return [-2, -1, 0, 1, 2, 3].map((n) =>
-      Math.round((x / length) * n) + width * Math.round((y / length) * n) + layer * Math.round((z / length) * n));
+    const scale = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+    for (let n = -2; n <= 3; n++) {
+      up[n + 2] = Math.round(x * scale * n) + width * Math.round(y * scale * n) + layer * Math.round(z * scale * n);
+    }
   };
+  // is there rock at `top` with air above and air close below?
+  const isTop = (top: number, above: number, below: number, deeper: number): boolean =>
+    values[top]! > 0 && values[above]! <= 0 && (values[below]! <= 0 || values[deeper]! <= 0);
 
   /** samples of a thin slab and those it grows into */
   const isThin = new Uint8Array(values.length);
@@ -24,10 +29,9 @@ export function thicken(values: Float32Array, width: number, [ox, oy, oz]: reado
     for (let j = THICKEN_MARGIN - 1; j <= width - THICKEN_MARGIN; j++) {
       for (let i = THICKEN_MARGIN - 1; i <= width - THICKEN_MARGIN; i++) {
         const at = i + width * j + layer * k;
-        const [down2, down1, , up1, up2, up3] = upward(i, j, k) as [number, number, number, number, number, number];
-        // is this sample, or one of the two above it, the top of a slab with air close below?
-        const isTop = (top: number, above: number, below: number, deeper: number): boolean =>
-          values[top]! > 0 && values[above]! <= 0 && (values[below]! <= 0 || values[deeper]! <= 0);
+        findUp(i, j, k);
+        const down2 = up[0]!, down1 = up[1]!, up1 = up[3]!, up2 = up[4]!, up3 = up[5]!;
+        // is this sample, or one of the two above it, the top of a slab?
         if (
           isTop(at, at + up1, at + down1, at + down2) ||
           isTop(at + up1, at + up2, at, at + down1) ||
@@ -47,7 +51,7 @@ export function thicken(values: Float32Array, width: number, [ox, oy, oz]: reado
           for (let b = -width; b <= width; b += width) thin += isThin[at + c + b - 1]! + isThin[at + c + b]! + isThin[at + c + b + 1]!;
         }
         if (thin === 0) continue;
-        const up = upward(i, j, k);
+        findUp(i, j, k);
         let deepest = values[at]!;
         for (let n = 1; n < MIN_THICKNESS; n++) deepest = Math.max(deepest, values[at + up[n + 2]!]!);
         // averaged with the neighbours, or single thin spots would hang down like icicles

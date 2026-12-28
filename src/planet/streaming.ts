@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, type Material } from 'three/webgpu';
-import { blockKey, distanceTo, planetBlocks, type Block } from './blocks';
+import { blockKey, planetBlocks, urgency, type Block } from './blocks';
 import type { BuiltBlock } from './planet-worker';
 
 /**
@@ -41,7 +41,7 @@ export function createStreaming(material: Material) {
     }
   };
 
-  const workers = Array.from({ length: Math.max(1, Math.min(8, navigator.hardwareConcurrency - 1)) }, () => {
+  const workers = Array.from({ length: Math.max(1, Math.min(12, navigator.hardwareConcurrency - 1)) }, () => {
     const worker = new Worker(new URL('./planet-worker.ts', import.meta.url), { type: 'module' });
     let current: Block | undefined;
     let isReady = false;
@@ -77,12 +77,13 @@ export function createStreaming(material: Material) {
     get progress(): number {
       return wanted.length === 0 ? 0 : 1 - missing / wanted.length;
     },
-    update(eye: readonly [number, number, number]): void {
+    update(eye: readonly [number, number, number], ahead: readonly [number, number, number]): void {
       if (missing > 0) return;
       wanted = planetBlocks(eye);
       queue = wanted.filter((block) => !built.has(blockKey(block)));
-      // the queue is taken from its end: the nearest first
-      queue.sort((a, b) => distanceTo(b, eye) - distanceTo(a, eye));
+      // the queue is taken from its end: the most urgent last
+      const waits = new Map(queue.map((block) => [block, urgency(block, eye, ahead)]));
+      queue.sort((a, b) => waits.get(b)! - waits.get(a)!);
       missing = queue.length;
       if (missing === 0) swap();
       else workers.forEach((next) => next());

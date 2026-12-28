@@ -2,12 +2,12 @@ import { CHUNK_SIZE, VIEW_RADIUS } from '../shared/config';
 import { MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS } from './field';
 
 /** cells along the edge of a block, whatever their size */
-export const BLOCK_CELLS = 32;
+export const BLOCK_CELLS = 64;
 /** smallest and largest cell size in meters; each size is half of the next */
 const FINEST_STEP = 1;
-const COARSEST_STEP = 64;
+const COARSEST_STEP = 32;
 /** a block is split while the viewer is nearer than this many of its edges */
-const DETAIL = 3.6;
+const DETAIL = 1.8;
 
 export interface Block {
   origin: [number, number, number];
@@ -23,6 +23,18 @@ export const viewLimit = (height: number): number => CHUNK_SIZE * VIEW_RADIUS + 
 /** distance from a point to the nearest point of a block */
 export const distanceTo = ({ origin, step }: Block, eye: readonly [number, number, number]): number =>
   Math.hypot(...origin.map((low, a) => Math.max(low - eye[a]!, eye[a]! - low - BLOCK_CELLS * step, 0)));
+
+/**
+ * How long a block may wait; lower is built earlier. Near blocks first, and what lies behind the viewer
+ * counts as farther than what is ahead.
+ */
+export function urgency(block: Block, eye: readonly [number, number, number], ahead: readonly [number, number, number]): number {
+  const half = (BLOCK_CELLS * block.step) / 2;
+  const facing = block.origin.reduce((sum, low, a) => sum + (low + half - eye[a]!) * ahead[a]!, 0);
+  const distance = distanceTo(block, eye);
+  // a block that reaches round the viewer is never behind
+  return facing < -half ? distance * 3 + half : distance;
+}
 
 /** the blocks that show the whole planet to a viewer at `eye`: fine near by, coarse far away */
 export function planetBlocks(eye: readonly [number, number, number]): Block[] {

@@ -7,8 +7,6 @@ const SMOOTHING = [0.6, 0.6];
 /** extra samples around a block, which smoothing needs */
 const PAD = SMOOTHING.length + 2;
 
-type Point = [number, number, number];
-
 export interface BlockMesh {
   positions: Float32Array;
   /** pointing into the air */
@@ -37,11 +35,15 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
   if (solid === 0 || solid === samples.length) return toMesh(positions, normals, indices);
 
   const vertexOfCell = new Int32Array(width ** 3).fill(-1);
-  /** vertex of every cell after each number of smoothing passes, in sample coordinates */
-  const points = Array.from({ length: SMOOTHING.length + 1 }, () => new Map<number, Point>());
+  /**
+   * Vertex of every cell after each number of smoothing passes, in sample coordinates; `isKnown` tells
+   * which are computed. Flat arrays, because objects per cell cost more than the arithmetic.
+   */
+  const points = Array.from({ length: SMOOTHING.length + 1 }, () => new Float32Array(width ** 3 * 3));
+  const isKnown = Array.from({ length: SMOOTHING.length + 1 }, () => new Uint8Array(width ** 3));
 
   /** where the surface crosses the cell */
-  const crossing = (cell: number): Point => {
+  const crossing = (cell: number, out: Float32Array): void => {
     let x = 0, y = 0, z = 0, count = 0;
     for (let c = 0; c < 8; c++) {
       for (let bit = 1; bit <= 4; bit <<= 1) {
@@ -56,7 +58,9 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
         count++;
       }
     }
-    return [(cell % width) + x / count, (Math.floor(cell / width) % width) + y / count, Math.floor(cell / (width * width)) + z / count];
+    out[cell * 3] = (cell % width) + x / count;
+    out[cell * 3 + 1] = (Math.floor(cell / width) % width) + y / count;
+    out[cell * 3 + 2] = Math.floor(cell / (width * width)) + z / count;
   };
 
   /** whether the surface also crosses the face between a cell and its neighbour along `axis` */
@@ -67,27 +71,30 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
   };
 
   /** the smoothing of the game: each pass moves a vertex towards the middle of its neighbours */
-  const smooth = (cell: number, pass: number): Point => {
-    const known = points[pass]!.get(cell);
-    if (known) return known;
-    let point: Point;
-    if (pass === 0) point = crossing(cell);
-    else {
-      point = smooth(cell, pass - 1);
-      const sum = [0, 0, 0];
-      let count = 0;
-      for (let axis = 0; axis < 3; axis++) {
-        for (let side = 0; side < 2; side++) {
-          if (!isLinked(cell, axis, side)) continue;
-          smooth(cell + (side * 2 - 1) * stride[axis]!, pass - 1).forEach((value, i) => (sum[i]! += value));
-          count++;
-        }
+  const smooth = (cell: number, level: number): void => {
+    if (isKnown[level]![cell]) return;
+    isKnown[level]![cell] = 1;
+    const out = points[level]!;
+    if (level === 0) return crossing(cell, out);
+    smooth(cell, level - 1);
+    const before = points[level - 1]!;
+    let x = 0, y = 0, z = 0, count = 0;
+    for (let axis = 0; axis < 3; axis++) {
+      for (let side = 0; side < 2; side++) {
+        if (!isLinked(cell, axis, side)) continue;
+        const next = cell + (side * 2 - 1) * stride[axis]!;
+        smooth(next, level - 1);
+        x += before[next * 3]!; y += before[next * 3 + 1]!; z += before[next * 3 + 2]!;
+        count++;
       }
-      if (count > 0) point = point.map((value, i) => value + (sum[i]! / count - value) * SMOOTHING[pass - 1]!) as typeof point;
     }
-    points[pass]!.set(cell, point);
-    return point;
+    const at = cell * 3, weight = SMOOTHING[level - 1]!;
+    const ownX = before[at]!, ownY = before[at + 1]!, ownZ = before[at + 2]!;
+    out[at] = count === 0 ? ownX : ownX + (x / count - ownX) * weight;
+    out[at + 1] = count === 0 ? ownY : ownY + (y / count - ownY) * weight;
+    out[at + 2] = count === 0 ? ownZ : ownZ + (z / count - ownZ) * weight;
   };
+  const last = points[SMOOTHING.length]!;
 
   /** the four cells around an edge, counter clockwise seen from its axis, as steps back from its sample */
   const around = [0, 1, 2].map((axis) => {
@@ -108,10 +115,15 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
         const start = cell + (e & 1) * across + (e >> 1) * over;
         const a = samples[start]!;
         if (a > 0 === samples[start + stride[axis]!]! > 0) continue;
-        const [p, q, r, t] = around[axis]!.map((back) => smooth(start + back, SMOOTHING.length)) as [Point, Point, Point, Point];
+        const back = around[axis]!;
+        const p = start + back[0], q = start + back[1], r = start + back[2], t = start + back[3];
+        smooth(p, SMOOTHING.length);
+        smooth(q, SMOOTHING.length);
+        smooth(r, SMOOTHING.length);
+        smooth(t, SMOOTHING.length);
         // cross product of the diagonals: twice the area of the face, so large faces count more
-        const ux = r[0] - p[0], uy = r[1] - p[1], uz = r[2] - p[2];
-        const vx = t[0] - q[0], vy = t[1] - q[1], vz = t[2] - q[2];
+        const ux = last[r * 3]! - last[p * 3]!, uy = last[r * 3 + 1]! - last[p * 3 + 1]!, uz = last[r * 3 + 2]! - last[p * 3 + 2]!;
+        const vx = last[t * 3]! - last[q * 3]!, vy = last[t * 3 + 1]! - last[q * 3 + 1]!, vz = last[t * 3 + 2]! - last[q * 3 + 2]!;
         const sign = a > 0 ? 1 : -1;
         x += sign * (uy * vz - uz * vy);
         y += sign * (uz * vx - ux * vz);
@@ -124,7 +136,8 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
 
   const vertex = (cell: number): number => {
     if (vertexOfCell[cell]! >= 0) return vertexOfCell[cell]!;
-    const [x, y, z] = smooth(cell, SMOOTHING.length);
+    smooth(cell, SMOOTHING.length);
+    const x = last[cell * 3]!, y = last[cell * 3 + 1]!, z = last[cell * 3 + 2]!;
     const px = ox + (x - PAD) * step;
     const py = oy + (y - PAD) * step;
     const pz = oz + (z - PAD) * step;

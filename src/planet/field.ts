@@ -1,6 +1,7 @@
 import { clamp, smoothstep } from '../shared/math';
 import { SEED } from '../shared/config';
 import { noise3 } from '../terrain/noise';
+import { createLattice } from './lattice';
 
 /** radius of the sand level */
 export const PLANET_RADIUS = 1900;
@@ -57,37 +58,56 @@ const roundedMin = (a: number, b: number): number => {
   return Math.min(a, b) - (h * h * ROUNDING) / 4;
 };
 
-/** how deep inside a cave a point is; positive means hollow */
-function caves(x: number, y: number, z: number, distance: number): number {
-  // tunnels follow the line where two noise fields are both near zero
-  const a = layered(x, y, z, distance, 34, 22, 20);
-  const b = layered(x, y, z, distance, 34, 22, 21);
-  const tunnel = (0.14 - Math.hypot(a, b)) * 26;
-  const chamber = (layered(x, y, z, distance, 26, 16, 22) - 0.58) * 24;
-  return Math.max(tunnel, chamber);
-}
+/** the rock layers never add more than this to the ground */
+const LAYER_REACH = 4.3;
+/** spacing of the grid for everything wider than it: ground and caves */
+const GRID = 4;
+const HEIGHT = 0, ROCK = 1, TUNNEL_A = 2, TUNNEL_B = 3, CHAMBER = 4;
 
-/** Positive inside rock, negative in air; roughly meters near the surface. The centre is the origin.
+const slow = createLattice(GRID, 5, (x, y, z, out) => {
+  const distance = Math.hypot(x, y, z) || 1;
+  const scale = PLANET_RADIUS / distance;
+  const at = ground(x * scale, y * scale, z * scale);
+  out[HEIGHT] = at.height;
+  out[ROCK] = at.rock;
+  out[TUNNEL_A] = layered(x, y, z, distance, 34, 22, 20);
+  out[TUNNEL_B] = layered(x, y, z, distance, 34, 22, 21);
+  out[CHAMBER] = layered(x, y, z, distance, 26, 16, 22);
+});
+const here = new Float64Array(5);
+
+/**
+ * Positive inside rock, negative in air; roughly meters near the surface. The centre is the origin.
  * Coarse cells (`step` in meters) get the plain ground: rock layers and caves are finer than they can show.
  */
 export function planetDensity(x: number, y: number, z: number, step = 1): number {
-  const distance = Math.hypot(x, y, z);
+  const distance = Math.sqrt(x * x + y * y + z * z);
   const isCoarse = step > 4;
   // the limits only hold for fine cells: coarse ones need the true distance to place their vertices
   if (!isCoarse && distance <= PLANET_RADIUS - MAX_DEPTH) return 1;
   if (!isCoarse && distance >= PLANET_RADIUS + MAX_HEIGHT) return -1;
   if (distance === 0) return PLANET_RADIUS;
 
-  const scale = PLANET_RADIUS / distance;
-  const at = ground(x * scale, y * scale, z * scale);
-  let value = PLANET_RADIUS + at.height - distance;
+  slow.read(x, y, z, here);
+  let value = PLANET_RADIUS + here[HEIGHT]! - distance;
   if (isCoarse) return value;
-  if (at.rock > 0 && Math.abs(value) < 14) {
+  const rock = here[ROCK]!;
+  if (rock > 0 && value < 14 && value > -14) {
     // layered rock: ledges and overhangs that differ from layer to layer
     const layer = layered(x, y, z, distance, 14, 2.6, 10) * 3.2 + layered(x, y, z, distance, 5, 4, 11) * 1.1;
-    value += layer * at.rock;
+    value += layer * rock;
   }
+  // tunnels follow the line where two noise fields are both near zero
+  const a = here[TUNNEL_A]!, b = here[TUNNEL_B]!;
+  const hollow = Math.max((0.14 - Math.sqrt(a * a + b * b)) * 26, (here[CHAMBER]! - 0.58) * 24);
   // caves fade out above the solid core
   const depthLeft = clamp((distance - (PLANET_RADIUS - MAX_DEPTH)) / 8, 0, 1);
-  return roundedMin(value, -caves(x, y, z, distance) + (1 - depthLeft) * 12);
+  return roundedMin(value, -hollow + (1 - depthLeft) * 12);
+}
+
+/** whether all of a box is certainly open air, so nothing needs to be sampled there */
+export function isAllAir(low: readonly [number, number, number], high: readonly [number, number, number]): boolean {
+  const nearest = Math.hypot(...low.map((from, axis) => Math.max(from, -high[axis]!, 0)));
+  if (nearest >= PLANET_RADIUS + MAX_HEIGHT) return true;
+  return nearest > PLANET_RADIUS + slow.largest(low, high, HEIGHT) + LAYER_REACH;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planetBlocks, BLOCK_CELLS } from './blocks';
+import { planetBlocks, BLOCK_CELLS, urgency } from './blocks';
 import { MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS, planetDensity } from './field';
 
 describe('planet', () => {
@@ -16,6 +16,11 @@ describe('planet', () => {
       expect(at(PLANET_RADIUS + MAX_HEIGHT - 0.5)).toBeLessThan(0);
       expect(at(PLANET_RADIUS - MAX_DEPTH + 0.2)).toBeGreaterThan(0);
     }
+  });
+
+  it('builds what is ahead before what is behind', () => {
+    const block = (x: number) => ({ origin: [x, 0, 0] as [number, number, number], step: 1 });
+    expect(urgency(block(200), [0, 0, 0], [1, 0, 0])).toBeLessThan(urgency(block(-264), [0, 0, 0], [1, 0, 0]));
   });
 
   it('covers each place of the surface with exactly one block, fine near the viewer', () => {

@@ -17,6 +17,10 @@ export function sampleBlock(
   const margin = smoothing + thickening;
   const wide = width + margin * 2;
   const shift = pad + margin;
+  // most blocks above the ground are provably empty, without a single sample
+  const low = [ox - shift * step, oy - shift * step, oz - shift * step] as const;
+  const span = (wide - 1) * step;
+  if (field.isAllAir?.(low, [low[0] + span, low[1] + span, low[2] + span])) return new Float32Array(width ** 3).fill(-1);
   let values: Float32Array = new Float32Array(wide ** 3);
   for (let k = 0, at = 0; k < wide; k++) {
     for (let j = 0; j < wide; j++) {
@@ -25,6 +29,8 @@ export function sampleBlock(
       }
     }
   }
+  // filters leave a cube of one kind as it is
+  if (margin > 0 && isUniform(values)) return new Float32Array(width ** 3).fill(values[0]!);
   if (smoothing > 0) values = smoothCube(values, wide, [ox - shift * step, oy - shift * step, oz - shift * step], step);
   if (thickening > 0) values = thicken(values, wide, [ox - shift, oy - shift, oz - shift]);
   if (margin === 0) return values;
@@ -38,6 +44,12 @@ export function sampleBlock(
   }
   return samples;
 }
+
+const isUniform = (values: Float32Array): boolean => {
+  const isRock = values[0]! > 0;
+  for (let at = 1; at < values.length; at++) if (values[at]! > 0 !== isRock) return false;
+  return true;
+};
 
 /** edge of the cubes sampled beyond a block */
 const BESIDE = 8;
