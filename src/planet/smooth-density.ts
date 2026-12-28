@@ -1,5 +1,7 @@
+import type { Position } from './density';
+
 /** how many samples around it a smoothed sample depends on */
-export const MARGIN = 4;
+export const SMOOTH_MARGIN = 4;
 
 /** scratch space per cube size, so no pass allocates */
 const spares: Float32Array[] = [];
@@ -57,7 +59,7 @@ const ALONG_GROUND = [[1, 2], [0, 2], [0, 1]] as const;
  * `width` samples along each edge, its first sample at `origin`, `step` meters apart.
  */
 export function smoothCube(
-  values: Float32Array, width: number, [ox, oy, oz]: readonly [number, number, number], step: number,
+  values: Float32Array, width: number, [ox, oy, oz]: Position, step: number,
 ): Float32Array {
   /** opened along two axes, only computed for the directions of up that occur in the cube */
   const opened: (Float32Array | undefined)[] = [];

@@ -1,3 +1,5 @@
+import type { Position } from './density';
+
 /** samples from the top to the bottom of a thin slab after thickening, as in the game */
 const MIN_THICKNESS = 3;
 /** how many samples around it a thickened sample depends on */
@@ -8,7 +10,7 @@ export const THICKEN_MARGIN = 4;
  * `values` is a cube with `width` samples along each edge, its first sample at `origin`, one meter apart.
  * Only samples at least `THICKEN_MARGIN` inside the cube are changed.
  */
-export function thicken(values: Float32Array, width: number, [ox, oy, oz]: readonly [number, number, number]): Float32Array {
+export function thicken(values: Float32Array, width: number, [ox, oy, oz]: Position): Float32Array {
   const layer = width * width;
   /** steps in the sample index that lead -2 … 3 meters away from the centre; reused for every sample */
   const up = new Int32Array(6);

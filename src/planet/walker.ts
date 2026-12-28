@@ -1,8 +1,8 @@
 import { Vector3 } from 'three';
 import { FALL_GRAVITY, JUMP_SPEED, RUN_SPEED, SOLDIER, WALK_SPEED } from '../shared/config';
-import { fieldSlope, type Field } from './field-slope';
+import { densitySlope, type Density } from './density-slope';
 
-/** A rock the walker cannot pass, as an ellipsoid. */
+/** A boulder the walker cannot pass, as an ellipsoid. */
 export interface Obstacle {
   position: Vector3;
   /** unit vectors and half sizes of its axes */
@@ -56,7 +56,7 @@ export function createWalkAt(position: Vector3, yaw: number): Walk {
 const up = new Vector3(), right = new Vector3(), along = new Vector3(), center = new Vector3(), normal = new Vector3();
 
 /** out of the rock and the obstacles; returns whether something carries the walker */
-function collide(walk: Walk, field: Field, obstacles: readonly Obstacle[]): boolean {
+function collide(walk: Walk, density: Density, obstacles: readonly Obstacle[]): boolean {
   let isCarried = false;
   const push = (distance: number): void => {
     walk.position.addScaledVector(normal, distance);
@@ -67,10 +67,10 @@ function collide(walk: Walk, field: Field, obstacles: readonly Obstacle[]): bool
   for (const height of BODY) {
     center.copy(walk.position).addScaledVector(up, height);
     const { x, y, z } = center;
-    const value = field(x, y, z);
+    const value = density(x, y, z);
     if (value > -SOLDIER.radius * 3) {
-      normal.set(...fieldSlope(field, x, y, z, 0.25));
-      // the field is only roughly a distance, its slope corrects that
+      normal.set(...densitySlope(density, x, y, z, 0.25));
+      // the density is only roughly a distance, its slope corrects that
       const slope = Math.max(normal.length(), 0.5);
       const depth = value / slope + SOLDIER.radius;
       if (depth > 0) {
@@ -95,7 +95,7 @@ function collide(walk: Walk, field: Field, obstacles: readonly Obstacle[]): bool
 }
 
 /** Moves the walker by `seconds`; gravity points to the centre of the planet. */
-export function updateWalk(walk: Walk, wish: Wish, seconds: number, field: Field, obstacles: readonly Obstacle[] = []): void {
+export function updateWalk(walk: Walk, wish: Wish, seconds: number, density: Density, obstacles: readonly Obstacle[] = []): void {
   for (let left = seconds; left > 1e-6; left -= STEP) {
     const dt = Math.min(left, STEP);
     up.copy(walk.position).normalize();
@@ -114,6 +114,6 @@ export function updateWalk(walk: Walk, wish: Wish, seconds: number, field: Field
     walk.velocity.copy(along).addScaledVector(up, rise);
 
     walk.position.addScaledVector(walk.velocity, dt);
-    walk.isGrounded = collide(walk, field, obstacles);
+    walk.isGrounded = collide(walk, density, obstacles);
   }
 }

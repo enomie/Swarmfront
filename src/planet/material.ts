@@ -5,7 +5,7 @@ import {
   texture, transformNormalToView, vec3,
 } from 'three/tsl';
 import { buildGrain, GRAIN_SIZE } from '../world/sand-grain';
-import { PLANET_RADIUS } from './field';
+import { PLANET_RADIUS } from './density';
 
 /** edge of one grain tile in meters */
 const GRAIN_TILE = 5.3;

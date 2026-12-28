@@ -1,11 +1,12 @@
 import { Color, DirectionalLight, Fog, HemisphereLight, Scene, Vector3 } from 'three/webgpu';
 import { color, mix, normalWorldGeometry, smoothstep, uniform } from 'three/tsl';
-import { CHUNK_SIZE, FOG_COLOR, SKY_COLOR, SUN, VIEW_RADIUS } from '../shared/config';
-import { PLANET_RADIUS } from './field';
+import { FOG_COLOR, SKY_COLOR, SUN } from '../shared/config';
+import { viewLimit } from './blocks';
+import { PLANET_RADIUS } from './density';
 
 /** The game's hazy sky and warm sun, turned to the viewer's up; high above the ground it becomes space. */
 export function createSky(scene: Scene) {
-  const reach = CHUNK_SIZE * VIEW_RADIUS;
+  const reach = viewLimit(0);
   const up = uniform(new Vector3(0, 1, 0));
   const air = uniform(1);
   const fog = new Fog(FOG_COLOR, reach * 0.3, reach * 0.95);

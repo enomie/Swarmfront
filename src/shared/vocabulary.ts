@@ -72,6 +72,9 @@ export const TERMS = {
   listener: 'The ears in the 3D world: position and view direction of the camera.',
   planet: 'The round world of the planet demo: the landscape wrapped around a centre. Not: globe.',
   block: 'A cube of the planet, meshed as one unit (only planet demo; the game has chunks).',
+  step: 'Edge of a cell of a block in meters; coarser far away (only planet demo).',
+  lattice: 'Grid on which slowly changing parts of the density are computed, interpolated in between (only planet demo).',
+  skirt: 'Strip hung below the rim of a coarse block, hiding the gap to its neighbour (only planet demo).',
 } as const;
 
 export type Term = keyof typeof TERMS;

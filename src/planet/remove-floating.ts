@@ -1,9 +1,9 @@
+import type { Position } from './density';
+
 /** a piece with more samples than this is taken as resting on something, as in the game */
 const SEARCH_LIMIT = 30000;
 
 const STEPS = [[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]] as const;
-
-type Position = readonly [number, number, number];
 
 /** the samples of a block, one meter apart; `sample` also answers outside of it, in the same indices */
 export interface SampleCube {

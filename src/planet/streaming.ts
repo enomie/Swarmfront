@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, type Material } from 'three/webgpu';
 import { blockKey, planetBlocks, urgency, type Block } from './blocks';
-import type { BuiltBlock } from './planet-worker';
+import type { BlockMesh } from './block-mesh';
+import type { Position } from './density';
 
 /**
  * Keeps the blocks around the viewer built. The shown set is only swapped once the next one is
@@ -15,7 +16,7 @@ export function createStreaming(material: Material) {
   let missing = 0;
   let isFirst = true;
 
-  const createMesh = (data: BuiltBlock): Mesh | null => {
+  const createMesh = (data: BlockMesh): Mesh | null => {
     if (data.indices.length === 0) return null;
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
@@ -50,7 +51,7 @@ export function createStreaming(material: Material) {
       current = queue.pop();
       if (current) worker.postMessage(current);
     };
-    worker.onmessage = ({ data }: MessageEvent<BuiltBlock | null>) => {
+    worker.onmessage = ({ data }: MessageEvent<BlockMesh | null>) => {
       if (!data) {
         isReady = true;
         next();
@@ -77,7 +78,7 @@ export function createStreaming(material: Material) {
     get progress(): number {
       return wanted.length === 0 ? 0 : 1 - missing / wanted.length;
     },
-    update(eye: readonly [number, number, number], ahead: readonly [number, number, number]): void {
+    update(eye: Position, ahead: Position): void {
       if (missing > 0) return;
       wanted = planetBlocks(eye);
       queue = wanted.filter((block) => !built.has(blockKey(block)));

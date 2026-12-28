@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { ground, MAX_HEIGHT, PLANET_RADIUS, planetDensity } from './field';
+import { ground, MAX_HEIGHT, PLANET_RADIUS, planetDensity } from './density';
 import type { Walk } from './walker';
 
 /** a place on open sand, found along a few directions near the pole */

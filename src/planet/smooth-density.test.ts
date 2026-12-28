@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { smoothCube } from './smooth-field';
+import { smoothCube } from './smooth-density';
 
 const WIDTH = 12;
 /** far out on the z axis, so up is +z and the skins along x stand upright */
 const ORIGIN = [0, 0, 1000] as const;
-const cube = (field: (x: number) => number): Float32Array =>
-  Float32Array.from({ length: WIDTH ** 3 }, (_, at) => field(at % WIDTH));
+const cube = (density: (x: number) => number): Float32Array =>
+  Float32Array.from({ length: WIDTH ** 3 }, (_, at) => density(at % WIDTH));
 const row = (values: Float32Array): number[] => [...values.subarray(WIDTH * (6 + WIDTH * 6), WIDTH * (6 + WIDTH * 6) + WIDTH)];
 
 describe('smoothCube', () => {

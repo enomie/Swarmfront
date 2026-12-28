@@ -6,8 +6,8 @@ const WIDTH = 16;
 const ORIGIN = [-8, -8, 1000] as const;
 const rowAlongUp = (values: Float32Array): number[] =>
   Array.from({ length: WIDTH }, (_, k) => values[8 + WIDTH * (8 + WIDTH * k)]!);
-const cube = (field: (k: number) => number): Float32Array =>
-  Float32Array.from({ length: WIDTH ** 3 }, (_, at) => field(Math.floor(at / (WIDTH * WIDTH))));
+const cube = (density: (k: number) => number): Float32Array =>
+  Float32Array.from({ length: WIDTH ** 3 }, (_, at) => density(Math.floor(at / (WIDTH * WIDTH))));
 
 describe('thicken', () => {
   it('grows a thin slab towards the centre and keeps its top', () => {

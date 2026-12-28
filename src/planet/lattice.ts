@@ -1,3 +1,5 @@
+import type { Position } from './density';
+
 /**
  * Values that change slowly, computed only at the points of a grid and interpolated in between. The grid is
  * fixed in the world, so every thread and every block gets the same result.
@@ -42,7 +44,7 @@ export function createLattice(spacing: number, channels: number, compute: (x: nu
   };
 
   /** the largest value of a channel anywhere in a box: interpolation never exceeds the grid points */
-  const largest = (low: readonly [number, number, number], high: readonly [number, number, number], channel: number): number => {
+  const largest = (low: Position, high: Position, channel: number): number => {
     let found = -Infinity;
     const from = low.map((v) => Math.floor(v / spacing)), to = high.map((v) => Math.ceil(v / spacing));
     for (let i = from[0]!; i <= to[0]!; i++) {

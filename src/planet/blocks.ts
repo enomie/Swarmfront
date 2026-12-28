@@ -1,5 +1,5 @@
 import { CHUNK_SIZE, VIEW_RADIUS } from '../shared/config';
-import { MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS } from './field';
+import { MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS, type Position } from './density';
 
 /** cells along the edge of a block, whatever their size */
 export const BLOCK_CELLS = 64;
@@ -17,18 +17,18 @@ export interface Block {
 
 export const blockKey = ({ origin, step }: Block): string => `${origin.join()},${step}`;
 
-/** how far the viewer sees at this height above the sand level; the haze of the sky ends there */
+/** how far the viewer sees at this height above the sand level */
 export const viewLimit = (height: number): number => CHUNK_SIZE * VIEW_RADIUS + Math.max(0, height - 40) * 22;
 
 /** distance from a point to the nearest point of a block */
-export const distanceTo = ({ origin, step }: Block, eye: readonly [number, number, number]): number =>
+const distanceTo = ({ origin, step }: Block, eye: Position): number =>
   Math.hypot(...origin.map((low, a) => Math.max(low - eye[a]!, eye[a]! - low - BLOCK_CELLS * step, 0)));
 
 /**
  * How long a block may wait; lower is built earlier. Near blocks first, and what lies behind the viewer
  * counts as farther than what is ahead.
  */
-export function urgency(block: Block, eye: readonly [number, number, number], ahead: readonly [number, number, number]): number {
+export function urgency(block: Block, eye: Position, ahead: Position): number {
   const half = (BLOCK_CELLS * block.step) / 2;
   const facing = block.origin.reduce((sum, low, a) => sum + (low + half - eye[a]!) * ahead[a]!, 0);
   const distance = distanceTo(block, eye);
@@ -37,7 +37,7 @@ export function urgency(block: Block, eye: readonly [number, number, number], ah
 }
 
 /** the blocks that show the whole planet to a viewer at `eye`: fine near by, coarse far away */
-export function planetBlocks(eye: readonly [number, number, number]): Block[] {
+export function planetBlocks(eye: Position): Block[] {
   const outer = PLANET_RADIUS + MAX_HEIGHT;
   const inner = PLANET_RADIUS - MAX_DEPTH;
   const blocks: Block[] = [];

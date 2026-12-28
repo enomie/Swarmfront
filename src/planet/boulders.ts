@@ -5,11 +5,16 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SEED } from '../shared/config';
 import { random } from '../terrain/noise';
 import { BOULDER_KINDS, boulderSurface, LOOKS, type BoulderKind } from '../world/boulder-shapes';
-import { ground, PLANET_RADIUS } from './field';
+import { ground, PLANET_RADIUS } from './density';
 import type { Obstacle } from './walker';
 import { groundBelow } from './ground-query';
 
-/** edge of the lattice cells that hold at most one group of boulders */
+type Cell = [number, number, number];
+
+/** the dice of a cell: the same number for the same `salt` every time */
+const diceOf = ([i, j, k]: Cell) => (salt: number): number => random(i, j, k, SEED + 100 + salt);
+
+/** edge of the cells that hold at most one group of boulders */
 const CELL = 14;
 const REACH = 170;
 const CAPACITY = 1500;
@@ -59,7 +64,7 @@ function restingPlace(terrain: Object3D, direction: Vector3, width: number): Vec
 }
 
 /** a placed boulder, kept so its place is only searched once */
-interface Rock {
+interface Boulder {
   kind: BoulderKind;
   matrix: Matrix4;
   obstacle?: Obstacle;
@@ -69,7 +74,7 @@ interface Rock {
  * Boulders around the viewer, one instanced mesh per kind; always the same at the same place. They are
  * placed a few per frame, so walking does not stall.
  */
-export function createRocks(material: Material, terrain: Object3D) {
+export function createBoulders(material: Material, terrain: Object3D) {
   const root = new Group();
   const meshes = Object.fromEntries(BOULDER_KINDS.map((kind) => {
     const mesh = new InstancedMesh(createGeometry(kind), material, CAPACITY);
@@ -81,59 +86,59 @@ export function createRocks(material: Material, terrain: Object3D) {
   })) as Record<BoulderKind, InstancedMesh>;
 
   let obstacles: Obstacle[] = [];
-  /** by lattice cell */
-  const placed = new Map<string, Rock[]>();
-  let wanted: [number, number, number][] = [];
-  let open: [number, number, number][] = [];
+  /** by cell */
+  const placed = new Map<string, Boulder[]>();
+  let wanted: Cell[] = [];
+  let open: Cell[] = [];
   const drawnAt = new Vector3();
   let wasComplete = false;
   const turn = new Quaternion(), twist = new Quaternion();
 
   /** false if the ground for it is not drawn */
-  const put = (rocks: Rock[], kind: BoulderKind, direction: Vector3, size: number, angle: number): boolean => {
+  const put = (group: Boulder[], kind: BoulderKind, direction: Vector3, size: number, angle: number): boolean => {
     const half = LOOKS[kind].extent.map((value) => value * size) as [number, number, number];
     const at = restingPlace(terrain, direction, Math.min(half[0], half[2]) * 0.7);
     if (!at) return at === null;
     turn.setFromUnitVectors(UP, direction).multiply(twist.setFromAxisAngle(UP, angle));
     at.addScaledVector(direction, half[1] * 0.4);
-    const rock: Rock = { kind, matrix: new Matrix4().compose(at, turn, new Vector3(size, size, size)) };
+    const boulder: Boulder = { kind, matrix: new Matrix4().compose(at, turn, new Vector3(size, size, size)) };
     if (kind !== 'rubble') {
       const axis = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z).applyQuaternion(turn);
-      rock.obstacle = { position: at, axes: [axis(1, 0, 0), axis(0, 1, 0), axis(0, 0, 1)], half };
+      boulder.obstacle = { position: at, axes: [axis(1, 0, 0), axis(0, 1, 0), axis(0, 0, 1)], half };
     }
-    rocks.push(rock);
+    group.push(boulder);
     return true;
   };
 
   /** the group of a cell: a large boulder with rubble around, or nothing */
-  const fill = ([i, j, k]: [number, number, number]): void => {
-    const roll = (salt: number): number => random(i, j, k, SEED + 100 + salt);
+  const fill = (cell: Cell): void => {
+    const [i, j, k] = cell, roll = diceOf(cell);
     const direction = new Vector3(i + roll(0), j + roll(1), k + roll(2)).normalize();
-    const rocks: Rock[] = [];
+    const group: Boulder[] = [];
     if (roll(3) <= 0.45) {
       const kind: BoulderKind = roll(4) < 0.5 ? 'block' : roll(4) < 0.8 ? 'slab' : 'pillar';
       const size = 0.6 + roll(5) ** 2 * 2.4;
-      if (!put(rocks, kind, direction, size, roll(6) * Math.PI * 2)) return;
+      if (!put(group, kind, direction, size, roll(6) * Math.PI * 2)) return;
       for (let n = 0; n < 5; n++) {
         const piece = (salt: number): number => roll(10 + n * 4 + salt) - 0.5;
         const near = new Vector3(piece(0), piece(1), piece(2)).multiplyScalar((size * 6) / PLANET_RADIUS).add(direction);
-        put(rocks, 'rubble', near.normalize(), 0.15 + (piece(3) + 0.5) * 0.4, piece(0) * 20);
+        put(group, 'rubble', near.normalize(), 0.15 + (piece(3) + 0.5) * 0.4, piece(0) * 20);
       }
     }
-    placed.set(`${i},${j},${k}`, rocks);
+    placed.set(cell.join(), group);
   };
 
   /** the cells around the viewer, nearest last */
-  const cellsAround = (viewer: Vector3): [number, number, number][] => {
+  const cellsAround = (viewer: Vector3): Cell[] => {
     const center = viewer.clone().setLength(PLANET_RADIUS);
     const low = (v: number): number => Math.floor((v - REACH) / CELL);
     const high = (v: number): number => Math.ceil((v + REACH) / CELL);
-    const found: { cell: [number, number, number]; away: number }[] = [];
+    const found: { cell: Cell; away: number }[] = [];
     const point = new Vector3();
     for (let i = low(center.x); i < high(center.x); i++) {
       for (let j = low(center.y); j < high(center.y); j++) {
         for (let k = low(center.z); k < high(center.z); k++) {
-          const roll = (salt: number): number => random(i, j, k, SEED + 100 + salt);
+          const roll = diceOf([i, j, k]);
           point.set(i + roll(0), j + roll(1), k + roll(2)).multiplyScalar(CELL);
           // only the cells the sand level runs through, so the spread is even
           const away = point.distanceTo(center);

@@ -3,7 +3,7 @@ import { Ray, Triangle, Vector3, type BufferGeometry, type Mesh, type Object3D }
 /** edge of the cells the triangles of a mesh are sorted into */
 const CELL = 3;
 
-export interface GroundHit {
+interface GroundHit {
   point: Vector3;
   /** of the face that was hit */
   normal: Vector3;

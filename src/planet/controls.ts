@@ -1,7 +1,7 @@
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { LOOK_SPEED } from '../shared/config';
-import { PLANET_RADIUS } from './field';
+import { PLANET_RADIUS } from './density';
 import type { Walk, Wish } from './walker';
 
 /** Keys and mouse of the demo: walking and looking on the ground, turning the planet in the view from above. */

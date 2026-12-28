@@ -2,9 +2,9 @@ import { ACESFilmicToneMapping, PerspectiveCamera, Scene, Vector3, WebGPURendere
 import { formatViewLink, parseViewLink } from '../app/view-link';
 import { SOLDIER, VIEW_FOV } from '../shared/config';
 import { createControls } from './controls';
-import { PLANET_RADIUS, planetDensity } from './field';
+import { PLANET_RADIUS, planetDensity } from './density';
 import { createPlanetMaterial } from './material';
-import { createRocks } from './rocks';
+import { createBoulders } from './boulders';
 import { createSky } from './sky';
 import { faceOpenSide, startPlace } from './start-place';
 import { createStreaming } from './streaming';
@@ -33,8 +33,8 @@ async function start(): Promise<void> {
   const scene = new Scene();
   const camera = new PerspectiveCamera(VIEW_FOV, 1, 0.1, PLANET_RADIUS * 20);
   const sky = createSky(scene);
-  const rocks = createRocks(material, streaming.root);
-  scene.add(streaming.root, rocks.root);
+  const boulders = createBoulders(material, streaming.root);
+  scene.add(streaming.root, boulders.root);
   await renderer.init();
 
   const resize = (): void => {
@@ -60,7 +60,7 @@ async function start(): Promise<void> {
     last = now;
     // nothing moves until the ground is there to see
     const { isAbove, pitch } = controls;
-    if (!isAbove && streaming.progress > 0.05) updateWalk(walk, controls.wish(), seconds, planetDensity, rocks.obstacles);
+    if (!isAbove && streaming.progress > 0.05) updateWalk(walk, controls.wish(), seconds, planetDensity, boulders.obstacles);
     up.copy(walk.position).normalize();
     camera.position.copy(walk.position).addScaledVector(up, EYE);
     camera.up.copy(up);
@@ -73,9 +73,9 @@ async function start(): Promise<void> {
       orbit.updateProjectionMatrix();
       controls.update();
     } else {
-      rocks.update(walk.position, streaming.progress === 1);
+      boulders.update(walk.position, streaming.progress === 1);
     }
-    rocks.root.visible = !isAbove;
+    boulders.root.visible = !isAbove;
     sky.update(view.position);
     streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray());
     progress.textContent = streaming.progress < 1 ? `${Math.round(streaming.progress * 100)} %` : '';

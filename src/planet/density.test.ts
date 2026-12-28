@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planetBlocks, BLOCK_CELLS, urgency } from './blocks';
-import { MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS, planetDensity } from './field';
+import { MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS, planetDensity } from './density';
 
 describe('planet', () => {
   it('has a solid core and open space around it', () => {

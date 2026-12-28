@@ -23,7 +23,10 @@ function layered(x: number, y: number, z: number, distance: number, across: numb
   return noise3(x * scale, y * scale, z * scale, SEED + offset);
 }
 
-export interface Ground {
+/** x, y, z seen from the centre of the planet */
+export type Position = readonly [number, number, number];
+
+interface Ground {
   /** ground height above the sand level, before rock layers and caves */
   height: number;
   /** 0 on sand, 1 on rock mountains */
@@ -106,7 +109,7 @@ export function planetDensity(x: number, y: number, z: number, step = 1): number
 }
 
 /** whether all of a box is certainly open air, so nothing needs to be sampled there */
-export function isAllAir(low: readonly [number, number, number], high: readonly [number, number, number]): boolean {
+export function isAllAir(low: Position, high: Position): boolean {
   const nearest = Math.hypot(...low.map((from, axis) => Math.max(from, -high[axis]!, 0)));
   if (nearest >= PLANET_RADIUS + MAX_HEIGHT) return true;
   return nearest > PLANET_RADIUS + slow.largest(low, high, HEIGHT) + LAYER_REACH;
