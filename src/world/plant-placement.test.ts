@@ -31,7 +31,7 @@ describe('plants', () => {
     const trees = wide.map((spots) => spots.filter(({ species }) => PLANT_SPECIES[species].isTree));
     expect(Math.max(...trees.map((t) => t.length))).toBe(1);
     expect(trees.flat().length).toBeLessThan(wide.length / 2);
-    expect(new Set(trees.flat().map((t) => t.species))).toEqual(new Set(['greatTree', 'mediumTree']));
+    expect(new Set(trees.flat().map((t) => t.species))).toEqual(new Set(['greatTree', 'mediumTree', 'smallTree']));
   });
 
   it('stand in the same places every time', () => {

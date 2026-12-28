@@ -46,6 +46,13 @@ export const PLANT_SPECIES = {
       { fruitShape: 'orb', fruitColor: '#b0486e', fruitDensity: 1, growthDirection: 0, branchAngle: 85, crownShape: 'free', crownStart: 0.35 },
       { fruitLength: 0.55, branchLength: 0.95 }),
   },
+  /** blue, squat fruits of the smallest spider */
+  smallTree: {
+    footBall: 1.1,
+    ...olive(TREE_SCALE * 0.35,
+      { fruitShape: 'squat', fruitColor: '#5b86d6', fruitDensity: 1, crownStart: 0.3 },
+      { fruitLength: 0.6 }),
+  },
   /** a dry, crooked stick near the ground */
   drySprout: species(0.9, false,
     { height: 0.2, branching: 0.9, gnarl: 0.9, growthDirection: 0.5, branchAngle: 60, thickness: 1.4, crownShape: 'free',
