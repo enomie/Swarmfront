@@ -3,18 +3,34 @@ import { CAVE_LIGHT } from '../shared/config';
 import { attribute, color, float, mix, mx_noise_float, normalWorldGeometry, positionWorld, sin, smoothstep, vec3 } from 'three/tsl';
 import { sandGrain, sandNormal } from './sand';
 
+/** the layered rock of this world at a place */
+function rockColor(at: typeof positionWorld) {
+  const warp = mx_noise_float(at.mul(0.08)).mul(1.6);
+  const height = at.y.add(warp);
+  const broad = sin(height.mul(0.9)).mul(0.5).add(0.5);
+  const fine = mx_noise_float(vec3(at.x.mul(0.05), height.mul(1.7), at.z.mul(0.05))).mul(0.5).add(0.5);
+  return mix(mix(color(new Color(0x6e4a32)), color(new Color(0xa9774c)), broad), color(new Color(0xc99c69)), smoothstep(0.55, 0.8, fine))
+    .mul(mx_noise_float(at.mul(0.9)).mul(0.12).add(1));
+}
+
+/** wood that has turned to the stone around it: stems of plants take the look of the rock */
+export function petrify(materials: readonly MeshStandardNodeMaterial[]): void {
+  // with a touch of the sand around it
+  const stone = mix(rockColor(positionWorld), color(new Color(0xe2bd85)), 0.3);
+  for (const material of materials) {
+    material.roughness = 0.95;
+    material.colorNode = stone;
+    material.normalNode = null;
+  }
+}
+
 /** Sand on flat ground, layered rock on walls and ceilings, darker under ground. */
 export function createTerrainMaterial(): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ roughness: 0.95 });
   material.shadowSide = DoubleSide;
   const at = positionWorld;
 
-  const warp = mx_noise_float(at.mul(0.08)).mul(1.6);
-  const height = at.y.add(warp);
-  const broad = sin(height.mul(0.9)).mul(0.5).add(0.5);
-  const fine = mx_noise_float(vec3(at.x.mul(0.05), height.mul(1.7), at.z.mul(0.05))).mul(0.5).add(0.5);
-  const rock = mix(mix(color(new Color(0x6e4a32)), color(new Color(0xa9774c)), broad), color(new Color(0xc99c69)), smoothstep(0.55, 0.8, fine))
-    .mul(mx_noise_float(at.mul(0.9)).mul(0.12).add(1));
+  const rock = rockColor(at);
 
   const sand = mix(color(new Color(0xc98f5c)), color(new Color(0xe2bd85)), mx_noise_float(at.mul(0.03)).mul(0.5).add(0.5))
     .mul(sandGrain.x.sub(0.5).mul(0.14).add(1));

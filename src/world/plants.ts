@@ -1,9 +1,10 @@
 import { Group, Vector3 } from 'three/webgpu';
 import { growPlant, movePlant, placeLeaves, placeOrgans, type GrownPlant } from '../spider-vendor/plants/core';
-import { plantFieldSteps, type FieldPlant, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
+import { plantFieldSteps, stemMaterials, type FieldPlant, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
 import { PLANT } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
 import type { ChunkMesh } from '../terrain/surface-nets';
+import { petrify } from './material';
 import { placePlants, type PlantSpot } from './plant-placement';
 import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpecies, type PlantSpeciesName } from './plant-species';
 
@@ -27,6 +28,7 @@ const isBlasted = ({ position }: PlantSpot, craters: readonly Crater[]): boolean
  */
 export function createPlants() {
   const root = new Group();
+  petrify(stemMaterials());
   const variants = Object.fromEntries(PLANT_SPECIES_NAMES.map((name) => [name, growVariants(name)])) as
     Record<PlantSpeciesName, GrownPlant[]>;
   const patches = new Map<string, { x: number; z: number; spots: PlantSpot[] }>();
