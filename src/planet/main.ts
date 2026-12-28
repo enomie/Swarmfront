@@ -69,9 +69,8 @@ async function start(): Promise<void> {
       orbit.aspect = camera.aspect;
       orbit.updateProjectionMatrix();
       controls.update();
-    } else if (streaming.progress === 1) {
-      // boulders stand on the drawn ground, so it has to be there
-      rocks.update(walk.position);
+    } else {
+      rocks.update(walk.position, streaming.progress === 1);
     }
     rocks.root.visible = !isAbove;
     sky.update(view.position);
