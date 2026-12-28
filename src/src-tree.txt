@@ -210,6 +210,7 @@ src/
 │   │   │   └── thin.ts
 │   │   └── render/
 │   │       ├── bark.ts
+│   │       ├── drop-geometry.ts
 │   │       ├── fade.ts
 │   │       ├── impostor.ts
 │   │       ├── juice.ts

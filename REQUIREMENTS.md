@@ -20,7 +20,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Destructible plants from the node-based plant system of the `spider` project: far fewer than there, strange alien ones that fit the terrain.
 - The plants are alien ones of a science fiction planet, not earthly kinds.
 - Scattered, very large trees with large branches, like old withered olive trees; no leaves.
-- The low shrubs between the trees stay, but much larger, a few metres high, with longer branches. They carry long, plump red capsule fruits in pairs that stick out from the branches that work like the tree fruits; a pair is one instance, to save draw calls.
+- The low shrubs between the trees stay, but much larger, a few metres high, with longer branches. They carry long, plump red drop-shaped fruits in pairs that stick out from the branches that work like the tree fruits; a pair is one instance, to save draw calls.
 - Plants are subtle and take the beige cast of the biome; the trunk blends into the terrain.
 - Plants spend no triangles that add nothing to the picture.
 - Each kind of hostile spider has its own kind of tree, whose fruits belong to it; larger spider, larger tree.
