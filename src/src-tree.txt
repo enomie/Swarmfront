@@ -99,16 +99,23 @@ src/
 │   ├── block-mesh.test.ts
 │   ├── block-mesh.ts
 │   ├── blocks.ts
+│   ├── controls.ts
+│   ├── field-slope.ts
 │   ├── field.test.ts
 │   ├── field.ts
 │   ├── main.ts
 │   ├── material.ts
 │   ├── planet-worker.ts
 │   ├── rocks.ts
+│   ├── sample-block.ts
+│   ├── skirt.ts
 │   ├── sky.ts
 │   ├── smooth-field.test.ts
 │   ├── smooth-field.ts
+│   ├── start-place.ts
 │   ├── streaming.ts
+│   ├── thicken.test.ts
+│   ├── thicken.ts
 │   ├── walker.test.ts
 │   └── walker.ts
 ├── player/

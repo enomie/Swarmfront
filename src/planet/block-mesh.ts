@@ -1,14 +1,16 @@
-import { fieldSlope, type Field } from './field-slope';
+import type { Field } from './field-slope';
 import { sampleBlock } from './sample-block';
 
 /** one entry per smoothing pass, as in the game */
 const SMOOTHING = [0.6, 0.6];
 /** extra samples around a block, which smoothing needs */
-const PAD = SMOOTHING.length + 1;
+const PAD = SMOOTHING.length + 2;
+
+type Point = [number, number, number];
 
 export interface BlockMesh {
   positions: Float32Array;
-  /** pointing into the air, taken from the field so blocks are shaded alike at their seams */
+  /** pointing into the air */
   normals: Float32Array;
   indices: Uint32Array;
 }
@@ -33,10 +35,10 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
 
   const vertexOfCell = new Int32Array(width ** 3).fill(-1);
   /** vertex of every cell after each number of smoothing passes, in sample coordinates */
-  const points = Array.from({ length: SMOOTHING.length + 1 }, () => new Map<number, [number, number, number]>());
+  const points = Array.from({ length: SMOOTHING.length + 1 }, () => new Map<number, Point>());
 
   /** where the surface crosses the cell */
-  const crossing = (cell: number): [number, number, number] => {
+  const crossing = (cell: number): Point => {
     let x = 0, y = 0, z = 0, count = 0;
     for (let c = 0; c < 8; c++) {
       for (let bit = 1; bit <= 4; bit <<= 1) {
@@ -62,10 +64,10 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
   };
 
   /** the smoothing of the game: each pass moves a vertex towards the middle of its neighbours */
-  const smooth = (cell: number, pass: number): [number, number, number] => {
+  const smooth = (cell: number, pass: number): Point => {
     const known = points[pass]!.get(cell);
     if (known) return known;
-    let point: [number, number, number];
+    let point: Point;
     if (pass === 0) point = crossing(cell);
     else {
       point = smooth(cell, pass - 1);
@@ -84,6 +86,39 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
     return point;
   };
 
+  /** the four cells around an edge, counter clockwise seen from its axis, as steps back from its sample */
+  const around = [0, 1, 2].map((axis) => {
+    const u = stride[(axis + 1) % 3]!, v = stride[(axis + 2) % 3]!;
+    return [-u - v, -v, 0, -u] as const;
+  });
+
+  /**
+   * Normal of the smoothed faces around a cell's vertex, as in the game. It includes faces of the
+   * neighbour block, so both sides of a seam are shaded alike.
+   */
+  const addNormal = (cell: number): void => {
+    let x = 0, y = 0, z = 0;
+    for (let axis = 0; axis < 3; axis++) {
+      const across = stride[axis === 0 ? 1 : 0]!, over = stride[axis === 2 ? 1 : 2]!;
+      // the four edges of the cell that run along `axis`
+      for (let e = 0; e < 4; e++) {
+        const start = cell + (e & 1) * across + (e >> 1) * over;
+        const a = samples[start]!;
+        if (a > 0 === samples[start + stride[axis]!]! > 0) continue;
+        const [p, q, r, t] = around[axis]!.map((back) => smooth(start + back, SMOOTHING.length)) as [Point, Point, Point, Point];
+        // cross product of the diagonals: twice the area of the face, so large faces count more
+        const ux = r[0] - p[0], uy = r[1] - p[1], uz = r[2] - p[2];
+        const vx = t[0] - q[0], vy = t[1] - q[1], vz = t[2] - q[2];
+        const sign = a > 0 ? 1 : -1;
+        x += sign * (uy * vz - uz * vy);
+        y += sign * (uz * vx - ux * vz);
+        z += sign * (ux * vy - uy * vx);
+      }
+    }
+    const length = Math.hypot(x, y, z) || 1;
+    normals.push(x / length, y / length, z / length);
+  };
+
   const vertex = (cell: number): number => {
     if (vertexOfCell[cell]! >= 0) return vertexOfCell[cell]!;
     const [x, y, z] = smooth(cell, SMOOTHING.length);
@@ -91,9 +126,7 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
     const py = oy + (y - PAD) * step;
     const pz = oz + (z - PAD) * step;
     positions.push(px, py, pz);
-    const [nx, ny, nz] = fieldSlope(field, px, py, pz, step / 2);
-    const length = Math.hypot(nx, ny, nz) || 1;
-    normals.push(nx / length, ny / length, nz / length);
+    addNormal(cell);
     return (vertexOfCell[cell] = positions.length / 3 - 1);
   };
 

@@ -6,7 +6,7 @@ Click to look around, WASD to walk, Shift to run, Space to jump and hold for the
 
 - `src/planet/field.ts`, `field-slope.ts`: landscape and caves around a centre
 - `src/planet/blocks.ts`, `streaming.ts`, `planet-worker.ts`: which blocks are needed, built in workers
-- `src/planet/sample-block.ts`, `smooth-field.ts`, `block-mesh.ts`, `skirt.ts`: from the field to a mesh
+- `src/planet/sample-block.ts`, `smooth-field.ts`, `thicken.ts`, `block-mesh.ts`, `skirt.ts`: from the field to a mesh
 - `src/planet/material.ts`, `sky.ts`, `rocks.ts`: the game's look, with up pointing away from the centre
 - `src/planet/main.ts`, `controls.ts`, `start-place.ts`, `walker.ts`: scene, input, where one starts, walking
 

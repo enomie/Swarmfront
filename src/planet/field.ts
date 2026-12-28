@@ -5,13 +5,22 @@ import { noise3 } from '../terrain/noise';
 /** radius of the sand level */
 export const PLANET_RADIUS = 1900;
 /** nothing is higher above the sand level */
-export const MAX_HEIGHT = 34;
+export const MAX_HEIGHT = 54;
 /** below this depth the planet is solid, so it has no inner surfaces */
-export const MAX_DEPTH = 36;
+export const MAX_DEPTH = 40;
 
-/** noise at a place, stretched to the given feature size; every offset is another pattern */
+/** noise of `size` meters; every offset is another pattern */
 const noise = (x: number, y: number, z: number, size: number, offset: number): number =>
   noise3(x / size, y / size, z / size, SEED + offset);
+
+/**
+ * Noise that is `across` meters wide along the ground and `upright` meters along up, as the game has it
+ * with x and z against y.
+ */
+function layered(x: number, y: number, z: number, distance: number, across: number, upright: number, offset: number): number {
+  const scale = (PLANET_RADIUS / across + (distance - PLANET_RADIUS) / upright) / distance;
+  return noise3(x * scale, y * scale, z * scale, SEED + offset);
+}
 
 export interface Ground {
   /** ground height above the sand level, before rock layers and caves */
@@ -20,27 +29,41 @@ export interface Ground {
   rock: number;
 }
 
-/** The landscape along one direction from the centre, given as the point on the sand level. */
+/**
+ * The landscape along one direction from the centre, given as the point on the sand level. Sizes and
+ * shapes are those of `column` in the game.
+ */
 export function ground(x: number, y: number, z: number): Ground {
   // domain warp: keeps mesas and canyons from looking round
   const wx = x + noise(x, y, z, 45, 1) * 18;
-  const wy = y + noise(x, y, z, 45, 2) * 18;
-  const wz = z + noise(x, y, z, 45, 3) * 18;
+  const wy = y + noise(x, y, z, 45, 13) * 18;
+  const wz = z + noise(x, y, z, 45, 2) * 18;
 
-  const dunes = noise(wx, wy, wz, 40, 4) * 3 + noise(wx, wy, wz, 15, 5) * 1.2;
-  const rock = smoothstep(0.08, 0.3, noise(wx, wy, wz, 70, 6) + noise(wx, wy, wz, 30, 7) * 0.25);
-  const mesa = rock * (18 + noise(wx, wy, wz, 60, 8) * 9);
-  const ridge = Math.abs(noise(wx, wy, wz, 90, 9) + noise(wx, wy, wz, 40, 10) * 0.2);
-  const canyon = (1 - smoothstep(0.035, 0.13, ridge)) * 17;
+  const dunes = noise(wx, wy, wz, 60, 3) * 4 + noise(wx, wy, wz, 19, 4) * 1.2;
+  const rock = smoothstep(0.08, 0.3, noise(wx, wy, wz, 110, 5) + noise(wx, wy, wz, 40, 6) * 0.25);
+  const mesa = rock * (26 + noise(wx, wy, wz, 90, 7) * 14);
+  const ridge = Math.abs(noise(wx, wy, wz, 150, 8) + noise(wx, wy, wz, 55, 9) * 0.2);
+  const canyon = (1 - smoothstep(0.035, 0.13, ridge)) * 20;
 
   return { height: dunes + mesa - canyon, rock: Math.max(rock, smoothstep(0.5, 6, canyon)) };
 }
 
+/** how wide the crease is rounded where a hollow meets rock */
+const ROUNDING = 6;
+
+/** minimum with a rounded crease */
+const roundedMin = (a: number, b: number): number => {
+  const h = Math.max(ROUNDING - Math.abs(a - b), 0) / ROUNDING;
+  return Math.min(a, b) - (h * h * ROUNDING) / 4;
+};
+
 /** how deep inside a cave a point is; positive means hollow */
-function caves(x: number, y: number, z: number): number {
+function caves(x: number, y: number, z: number, distance: number): number {
   // tunnels follow the line where two noise fields are both near zero
-  const tunnel = (0.15 - Math.hypot(noise(x, y, z, 30, 20), noise(x, y, z, 30, 21))) * 26;
-  const chamber = (noise(x, y, z, 22, 22) - 0.58) * 24;
+  const a = layered(x, y, z, distance, 34, 22, 20);
+  const b = layered(x, y, z, distance, 34, 22, 21);
+  const tunnel = (0.14 - Math.hypot(a, b)) * 26;
+  const chamber = (layered(x, y, z, distance, 26, 16, 22) - 0.58) * 24;
   return Math.max(tunnel, chamber);
 }
 
@@ -60,10 +83,11 @@ export function planetDensity(x: number, y: number, z: number, step = 1): number
   let value = PLANET_RADIUS + at.height - distance;
   if (isCoarse) return value;
   if (at.rock > 0 && Math.abs(value) < 14) {
-    // layered rock: ledges and overhangs that differ from shell to shell
-    value += (noise3(distance / 2.6, 0.5, 0.5, SEED + 11) * 2.2 + noise(x, y, z, 9, 12) * 1.4) * at.rock;
+    // layered rock: ledges and overhangs that differ from layer to layer
+    const layer = layered(x, y, z, distance, 14, 2.6, 10) * 3.2 + layered(x, y, z, distance, 5, 4, 11) * 1.1;
+    value += layer * at.rock;
   }
   // caves fade out above the solid core
   const depthLeft = clamp((distance - (PLANET_RADIUS - MAX_DEPTH)) / 8, 0, 1);
-  return Math.min(value, -caves(x, y, z) + (1 - depthLeft) * 8);
+  return roundedMin(value, -caves(x, y, z, distance) + (1 - depthLeft) * 12);
 }
