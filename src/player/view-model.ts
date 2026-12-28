@@ -14,7 +14,7 @@ import { createRifle } from './weapon-models/rifle';
 const UP = new Vector3(0, 1, 0);
 /** distance at which the barrel line meets the line of sight */
 const AIM_DISTANCE = 12;
-const SCALE: Record<WeaponId, number> = { rifle: 1.05, pistol: 0.9, launcher: 0.9 };
+const SCALE: Record<WeaponId, number> = { rifle: 1.15, pistol: 0.9, launcher: 0.9 };
 
 interface ViewState {
   weapon: WeaponId;

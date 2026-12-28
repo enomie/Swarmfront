@@ -58,56 +58,56 @@ export function createRifle(): WeaponModel & { setEnvironment(environment: Textu
     return mesh;
   };
 
-  const receiver: Profile = [[-0.2, -0.055], [0.1, -0.055], [0.16, -0.03], [0.16, 0.045], [0.12, 0.058], [-0.17, 0.058], [-0.2, 0.035]];
-  const handguard: Profile = [[-0.43, -0.03], [-0.41, -0.048], [-0.19, -0.048], [-0.19, 0.038], [-0.41, 0.038], [-0.43, 0.02]];
-  const stock: Profile = [[0.15, 0.04], [0.35, 0.032], [0.37, 0.012], [0.37, -0.1], [0.33, -0.11], [0.15, -0.045]];
-  const stockHole: Profile = [[0.19, -0.002], [0.32, -0.006], [0.32, -0.062], [0.29, -0.064], [0.19, -0.032]];
-  const grip: Profile = [[0.065, -0.05], [0.125, -0.05], [0.158, -0.175], [0.102, -0.185]];
+  // proportions of a heavy machine gun: long, deep shroud in front, a drum below, a tall butt
+  const receiver: Profile = [[-0.24, -0.075], [0.13, -0.075], [0.2, -0.04], [0.2, 0.045], [0.16, 0.058], [-0.2, 0.058], [-0.24, 0.035]];
+  const shroud: Profile = [[-0.86, -0.045], [-0.8, -0.075], [-0.52, -0.075], [-0.46, -0.092], [-0.23, -0.092], [-0.23, 0.045], [-0.82, 0.045], [-0.86, 0.025]];
+  const stock: Profile = [[0.19, 0.045], [0.43, 0.035], [0.47, 0.005], [0.47, -0.16], [0.41, -0.175], [0.19, -0.065]];
+  const stockHole: Profile = [[0.23, -0.012], [0.38, -0.018], [0.38, -0.095], [0.35, -0.098], [0.23, -0.045]];
+  const grip: Profile = [[0.062, -0.07], [0.128, -0.07], [0.165, -0.19], [0.1, -0.2]];
 
   merged(model, gun, [
-    slab(receiver, 0.074),
-    slab(handguard, 0.064),
+    slab(receiver, 0.11),
+    slab(shroud, 0.09),
     // rail teeth
-    ...Array.from({ length: 11 }, (_, i) => block(0.036, 0.008, 0.012, 0, 0.074, 0.11 - i * 0.027)),
-    rod(0.014, 0.26, 0.012, -0.52),
-    // shroud rings and muzzle brake
-    rod(0.03, 0.014, 0.012, -0.44, 8), rod(0.03, 0.014, 0.012, -0.52, 8), rod(0.03, 0.014, 0.012, -0.585, 8),
-    rod(0.027, 0.018, 0.012, -0.622, 8), rod(0.027, 0.018, 0.012, -0.65, 8), rod(0.027, 0.012, 0.012, -0.682, 8),
+    ...Array.from({ length: 13 }, (_, i) => block(0.04, 0.008, 0.012, 0, 0.074, 0.14 - i * 0.027)),
+    rod(0.022, 0.14, 0.008, -0.91),
+    // muzzle brake
+    rod(0.042, 0.022, 0.008, -0.93, 8), rod(0.042, 0.022, 0.008, -0.965, 8), rod(0.042, 0.016, 0.008, -0.998, 8),
     // trigger guard
-    block(0.012, 0.008, 0.085, 0, -0.105, 0.03), block(0.012, 0.055, 0.008, 0, -0.08, -0.012),
+    block(0.014, 0.01, 0.09, 0, -0.125, 0.03), block(0.014, 0.06, 0.01, 0, -0.1, -0.012),
   ]);
   merged(model, frame, [
-    block(0.04, 0.012, 0.31, 0, 0.064, -0.025),
-    // shroud bars with openings between them
-    ...[0, 1, 2, 3].map((i) => {
-      const angle = Math.PI / 4 + (i * Math.PI) / 2;
-      return block(0.01, 0.01, 0.165, Math.cos(angle) * 0.027, 0.012 + Math.sin(angle) * 0.027, -0.51);
-    }),
-    // side plates and pins
+    block(0.044, 0.012, 0.37, 0, 0.064, -0.03),
+    // clamps round the shroud
+    ...[-0.8, -0.56, -0.3].map((z) => block(0.102, 0.128, 0.028, 0, -0.016, z)),
+    // long rails and side plates
     ...[-1, 1].flatMap((side) => [
-      slab([[-0.17, -0.028], [0.05, -0.028], [0.08, 0], [0.08, 0.03], [-0.15, 0.03], [-0.17, 0.012]], 0.006, undefined, side * 0.038),
-      slab([[-0.4, -0.022], [-0.22, -0.022], [-0.22, 0.012], [-0.39, 0.012]], 0.004, undefined, side * 0.033),
-      ...[-0.14, 0.02, 0.11].map((z) => new CylinderGeometry(0.007, 0.007, 0.004, 10).rotateZ(Math.PI / 2).translate(side * 0.042, -0.035, z)),
+      block(0.008, 0.016, 0.54, side * 0.048, 0.018, -0.54),
+      block(0.006, 0.014, 0.54, side * 0.047, -0.045, -0.54),
+      slab([[-0.19, -0.04], [0.08, -0.04], [0.12, 0], [0.12, 0.03], [-0.17, 0.03], [-0.19, 0.012]], 0.008, undefined, side * 0.056),
+      ...[-0.16, 0.02, 0.14].map((z) => new CylinderGeometry(0.009, 0.009, 0.005, 10).rotateZ(Math.PI / 2).translate(side * 0.061, -0.056, z)),
     ]),
   ]);
   merged(model, polymer, [
-    slab(stock, 0.056, stockHole),
-    block(0.062, 0.14, 0.016, 0, -0.038, 0.376), // butt pad
-    slab(grip, 0.044),
-    ...[0, 1, 2].map((i) => block(0.048, 0.006, 0.05, 0, -0.1 - i * 0.022, 0.105 + i * 0.0065)),
+    slab(stock, 0.085, stockHole),
+    block(0.094, 0.21, 0.022, 0, -0.065, 0.478), // butt pad
+    slab(grip, 0.052),
+    ...[0, 1, 2].map((i) => block(0.056, 0.007, 0.054, 0, -0.12 - i * 0.022, 0.108 + i * 0.0065)),
   ]);
-  merged(model, bright, [block(0.003, 0.02, 0.07, 0.042, 0.008, -0.03), block(0.006, 0.026, 0.008, 0, -0.072, 0.035)]);
+  merged(model, bright, [block(0.003, 0.022, 0.09, 0.061, 0.008, -0.03), block(0.008, 0.028, 0.008, 0, -0.092, 0.035)]);
   // two small lights on the side the eye sees
-  merged(model, glow, [0, 1].map((i) => block(0.002, 0.005, 0.014, -0.0425, 0.004, 0.02 + i * 0.02)));
+  merged(model, glow, [0, 1].map((i) => block(0.002, 0.006, 0.018, -0.0615, 0.008, 0.02 + i * 0.028)));
 
-  const box: Profile = [[-0.15, -0.05], [-0.055, -0.05], [-0.08, -0.245], [-0.18, -0.23]];
-  merged(magazine, frame, [slab(box, 0.052)]);
-  merged(magazine, gun, [
-    slab([[-0.182, -0.228], [-0.077, -0.244], [-0.08, -0.268], [-0.186, -0.252]], 0.062),
-    ...[-0.15, -0.115, -0.09].map((z, i) => block(0.058, 0.15, 0.006, 0, -0.14, z - 0.004 * i)),
+  const drum = (radius: number, width: number, x = 0): BufferGeometry =>
+    new CylinderGeometry(radius, radius, width, 24).rotateZ(Math.PI / 2).translate(x, -0.19, -0.1);
+  merged(magazine, frame, [
+    drum(0.105, 0.14),
+    // feed up into the receiver
+    block(0.07, 0.07, 0.08, 0, -0.09, -0.1),
   ]);
+  merged(magazine, gun, [drum(0.112, 0.022, -0.05), drum(0.112, 0.022, 0.05), drum(0.045, 0.158)]);
   // charge strip on the side the eye sees
-  const gauge = merged(magazine, glow, [block(0.003, 0.11, 0.008, -0.031, -0.14, -0.128)]);
+  const gauge = merged(magazine, glow, [block(0.003, 0.012, 0.09, -0.08, -0.19, -0.1)]);
 
   // the sight, after the sketch: long body on a thin base and a small mount block
   const sight = new Group();
@@ -128,27 +128,27 @@ export function createRifle(): WeaponModel & { setEnvironment(environment: Textu
 
   rightArm([0, -0.11, 0.1]);
 
-  // left hand under the handguard: fingers round the right side, thumb along the left
+  // left hand under the shroud: fingers round the right side, thumb along the left
   into(leftHand);
-  limb([-0.055, -0.07, -0.31], [0.015, -0.07, -0.31], 0.034);
+  limb([-0.07, -0.115, -0.42], [0.02, -0.115, -0.42], 0.036);
   for (let i = 0; i < 4; i++) {
-    const z = -0.375 + i * 0.037;
-    limb([0.052, -0.062, z], [0.05, 0.022, z], 0.016);
-    limb([0.05, 0.022, z], [0.022, 0.046, z], 0.015);
+    const z = -0.49 + i * 0.039;
+    limb([0.066, -0.105, z], [0.064, -0.02, z], 0.017);
+    limb([0.064, -0.02, z], [0.052, 0.012, z], 0.016);
   }
-  limb([-0.046, -0.055, -0.28], [-0.048, 0.012, -0.33], 0.016); // thumb
-  limb([-0.065, -0.085, -0.29], [-0.17, -0.15, -0.11], 0.04);
-  limb([-0.17, -0.15, -0.11], [-0.36, -0.28, 0.18], 0.062, MATERIALS.armor);
+  limb([-0.06, -0.1, -0.39], [-0.064, -0.03, -0.44], 0.017); // thumb
+  limb([-0.08, -0.13, -0.4], [-0.19, -0.19, -0.2], 0.042);
+  limb([-0.19, -0.19, -0.2], [-0.38, -0.31, 0.12], 0.064, MATERIALS.armor);
 
   return {
     model,
     magazine,
     leftHand,
-    tip: new Vector3(0, 0.012, -0.69),
+    tip: new Vector3(0, 0.008, -1.01),
     sight: new Vector3(0, SIGHT_HEIGHT, 0),
     aimDepth: -0.07,
-    rest: new Vector3(0.2, -0.2, -0.68),
-    grab: new Vector3(0, -0.11, 0.19),
+    rest: new Vector3(0.26, -0.17, -0.76),
+    grab: new Vector3(0, -0.12, 0.31),
     flash: 1,
     optic: { lens },
     showAim: (amount) => void (sight.scale.z = 1 + (AIMED_LENGTH - 1) * amount),
