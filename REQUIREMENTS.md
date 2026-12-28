@@ -17,6 +17,8 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The terrain has no jagged corners; smoothing it must not cost frame rate.
 - Sand has a near grain, and wind ripples with relief where it is flat; this must be fast in the first person view.
 - Destructible plants from the node-based plant system of the `spider` project: far fewer than there, strange alien ones that fit the terrain.
+- The plants are alien ones of a science fiction planet, not earthly kinds.
+- Scattered trees, fairly large ones; whether they carry leaves is open.
 - The plant system is maintained in `spider`; Swarmfront only uses it, and code improvements benefit every project.
 - Many rocks, large ones too.
 - Much cooler rocks that fit the terrain, lying and standing: at least three different instanced shapes, rotated and resized.
