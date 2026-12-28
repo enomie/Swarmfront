@@ -7,6 +7,7 @@ import { createDenter } from '../terrain/dents';
 import type { MeshJob } from '../terrain/mesh-worker';
 import { printDent, type FootprintLog, type LoggedPrint } from './footprint-log';
 import { createChunkRegions } from './chunk-regions';
+import { createPlants } from './plants';
 import { createProps } from './props';
 
 interface Chunk {
@@ -32,7 +33,8 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
   const root = new Group();
   const props = createProps(rapier, world, material);
   const regions = createChunkRegions(material);
-  root.add(props.root, regions.root);
+  const plants = createPlants();
+  root.add(props.root, regions.root, plants.root);
   const chunks = new Map<string, Chunk>();
   const pending = new Set<string>();
   let centerX = 0, centerZ = 0;
@@ -71,7 +73,8 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
     isDirty = areDentsStale = true;
     const geometry = createGeometry(build.mesh);
     regions.set(x, z, geometry);
-    props.set(`${x},${z}`, x, z, build.base, allCraters());
+    const boulders = props.set(`${x},${z}`, x, z, build.base, allCraters());
+    plants.set(`${x},${z}`, x, z, build.base, boulders, allCraters());
     chunks.set(`${x},${z}`, {
       x, z, geometry, build, craterCount: built.craters.length, dentCount: built.dents.length, collider: null,
     });
@@ -91,6 +94,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
     chunk.geometry.dispose();
     regions.remove(chunk.x, chunk.z);
     props.remove(key);
+    plants.remove(key);
     chunks.delete(key);
   };
 
@@ -253,6 +257,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
         const fresh = blasts.all.slice(seenBlasts).filter((blast) => blast.kind === 'crater');
         // prints on a boulder that is gone would hang in the air
         for (const { position, reach } of props.blast(fresh)) footprints.erase(position, reach * 1.3);
+        plants.blast(fresh);
       }
       seenBlasts = blasts.all.length;
       if (isDirty || hasMoved) {
@@ -262,6 +267,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
         isDirty = updateColliders();
       }
       props.update(centerX, centerZ);
+      plants.update(centerX, centerZ);
       world.step();
       if (areDentsStale || hasNewBlasts) updateDents();
       areDentsStale = false;

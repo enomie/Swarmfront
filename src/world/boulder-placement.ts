@@ -1,9 +1,10 @@
 import { Quaternion, Vector3 } from 'three/webgpu';
-import { BOULDER, CHUNK_SIZE, SEED, SPAWN } from '../shared/config';
-import { column, START_TUNNEL } from '../terrain/density';
+import { BOULDER, CHUNK_SIZE, SEED } from '../shared/config';
+import { column } from '../terrain/density';
 import { random } from '../terrain/noise';
 import type { ChunkMesh } from '../terrain/surface-nets';
 import { LOOKS, type BoulderKind } from './boulder-shapes';
+import { isOpenGround } from './open-ground';
 
 /** A boulder standing in the world. */
 export interface Boulder {
@@ -59,14 +60,11 @@ export function placeBoulders(chunkX: number, chunkZ: number, { positions, norma
   const put = (kind: BoulderKind, i: number, size: number, roll: (salt: number) => number): Point | null => {
     if (normals[i + 1]! < FLAT) return null;
     const x = originX + positions[i]!, y = positions[i + 1]!, z = originZ + positions[i + 2]!;
-    if (Math.abs(y - column(x, z).height) > 2.5) return null;
     const stretch = (salt: number): number => size * (0.8 + roll(salt) * 0.4);
     const scale = new Vector3(stretch(3), stretch(4), stretch(5));
     const [, height] = LOOKS[kind].extent;
     const reach = Math.max(...LOOKS[kind].extent.map((half, axis) => half * scale.getComponent(axis)));
-    if (Math.hypot(x - SPAWN.x, z - SPAWN.z) < SPAWN.clearance + reach) return null;
-    const [doorX, , doorZ] = START_TUNNEL.from;
-    if (Math.hypot(x - doorX, z - doorZ) < START_TUNNEL.radius + reach) return null;
+    if (!isOpenGround({ x, y, z }, reach)) return null;
     // leans a little with the ground and a little on its own
     tilt.setFromUnitVectors(UP, normal.set(normals[i]!, normals[i + 1]!, normals[i + 2]!).normalize());
     const turn = new Quaternion().setFromAxisAngle(UP, roll(6) * Math.PI * 2);

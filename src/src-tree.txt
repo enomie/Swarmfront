@@ -129,6 +129,30 @@ src/
 │   ├── config.ts
 │   ├── math.ts
 │   └── vocabulary.ts
+├── spider-vendor/
+│   ├── plants/
+│   │   ├── core/
+│   │   │   ├── breaking.ts
+│   │   │   ├── colliders.ts
+│   │   │   ├── grow.ts
+│   │   │   ├── index.ts
+│   │   │   ├── leaves.ts
+│   │   │   ├── move.ts
+│   │   │   ├── organs.ts
+│   │   │   ├── plant-definition.ts
+│   │   │   ├── presets.ts
+│   │   │   ├── random.ts
+│   │   │   └── thin.ts
+│   │   └── render/
+│   │       ├── bark.ts
+│   │       ├── fade.ts
+│   │       ├── impostor.ts
+│   │       ├── leaf-geometry.ts
+│   │       ├── organ-geometry.ts
+│   │       ├── plant-field.ts
+│   │       └── tufts.ts
+│   ├── README.md
+│   └── versions.json
 ├── terrain/
 │   ├── blasts.test.ts
 │   ├── blasts.ts
@@ -181,7 +205,12 @@ src/
 │   ├── mark-cover.test.ts
 │   ├── mark-cover.ts
 │   ├── material.ts
+│   ├── open-ground.ts
 │   ├── particles.ts
+│   ├── plant-placement.test.ts
+│   ├── plant-placement.ts
+│   ├── plant-species.ts
+│   ├── plants.ts
 │   ├── props.test.ts
 │   ├── props.ts
 │   ├── rays.ts

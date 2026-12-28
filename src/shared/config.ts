@@ -52,6 +52,22 @@ export const BOULDER = {
   farCapacity: 6000,
 } as const;
 
+/** plants: lengths in meters, ranges in chunks */
+export const PLANT = {
+  /** places tried per chunk, and the part of them that gets one */
+  places: 8,
+  share: 0.5,
+  /** ground at least this level */
+  flatness: 0.85,
+  /** kept free around the foot */
+  room: 1,
+  /** grown forms of each species */
+  variants: 3,
+  /** chunks around the viewer whose plants are drawn */
+  range: 2,
+  salt: 9000,
+} as const;
+
 export const FOG_COLOR = 0xd9b48a;
 export const SKY_COLOR = 0x8fa7c4;
 

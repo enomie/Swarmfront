@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "tree": "node scripts/src-tree.mjs",
     "backup": "node scripts/backup.mjs",
-    "sync:audio": "node scripts/sync-audio.mjs"
+    "sync:audio": "node scripts/sync-audio.mjs",
+    "sync:spider": "node scripts/sync-spider.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-simd-compat": "^0.21.0",
