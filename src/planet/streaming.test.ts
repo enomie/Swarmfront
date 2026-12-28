@@ -4,7 +4,7 @@ import { createBlastLog } from '../terrain/blasts';
 import { blockKey } from './blocks';
 import { PLANET_RADIUS } from './density';
 import type { BlockJob } from './planet-worker';
-import { createStreaming } from './streaming';
+import { createCraterFiles, createStreaming } from './streaming';
 
 class FakeWorker {
   static all: FakeWorker[] = [];
@@ -26,6 +26,26 @@ class FakeWorker {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('streaming', () => {
+  it('looks at each crater only once for a block', () => {
+    const blasts = createBlastLog();
+    const filed = createCraterFiles(blasts.craters);
+    const block = { origin: [0, 0, 0] as [number, number, number], step: 1 };
+    let reads = 0;
+    const shoot = (x: number): void => {
+      blasts.add({ kind: 'crater', x, y: 0, z: 0, radius: 3 });
+      const crater = blasts.craters.at(-1)!;
+      Object.defineProperty(crater, 'x', { get: () => (reads++, x) });
+    };
+    shoot(1);
+    shoot(500);
+    expect(filed(block).map((crater) => crater.id)).toEqual([0]);
+    reads = 0;
+    expect(filed(block)).toHaveLength(1);
+    expect(reads).toBe(0);
+    shoot(2);
+    expect(filed(block).map((crater) => crater.id)).toEqual([0, 2]);
+  });
+
   it('gives the block of a failed worker to a new one', () => {
     FakeWorker.all = [];
     vi.stubGlobal('Worker', FakeWorker);

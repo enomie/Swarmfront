@@ -28,6 +28,27 @@ export const reaches = (crater: Crater, block: Block): boolean =>
   block.step <= FINE_STEP && distanceTo(block, [crater.x, crater.y, crater.z]) <= crater.radius + BLAST.craterRoughness + block.step * 8;
 
 /**
+ * The craters that reach each block, filed block by block. Craters are only ever added, so each block looks at each of
+ * them once, however long the match goes on.
+ */
+export function createCraterFiles(craters: readonly Crater[]) {
+  const files = new Map<string, { seen: number; reaching: Crater[] }>();
+  const of = (block: Block): Crater[] => {
+    const key = blockKey(block);
+    let file = files.get(key);
+    if (!file) files.set(key, (file = { seen: 0, reaching: [] }));
+    for (; file.seen < craters.length; file.seen++) {
+      const crater = craters[file.seen]!;
+      if (reaches(crater, block)) file.reaching.push(crater);
+    }
+    return file.reaching;
+  };
+  /** for a block that is gone */
+  of.forget = (key: string): void => void files.delete(key);
+  return of;
+}
+
+/**
  * Keeps the blocks around the viewer built. The shown set is only swapped once the next one is
  * complete, so there are never holes while detail changes. Blasted blocks are built ahead of all others
  * and swapped together.
@@ -53,8 +74,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
   const applied: Crater[] = [];
   const shown = new Set<number>();
 
-  const cratersOf = (block: Block): Crater[] =>
-    blasts.craters.filter((crater) => reaches(crater, block));
+  const cratersOf = createCraterFiles(blasts.craters);
 
   const createMesh = (data: BlockMesh, block: Block): Mesh | null => {
     if (data.indices.length === 0) return null;
@@ -84,6 +104,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       }
       drop(mesh);
       built.delete(key);
+      cratersOf.forget(key);
     }
   };
 
