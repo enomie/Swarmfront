@@ -34,12 +34,8 @@ const olive = (settings: Partial<PlantSettings>, shape: Partial<PlantShape>): Pl
   { irregularity: 0.8, isFruitAtTips: true, bark: 'sand', ...shape });
 
 export const PLANT_SPECIES = {
-  /** a few large glowing balls */
+  /** carries a few large glowing balls */
   orbTree: olive({ fruitShape: 'orb', fruitColor: '#e8ad5c', fruitDensity: 0.1 }, { fruitLength: 0.2 }),
-  /** many small ones */
-  beadTree: olive({ fruitShape: 'orb', fruitColor: '#e6d392', fruitDensity: 0.5 }, { fruitLength: 0.06 }),
-  /** thin pointed thorns that glow */
-  thornTree: olive({ growthDirection: 0.45, fruitShape: 'spike', fruitColor: '#e08a55', fruitDensity: 0.35 }, { fruitLength: 0.22 }),
   /** a dry, crooked stick near the ground */
   drySprout: species(0.9, false,
     { height: 0.2, branching: 0.9, gnarl: 0.9, growthDirection: 0.5, branchAngle: 60, thickness: 1.4, crownShape: 'free',

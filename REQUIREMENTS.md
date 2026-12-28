@@ -21,7 +21,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Scattered, very large trees with large branches, like old withered olive trees; no leaves.
 - Plants are subtle and take the beige cast of the biome; the trunk blends into the terrain.
 - Plants spend no triangles that add nothing to the picture.
-- Trees carry fruits with an eye-catching effect: large ones, many small ones or thin pointed ones, by tree.
+- For now there is one kind of tree, carrying a few glowing round fruits.
 - The plant system is maintained in `spider`; Swarmfront only uses it, and code improvements benefit every project.
 - Many rocks, large ones too.
 - Much cooler rocks that fit the terrain, lying and standing: at least three different instanced shapes, rotated and resized.
