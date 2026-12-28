@@ -25,7 +25,7 @@ import { createFootprintLog } from './world/footprint-log';
 import { createFootprints } from './world/footprints';
 import { createPlants } from './world/plants';
 import { createImpacts } from './world/impacts';
-import { aimRay, createSight } from './world/rays';
+import { createRockCheck, createSight } from './world/rays';
 import { createInput } from './app/input';
 import { parseViewLink } from './app/view-link';
 import { syncViewLink } from './app/view-link-sync';
@@ -153,7 +153,7 @@ async function start(): Promise<void> {
   const dust = createDust();
   const impacts = createImpacts(RAPIER, world, dust, blasts, audio, isHard);
   const footprints = createFootprints(RAPIER, world, footprintLog, isHard, (x, y, z, nx, ny, nz) =>
-    createSkyLight(blasts.all.filter((blast): blast is Crater => blast.kind === 'crater'), [x, y, z])(x, y, z, nx, ny, nz));
+    createSkyLight(blasts.craters, [x, y, z])(x, y, z, nx, ny, nz));
   const shots = createShots(RAPIER, world, impacts, plants);
   const shake = createShake();
   const dents = createBlockDents(streaming.root, blasts, footprintLog);
@@ -167,6 +167,7 @@ async function start(): Promise<void> {
   const aiming = createAiming(camera, input);
   const scope = createScope(sky.shadow);
   const sight = createSight(RAPIER, world);
+  const checkRock = createRockCheck(RAPIER, world, plants.isNotPlant);
   const sounds = createSoldierSounds(audio);
   input.onPress((code) => {
     // switched off by its intensity: hiding a light would compile all shaders anew
@@ -190,7 +191,6 @@ async function start(): Promise<void> {
 
   const look = new Euler(0, 0, 0, 'YXZ'), turn = new Quaternion(), looking = new Vector3();
   const eye = new Vector3(), tip = new Vector3(), guide = new Vector3();
-  const upward = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
   let last = performance.now();
   // lets the console and automated checks look at the physics
   if (import.meta.env.DEV) Object.assign(window, { debug: { walker, input, world, RAPIER, blasts, streaming, plants, boulders, arsenal, footprintLog, camera, clouds, renderer } });
@@ -252,7 +252,7 @@ async function start(): Promise<void> {
     impacts.update(seconds);
     hud.update(arsenal, walker.jetpack, isOnFoot);
 
-    const isUnderRock = world.castRay(aimRay(upward, walker.eyePosition(eye), walker.up), 40, true, undefined, undefined, walker.collider) !== null;
+    const isUnderRock = checkRock(walker.eyePosition(eye), walker.up, walker.collider);
     if (isOnFoot) landingDust(seconds, walker.landing, walker.position, isUnderRock ? DUST_CAVE : DUST_SAND);
     dust.update(seconds);
     screenDust.update(seconds);

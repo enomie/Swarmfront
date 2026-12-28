@@ -43,14 +43,18 @@ const NONE: ChunkBlasts = { craters: [], dents: [] };
 /** All blasts of a match in their order, also filed by the chunks they change. */
 export function createBlastLog() {
   const all: Blast[] = [];
+  const craters: Crater[] = [];
   const chunks = new Map<string, ChunkBlasts>();
 
   return {
     all,
+    /** only these change the density; kept apart, as there are far more shots than rockets */
+    craters,
     add(blast: Blast): void {
       blast.id = all.length;
       all.push(blast);
       if (blast.kind === 'crater') {
+        craters.push(blast);
         for (const old of all) {
           if (old.kind === 'dent' && Math.hypot(old.x - blast.x, old.y - blast.y, old.z - blast.z) < blast.radius) old.isGone = true;
         }

@@ -153,6 +153,7 @@ src/
 │   ├── smooth-density.test.ts
 │   ├── smooth-density.ts
 │   ├── start-place.ts
+│   ├── streaming.test.ts
 │   ├── streaming.ts
 │   ├── thicken.test.ts
 │   └── thicken.ts
@@ -284,6 +285,7 @@ src/
 │   ├── plants.ts
 │   ├── props.test.ts
 │   ├── props.ts
+│   ├── rays.test.ts
 │   ├── rays.ts
 │   ├── sand-grain.test.ts
 │   ├── sand-grain.ts

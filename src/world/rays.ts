@@ -3,6 +3,9 @@ import { Vector3, type Quaternion } from 'three/webgpu';
 
 type Point = { x: number; y: number; z: number };
 
+/** how far above the eyes rock still counts as cover, in meters */
+const COVER_RANGE = 40;
+
 /** Moves a ray without new objects; without a direction it keeps its own. */
 export function aimRay(ray: RAPIER.Ray, origin: Point, direction?: Point): RAPIER.Ray {
   ray.origin.x = origin.x;
@@ -25,4 +28,11 @@ export function createSight(rapier: typeof RAPIER, world: RAPIER.World) {
     const hit = world.castRay(aimRay(ray, from, direction), range, true, undefined, undefined, shooter);
     return out.copy(from).addScaledVector(direction, hit?.timeOfImpact ?? range);
   };
+}
+
+/** Whether rock is overhead, seen from the eyes of a soldier. Plants are no roof. */
+export function createRockCheck(rapier: typeof RAPIER, world: RAPIER.World, isNotPlant: (collider: RAPIER.Collider) => boolean) {
+  const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+  return (eye: Point, up: Point, soldier: RAPIER.Collider): boolean =>
+    world.castRay(aimRay(ray, eye, up), COVER_RANGE, true, undefined, undefined, soldier, undefined, isNotPlant) !== null;
 }

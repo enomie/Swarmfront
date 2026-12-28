@@ -44,6 +44,13 @@ describe('blasts', () => {
     expect(log.forChunk(2, 0).craters).toHaveLength(0);
   });
 
+  it('lists the craters apart from the shots, which are far more', () => {
+    const log = createBlastLog();
+    log.add(dent(1, 1));
+    log.add(crater(1, 8, 1));
+    expect(log.craters).toEqual([log.all[1]]);
+  });
+
   it('builds the same crater again after a reload, without cracks at the seam', () => {
     const log = createBlastLog();
     log.add(crater(CHUNK_SIZE, 10, 16));

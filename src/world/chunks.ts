@@ -67,14 +67,13 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
   };
 
   /** a large boulder may stand in a chunk that the crater which took it does not change */
-  const allCraters = (): Crater[] => blasts.all.filter((blast) => blast.kind === 'crater');
 
   const add = (x: number, z: number, build: ChunkBuild, built: ChunkBlasts): void => {
     isDirty = areDentsStale = true;
     const geometry = createGeometry(build.mesh);
     regions.set(x, z, geometry);
-    const boulders = props.set(`${x},${z}`, x, z, build.base, allCraters());
-    plants.set(`${x},${z}`, x, z, build.base, boulders, allCraters());
+    const boulders = props.set(`${x},${z}`, x, z, build.base, blasts.craters);
+    plants.set(`${x},${z}`, x, z, build.base, boulders, blasts.craters);
     chunks.set(`${x},${z}`, {
       x, z, geometry, build, craterCount: built.craters.length, dentCount: built.dents.length, collider: null,
     });

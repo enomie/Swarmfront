@@ -7,6 +7,9 @@ import type { BlockMesh } from './block-mesh';
 import type { Position } from './density';
 import type { BlockJob } from './planet-worker';
 
+/** how many failed workers are replaced in a match */
+const WORKER_RESTARTS = 8;
+
 interface Built {
   block: Block;
   /** null for a block without surface */
@@ -36,13 +39,14 @@ export function createStreaming(material: Material, blasts: BlastLog) {
   let urgent: Block[] = [];
   const rebuilding = new Set<string>();
   const rebuilt = new Map<string, Built>();
-  let seenBlasts = 0;
+  let seenCraters = 0;
+  let restartsLeft = WORKER_RESTARTS;
   /** those shown since the last update */
   const applied: Crater[] = [];
   const shown = new Set<number>();
 
   const cratersOf = (block: Block): Crater[] =>
-    blasts.all.filter((blast): blast is Crater => blast.kind === 'crater' && reaches(blast, block));
+    blasts.craters.filter((crater) => reaches(crater, block));
 
   const createMesh = (data: BlockMesh, block: Block): Mesh | null => {
     if (data.indices.length === 0) return null;
@@ -93,8 +97,8 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       built.set(key, next);
     }
     rebuilt.clear();
-    for (const blast of blasts.all) {
-      if (blast.kind !== 'crater' || shown.has(blast.id!)) continue;
+    for (const blast of blasts.craters) {
+      if (shown.has(blast.id!)) continue;
       shown.add(blast.id!);
       applied.push(blast);
     }
@@ -110,7 +114,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
   };
 
   const workers = Array.from({ length: Math.max(1, Math.min(12, navigator.hardwareConcurrency - 1)) }, () => {
-    const worker = new Worker(new URL('./planet-worker.ts', import.meta.url), { type: 'module' });
+    let worker: Worker;
     let current: { block: Block; craters: number; isUrgent: boolean } | undefined;
     let isReady = false;
     const next = (): void => {
@@ -122,7 +126,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       current = { block, craters: craters.length, isUrgent };
       worker.postMessage({ ...block, craters } satisfies BlockJob);
     };
-    worker.onmessage = ({ data }: MessageEvent<BlockMesh | null>) => {
+    const receive = ({ data }: MessageEvent<BlockMesh | null>): void => {
       if (!data) {
         isReady = true;
         next();
@@ -151,7 +155,30 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       }
       next();
     };
-    worker.onerror = (event) => console.error('planet worker failed', event.message);
+    /** a failed worker is replaced, and its block is built again */
+    const fail = (event: ErrorEvent): void => {
+      console.error('planet worker failed', event.message);
+      worker.terminate();
+      isReady = false;
+      if (current) {
+        const { block, isUrgent } = current;
+        if (isUrgent) urgent.unshift(block);
+        else queue.push(block);
+        current = undefined;
+      }
+      // a worker that keeps failing must not be started for ever
+      if (restartsLeft > 0) {
+        restartsLeft--;
+        start();
+      }
+      workers.forEach((other) => other());
+    };
+    const start = (): void => {
+      worker = new Worker(new URL('./planet-worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = receive;
+      worker.onerror = fail;
+    };
+    start();
     return next;
   });
 
@@ -170,8 +197,8 @@ export function createStreaming(material: Material, blasts: BlastLog) {
     },
     /** returns the craters that have appeared in the ground */
     update(eye: Position, ahead: Position): Crater[] {
-      if (blasts.all.length !== seenBlasts) {
-        seenBlasts = blasts.all.length;
+      if (blasts.craters.length !== seenCraters) {
+        seenCraters = blasts.craters.length;
         rebuildStale();
         // nothing to rebuild: the crater is in the air or out of sight
         if (rebuilding.size === 0) showRebuilt();

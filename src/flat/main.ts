@@ -19,7 +19,7 @@ import { createFootprintLog } from '../world/footprint-log';
 import { createFootprints } from '../world/footprints';
 import { LAMP_INTENSITY, VIEW_FOV } from '../shared/config';
 import '../style.css';
-import { aimRay } from '../world/rays';
+import { createRockCheck } from '../world/rays';
 import { createBlastLog } from '../terrain/blasts';
 import { createChunks } from '../world/chunks';
 import { createTerrainMaterial } from '../world/material';
@@ -52,6 +52,8 @@ const MENU: MenuContent = {
   ],
   tips: ['tip.mouse', 'tip.jetpack', 'tip.fall', 'tip.lamp'],
 };
+
+const UP = { x: 0, y: 1, z: 0 };
 
 async function start(): Promise<void> {
   const hint = document.querySelector<HTMLElement>('#hint')!;
@@ -102,7 +104,7 @@ async function start(): Promise<void> {
     if (!isFlying) walker.teleport(camera.position.x, camera.position.y, camera.position.z);
   });
   syncViewLink({ input, camera, walker, isFlying: () => isFlying, setFlying: (next) => (isFlying = next) });
-  const up = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+  const checkRock = createRockCheck(RAPIER, world, chunks.plants.isNotPlant);
   renderer.autoClear = false;
 
   const resize = (): void => {
@@ -146,7 +148,7 @@ async function start(): Promise<void> {
 
     footprints.update(camera.position);
 
-    const isUnderRock = world.castRay(aimRay(up, walker.eyePosition(eye)), 40, true, undefined, undefined, walker.collider, undefined, chunks.plants.isNotPlant) !== null;
+    const isUnderRock = checkRock(walker.eyePosition(eye), UP, walker.collider);
     if (!isFlying) landingDust(seconds, walker.landing, walker.position, isUnderRock ? DUST_CAVE : DUST_SAND);
     dust.update(seconds);
     screenDust.update(seconds);

@@ -72,6 +72,8 @@ function createCoreMaterial(): MeshBasicNodeMaterial {
 export function createFire() {
   const root = new Group();
   const geometry = new IcosahedronGeometry(1, 12);
+  // for flames too small or too fast to show their shape
+  const coarseGeometry = new IcosahedronGeometry(1, 5);
   const material = createFlameMaterial();
   const coreMaterial = createCoreMaterial();
   const flames = Array.from({ length: 90 }, () => {
@@ -96,9 +98,11 @@ export function createFire() {
 
   const start = (
     kind: FlameKind, at: Vector3, velocity: Vector3, from: number, to: number, life: number, delay = 0,
+    isSmall = kind === 'tongue',
   ): void => {
     const flame = flames[next++ % flames.length]!;
     flame.kind = kind;
+    flame.mesh.geometry = isSmall ? coarseGeometry : geometry;
     flame.mesh.material = kind === 'core' ? coreMaterial : material;
     // the flames are drawn over the core
     flame.mesh.renderOrder = kind === 'core' ? -1 : 0;
@@ -162,12 +166,12 @@ export function createFire() {
       flash.age = 0;
       flash.size = 0.13 * power;
       at.copy(point).addScaledVector(normal, 0.1);
-      start('core', at, velocity.set(0, 0, 0), 0.08 * power, 0.24 * power, 0.12);
+      start('core', at, velocity.set(0, 0, 0), 0.08 * power, 0.24 * power, 0.12, 0, true);
       for (let i = 0; i < 3; i++) {
         const direction = random().addScaledVector(normal, 1.2).normalize();
         at.copy(point).addScaledVector(direction, 0.15);
         velocity.copy(direction).multiplyScalar(1 + Math.random() * 1.5);
-        start('billow', at, velocity, 0.08, (0.2 + Math.random() * 0.15) * power, 0.14 + Math.random() * 0.1);
+        start('billow', at, velocity, 0.08, (0.2 + Math.random() * 0.15) * power, 0.14 + Math.random() * 0.1, 0, true);
       }
     },
     update(seconds: number): void {
