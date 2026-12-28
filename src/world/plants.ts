@@ -1,7 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Box3, Color, Group, Line3, Sphere, Vector3 } from 'three/webgpu';
 import {
-  capsulePose, createFall, growPlant, hitOrgan, hitPlant, movePlant, organsWithin, placeLeaves, placeOrgans, removeOrgans,
+  capsulePose, createFall, growPlant, hitOrgan, hitPlant, movePlant, organCenter, organsWithin, placeLeaves, placeOrgans, removeOrgans,
   turnPlant, woodCapsules, type Fall, type GrownPlant, type PlantOrgan,
 } from '../spider-vendor/plants/core';
 import { createJuice } from '../spider-vendor/plants/render/juice';
@@ -130,7 +130,9 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
 
   const splash = (organs: readonly PlantOrgan[], along?: Vector3): void => {
     const drops = Math.max(1, Math.floor(juice.capacity / Math.max(1, organs.length)));
-    for (const { position, size, color } of organs) {
+    for (const organ of organs) {
+      const { size, color } = organ;
+      const position = organCenter(organ);
       // a fruit lying on the ground may reach into it; its juice starts above
       const floor = groundBelow(position.x, position.y + 2, position.z, -Infinity);
       burstAt.copy(position).setY(Math.max(position.y, floor + size / 2));

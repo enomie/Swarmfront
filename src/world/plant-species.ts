@@ -52,11 +52,12 @@ export const PLANT_SPECIES = {
         branching: 0.85, branchAngle: 80, growthDirection: 0.05 },
       { fruitLength: 0.6, branchLength: 0.95, bark: 'umber', stemGirth: 2.4 }),
   },
-  /** a dry, crooked stick near the ground */
-  drySprout: species(0.9, false,
-    { height: 0.2, branching: 0.9, gnarl: 0.9, growthDirection: 0.5, branchAngle: 60, thickness: 1.4, crownShape: 'free',
-      crownStart: 0, lignification: 1 },
-    { minSegments: 2, maxSegments: 4, segmentLength: 0.2, maxOrder: 2, basalBuds: 2, tipRadius: 0.012, bark: 'sand' }),
+  /** a shrub of long crooked branches with pairs of red pods */
+  drySprout: species(2.6, false,
+    { height: 0.5, branching: 0.8, gnarl: 0.6, growthDirection: 0.4, branchAngle: 50, thickness: 1.4, crownShape: 'free',
+      crownStart: 0, lignification: 1, ballSize: 0.65, fruitShape: 'pods', fruitColor: '#c4281c', fruitDensity: 0.6 },
+    { minSegments: 4, maxSegments: 8, segmentLength: 0.3, branchLength: 0.95, maxOrder: 2, basalBuds: 2, tipRadius: 0.009,
+      fruitLength: 0.28, isFruitAtTips: true, bark: 'sand' }),
 } as const satisfies Record<string, PlantSpecies>;
 
 export type PlantSpeciesName = keyof typeof PLANT_SPECIES;
