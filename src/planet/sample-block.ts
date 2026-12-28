@@ -1,4 +1,4 @@
-import { MAX_DEPTH, PLANET_RADIUS, type Position, type Density } from './density';
+import { MAX_DEPTH, PLANET_RADIUS, type Position, type Density, type Kept } from './density';
 import type { SampleCube } from './remove-floating';
 import { SMOOTH_MARGIN, smoothCube } from './smooth-density';
 import { thicken, THICKEN_MARGIN } from './thicken';
@@ -9,6 +9,8 @@ import { thicken, THICKEN_MARGIN } from './thicken';
  */
 export function sampleBlock(
   [ox, oy, oz]: Position, width: number, pad: number, density: Density, step: number,
+  /** filled on the first sampling, read on every later one */
+  kept?: Kept,
 ): Float32Array {
   /** thin walls and tears are only fine enough to see with small cells, thin lips only with the finest */
   const smoothing = step <= 4 ? SMOOTH_MARGIN : 0;
@@ -21,10 +23,18 @@ export function sampleBlock(
   const span = (wide - 1) * step;
   if (density.isAllAir?.(low, [low[0] + span, low[1] + span, low[2] + span])) return new Float32Array(width ** 3).fill(-1);
   let values: Float32Array = new Float32Array(wide ** 3);
+  const parts = kept && density.parts;
+  const isKnown = !!kept?.plain;
+  if (parts && !isKnown) kept.plain = new Float32Array(wide ** 3);
   for (let k = 0, at = 0; k < wide; k++) {
     for (let j = 0; j < wide; j++) {
       for (let i = 0; i < wide; i++, at++) {
-        values[at] = density(ox + (i - shift) * step, oy + (j - shift) * step, oz + (k - shift) * step);
+        const x = ox + (i - shift) * step, y = oy + (j - shift) * step, z = oz + (k - shift) * step;
+        if (!parts) values[at] = density(x, y, z);
+        else {
+          if (!isKnown) kept.plain![at] = parts.plain(x, y, z);
+          values[at] = parts.change(kept.plain![at]!, x, y, z);
+        }
       }
     }
   }

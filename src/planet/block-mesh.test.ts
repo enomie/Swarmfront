@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { blastedDensity } from './blasted-density';
 import { meshBlock } from './block-mesh';
+import { PLANET_RADIUS } from './density';
 
 describe('meshBlock', () => {
   it('closes a ball across the seams of neighbouring blocks', () => {
@@ -26,5 +28,16 @@ describe('meshBlock', () => {
   it('points the normals out of the rock', () => {
     const { positions, normals } = meshBlock([0, 0, 0], 8, (x, y, z) => 5 - Math.hypot(x, y, z));
     expect(positions[0]! * normals[0]! + positions[1]! * normals[1]! + positions[2]! * normals[2]!).toBeGreaterThan(0);
+  });
+
+  it('meshes blasted ground the same from kept samples', () => {
+    const origin = [-8, PLANET_RADIUS - 8, -8] as const;
+    const craters = [{ kind: 'crater' as const, x: 0, y: PLANET_RADIUS, z: 0, radius: 4 }];
+    const kept = {};
+    meshBlock(origin, 16, blastedDensity(1, []), 1, true, kept);
+    const again = meshBlock(origin, 16, blastedDensity(1, craters), 1, true, kept);
+    const fresh = meshBlock(origin, 16, blastedDensity(1, craters), 1, true);
+    expect(again.indices).toEqual(fresh.indices);
+    again.positions.forEach((value, at) => expect(value).toBeCloseTo(fresh.positions[at]!, 2));
   });
 });

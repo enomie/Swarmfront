@@ -16,7 +16,12 @@ interface Built {
   mesh: Mesh | null;
   /** how many craters it was built with */
   craters: number;
+  /** its unchanged ground, for blocks near the viewer */
+  plain?: Float32Array;
 }
+
+/** finest blocks this near keep their unchanged ground, so a crater shows sooner, in meters */
+const KEPT_REACH = 48;
 
 /** whether a crater changes a block, with the margin that smoothing reads beyond its border */
 export const reaches = (crater: Crater, block: Block): boolean =>
@@ -35,6 +40,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
   let missing = 0;
   let isFirst = true;
   let grading: LodGrading = 'coarse';
+  let viewer: Position = [0, 0, 0];
   /** blasted blocks: waiting, in a worker, and built but not shown yet */
   let urgent: Block[] = [];
   const rebuilding = new Set<string>();
@@ -133,7 +139,8 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       if (!block) return;
       const craters = cratersOf(block);
       current = { block, craters: craters.length, isUrgent };
-      worker.postMessage({ ...block, craters } satisfies BlockJob);
+      const isKept = block.step === 1 && distanceTo(block, viewer) <= KEPT_REACH;
+      worker.postMessage({ ...block, craters, isKept, plain: built.get(blockKey(block))?.plain } satisfies BlockJob);
     };
     const receive = ({ data }: MessageEvent<BlockMesh | null>): void => {
       if (!data) {
@@ -143,7 +150,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       }
       const { block, craters, isUrgent } = current!;
       const key = blockKey(block);
-      const result = { block, craters, mesh: createMesh(data, block) };
+      const result: Built = { block, craters, mesh: createMesh(data, block), plain: data.plain };
       current = undefined;
       if (isUrgent) {
         rebuilding.delete(key);
@@ -209,6 +216,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
     },
     /** returns the craters that have appeared in the ground */
     update(eye: Position, ahead: Position): Crater[] {
+      viewer = eye;
       if (blasts.craters.length !== seenCraters) {
         seenCraters = blasts.craters.length;
         rebuildStale();

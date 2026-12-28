@@ -30,6 +30,16 @@ export interface Density {
   (x: number, y: number, z: number): number;
   /** may prove that a box holds no rock, which saves sampling it */
   isAllAir?: (low: Position, high: Position) => boolean;
+  /** how it is made of ground that never changes and what was done to it since, so the former can be kept */
+  parts?: {
+    plain: (x: number, y: number, z: number) => number;
+    change: (value: number, x: number, y: number, z: number) => number;
+  };
+}
+
+/** the unchanged ground of a block's samples, kept so that blasting it does not compute it again */
+export interface Kept {
+  plain?: Float32Array;
 }
 
 interface Ground {

@@ -1,4 +1,4 @@
-import type { Density, Position } from './density';
+import type { Density, Kept, Position } from './density';
 import { removeFloating } from './remove-floating';
 import { sampleBlock, sampleCube } from './sample-block';
 import { netSurface, PAD } from '../terrain/surface-nets';
@@ -10,14 +10,16 @@ export interface BlockMesh {
   indices: Uint32Array;
   /** share of the sky each vertex sees */
   sky?: Float32Array;
+  /** the unchanged ground, if it was asked to be kept */
+  plain?: Float32Array;
 }
 
 /** The mesh of a cube of `size` cells of `step` meters, starting at `origin`. */
-export function meshBlock(origin: Position, size: number, density: Density, step = 1, isSettled = false): BlockMesh {
+export function meshBlock(origin: Position, size: number, density: Density, step = 1, isSettled = false, kept?: Kept): BlockMesh {
   // extra samples on both sides, so neighbouring blocks share their border vertices
   const width = size + PAD * 2;
   const [ox, oy, oz] = origin;
-  const samples = sampleBlock(origin, width, PAD, density, step);
+  const samples = sampleBlock(origin, width, PAD, density, step, kept);
   // coarse blocks have the plain ground, where nothing floats
   if (isSettled && step === 1) removeFloating(sampleCube(samples, width, [ox - PAD, oy - PAD, oz - PAD], density));
   let solid = 0;
