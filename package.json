@@ -12,6 +12,7 @@
     "tree": "node scripts/src-tree.mjs",
     "backup": "node scripts/backup.mjs",
     "sync:audio": "node scripts/sync-audio.mjs",
+    "sync:clouds": "node scripts/sync-clouds.mjs",
     "sync:spider": "node scripts/sync-spider.mjs"
   },
   "dependencies": {
