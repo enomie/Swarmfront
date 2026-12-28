@@ -26,7 +26,7 @@ async function start(): Promise<void> {
   const audio = createAudio();
   const ground = createGround();
   const stage = createStage();
-  const { renderer, scene, camera } = stage;
+  const { renderer, camera } = stage;
   const world = await createPlanetWorld(stage, ground, audio);
   const above = createViewAbove(stage.canvas, ground.start);
   stage.follow(above.camera);
@@ -64,7 +64,7 @@ async function start(): Promise<void> {
     // while developing, the other grading is named so the two are not mixed up
     const grading = import.meta.env.DEV && streaming.grading === 'fine' ? 'LOD fine' : '';
     renderer.clear();
-    renderer.render(scene, view);
+    world.draw(view);
     if (!above.isOn) soldier.render();
     // while developing, the draw calls of the whole frame are shown against the budget
     const draws = import.meta.env.DEV ? `${renderer.info.render.drawCalls} draws` : '';

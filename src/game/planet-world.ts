@@ -14,7 +14,9 @@ import { planetRock } from '../planet/material';
 import { createPlantCells } from '../planet/plant-cells';
 import { createSky } from '../planet/sky';
 import { createSkyLight } from '../planet/sky-light';
-import { BLAST, CLOUD_LAYER, DAY_SECONDS, FOG_COLOR, SKY_COLOR, TICK_SECONDS } from '../shared/config';
+import { createGodRays } from '../spider-vendor/sky/god-rays';
+import { createSunDisc } from '../spider-vendor/sky/sun-disc';
+import { BLAST, CLOUD_LAYER, DAY_SECONDS, FOG_COLOR, SKY_COLOR, SUN, SUN_SHINE, TICK_SECONDS } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
 import { createDust } from '../world/dust';
 import { createFootprintLog } from '../world/footprint-log';
@@ -25,7 +27,7 @@ import type { Ground } from './ground';
 import type { Stage } from './stage';
 
 /** The planet with all that lies, grows and flies on it, apart from the soldier. */
-export async function createPlanetWorld({ renderer, scene }: Stage, ground: Ground, audio: Audio) {
+export async function createPlanetWorld({ renderer, scene, camera }: Stage, ground: Ground, audio: Audio) {
   const { material, blasts, streaming, link } = ground;
   const atmosphere = createAtmosphere({
     radius: PLANET_RADIUS, horizonColor: FOG_COLOR, zenithColor: SKY_COLOR,
@@ -37,6 +39,12 @@ export async function createPlanetWorld({ renderer, scene }: Stage, ground: Grou
   await Promise.all([renderer.init(), RAPIER.init()]);
   const clouds = createClouds(renderer, { radius: PLANET_RADIUS, atmosphere, groundColor: FOG_COLOR, ...CLOUD_LAYER });
   scene.add(clouds.mesh);
+  // drawn before the clouds, so they cover it; the rock hides it by depth
+  const sunDisc = createSunDisc({ sunDirection: sky.towardsSun, color: SUN.color, ...SUN_SHINE });
+  scene.add(sunDisc.object);
+  const godRays = createGodRays({
+    renderer, scene, camera, sunDirection: sky.towardsSun, strength: SUN_SHINE.godRayStrength, cover: clouds.coverNode,
+  });
   // no gravity of its own: down is different everywhere on a planet
   const physics = new RAPIER.World({ x: 0, y: 0, z: 0 });
   physics.timestep = TICK_SECONDS;
@@ -90,6 +98,11 @@ export async function createPlanetWorld({ renderer, scene }: Stage, ground: Grou
       footprints.update(eye);
       impacts.update(seconds);
       dust.update(seconds);
+    },
+    /** draws the world; the soldier's own view gets god rays */
+    draw(view: Camera): void {
+      if (view === camera) godRays.render();
+      else renderer.render(scene, view);
     },
     /** last of a frame: what is seen from `view`, and the ground built for it */
     show(seconds: number, view: Camera, walkerPosition: Vector3, isAbove: boolean): void {

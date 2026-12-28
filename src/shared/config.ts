@@ -166,6 +166,9 @@ export const DAY_SECONDS = 1200;
 /** the same sun lights the world and the weapon in the hands */
 export const SUN = { color: 0xffe3bd, direction: [0.5, 0.75, 0.35] } as const;
 
+/** the sun in the planet's sky: its disc, the flickering rays around it and the god rays */
+export const SUN_SHINE = { sunSize: 2.8, rayStrength: 0.5, brightness: 14, godRayStrength: 1.6 } as const;
+
 /** voice of the own soldier: a gender or a character of speech-synthesis (see the kit's VoiceName) */
 export const SOLDIER_VOICE: VoiceName = 'male';
 

@@ -1,5 +1,5 @@
 import type { Atmosphere } from './atmosphere.js';
-import type { Camera, Color, Mesh, Vector3, WebGPURenderer } from 'three/webgpu';
+import type { Camera, Color, Mesh, Node, Vector3, WebGPURenderer } from 'three/webgpu';
 
 export interface CloudOptions {
   shape?: 'planet' | 'flat';
@@ -32,6 +32,8 @@ export interface Clouds {
   sunColor: Color;
   skyColor: Color;
   strength: number;
+  /** share of the view the clouds cover at a screen position, for effects such as god rays */
+  coverNode(at: Node<'vec2'>): Node<'float'>;
   render(camera: Camera): void;
   dispose(): void;
 }

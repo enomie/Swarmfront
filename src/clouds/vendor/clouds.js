@@ -266,6 +266,8 @@ export function createClouds(renderer, options = {}) {
     skyColor: skyColor.value,
     /** 0 hides the clouds, for example at the edge of space */
     set strength(value) { strength.value = value; },
+    /** share (0..1) of the view the clouds cover at a screen position (from the top left) of the marched camera */
+    coverNode: (at) => texture(target.texture, at).a.mul(strength),
     /** march for this camera; call once per frame before the scene is rendered */
     render(camera) {
       camera.updateMatrixWorld();
