@@ -2,12 +2,12 @@ import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PLANT_FAR } from '../shared/config';
 import type { PlantSpot } from '../world/plant-spot';
-import { facePicture, isSeenFar } from './far-plants';
+import { facePicture, isSeenFar, standing } from './far-plants';
 
 const spot = (species: PlantSpot['species'], away: number): PlantSpot =>
   ({ id: 'a', species, variant: 0, turn: 0, position: new Vector3(away, 0, 0) });
 const viewer = new Vector3();
-const intact = { isDamaged: () => false, craters: [] };
+const intact = () => false;
 
 describe('far plants', () => {
   it('sees trees to the edge of the ground, low growth less far', () => {
@@ -16,10 +16,13 @@ describe('far plants', () => {
     expect(isSeenFar(spot('drySprout', PLANT_FAR.sprout + 1), viewer, intact)).toBe(false);
   });
 
-  it('shows no picture of a plant that is damaged or whose ground is blasted', () => {
-    expect(isSeenFar(spot('greatTree', 200), viewer, { ...intact, isDamaged: () => true })).toBe(false);
-    const craters = [{ kind: 'crater' as const, x: 200, y: 0, z: 0, radius: 2 }];
-    expect(isSeenFar(spot('greatTree', 200), viewer, { ...intact, craters })).toBe(false);
+  it('shows no picture of a damaged plant', () => {
+    expect(isSeenFar(spot('greatTree', 200), viewer, () => true)).toBe(false);
+  });
+
+  it('drops the plants whose ground is blasted', () => {
+    const near = spot('greatTree', 200), far = spot('greatTree', 300);
+    expect(standing([near, far], [{ kind: 'crater', x: 200, y: 0, z: 0, radius: 2 }])).toEqual([far]);
   });
 
   it('shows no flat picture near the viewer', () => {

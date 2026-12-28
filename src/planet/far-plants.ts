@@ -28,14 +28,17 @@ export function facePicture(position: Vector3, viewer: Vector3, out: Quaternion)
   return out.multiply(spin.setFromAxisAngle(UP, Math.atan2(toViewer.x, toViewer.z)));
 }
 
-/** whether a plant shows as a picture: far enough, near enough for its size, and still as it grew */
+/** those whose ground none of the craters has taken */
+export const standing = (spots: PlantSpot[], craters: readonly Crater[]): PlantSpot[] =>
+  spots.filter(({ position }) => !craters.some((crater) => reaches(position, crater)));
+
+/** whether a plant shows as a picture: far enough, near enough for its size, and not damaged */
 export function isSeenFar(
-  { id, species, position }: PlantSpot, viewer: Vector3,
-  { isDamaged, craters }: { isDamaged: (id: string) => boolean; craters: readonly Crater[] },
+  { id, species, position }: PlantSpot, viewer: Vector3, isDamaged: (id: string) => boolean,
 ): boolean {
   const reach = PLANT_SPECIES[species].isTree ? PLANT_FAR.tree : PLANT_FAR.sprout;
   const away = position.distanceTo(viewer);
-  return away >= PLANT_FAR.from && away <= reach && !isDamaged(id) && !craters.some((crater) => reaches(position, crater));
+  return away >= PLANT_FAR.from && away <= reach && !isDamaged(id);
 }
 
 /**
@@ -62,9 +65,9 @@ export function createFarPlants(
 
   worker.onmessage = ({ data }: MessageEvent<FoundCell[]>) => {
     for (const { key, spots } of data) {
-      found.set(key, spots.map(({ x, y, z, species, ...spot }) => ({
+      found.set(key, standing(spots.map(({ x, y, z, species, ...spot }) => ({
         ...spot, species: species as PlantSpeciesName, position: new Vector3(x, y, z),
-      })));
+      })), craters));
     }
     isStale = true;
   };
@@ -72,13 +75,12 @@ export function createFarPlants(
 
   const body = new Object3D(), up = new Vector3();
   const draw = (viewer: Vector3): void => {
-    const state = { isDamaged: plants.isDamaged, craters };
     let count = 0;
     for (const cell of wanted) {
       const key = cell.join();
       if (near.shows(key)) continue;
       for (const spot of found.get(key) ?? []) {
-        if (count >= CAPACITY || !isSeenFar(spot, viewer, state)) continue;
+        if (count >= CAPACITY || !isSeenFar(spot, viewer, plants.isDamaged)) continue;
         const picture = PLANT_SPECIES_NAMES.indexOf(spot.species) * PLANT.variants + spot.variant;
         const { half, bottom, top } = atlas.sizes[picture]!;
         const sink = SINK * Math.min(1, Math.max(0, spot.position.distanceTo(viewer) - SINK_FROM) / SINK_FROM);
@@ -113,6 +115,7 @@ export function createFarPlants(
     blast(fresh: readonly Crater[]): void {
       if (fresh.length === 0) return;
       craters.push(...fresh);
+      for (const [key, spots] of found) found.set(key, standing(spots, fresh));
       isStale = true;
     },
   };
