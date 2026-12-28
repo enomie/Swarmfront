@@ -66,6 +66,17 @@ export const PLANT = {
   flatness: 0.85,
   /** kept free around the foot */
   room: 1,
+  /** wood at least this thick is solid; thinner wood is walked through */
+  solidRadius: 0.16,
+  /** a fallen piece lies on wood at least this thick, as a share of its thickest; thinner wood sinks into the ground */
+  bearing: 0.6,
+  /** hits a blast counts on the wood it reaches */
+  rocketHits: 14,
+  /** broken pieces falling at once; each costs draw calls of its own, further ones lie down at once */
+  falling: 5,
+  /** pieces of fewer nodes are only splinters */
+  pieceNodes: 5,
+  splinterColor: 0xc99c69,
   /** grown forms of each species */
   variants: 3,
   /** chunks around the viewer whose plants are drawn */

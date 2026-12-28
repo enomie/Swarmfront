@@ -1,0 +1,94 @@
+import RAPIER from '@dimforge/rapier3d-simd-compat';
+import { Vector3 } from 'three/webgpu';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { CHUNK_SIZE, PLANT } from '../shared/config';
+import { column } from '../terrain/density';
+import { placePlants, type PlantSpot } from './plant-placement';
+import { PLANT_SPECIES } from './plant-species';
+import { createPlants } from './plants';
+
+/** flat ground of one chunk, at the height the columns report */
+function flatChunk(chunkX: number, chunkZ: number) {
+  const positions: number[] = [];
+  for (let x = 0; x <= CHUNK_SIZE; x++) {
+    for (let z = 0; z <= CHUNK_SIZE; z++) positions.push(x, column(x + chunkX * CHUNK_SIZE, z + chunkZ * CHUNK_SIZE).height, z);
+  }
+  const normals = positions.map((_, i) => (i % 3 === 1 ? 1 : 0));
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array() };
+}
+
+/** the first chunk with a great tree on it */
+function findTree(): { x: number; z: number; spot: PlantSpot } {
+  for (let x = 0; x < 40; x++) {
+    for (let z = 0; z < 40; z++) {
+      const spot = placePlants(x, z, flatChunk(x, z), []).find(({ species }) => species === 'greatTree');
+      if (spot) return { x, z, spot };
+    }
+  }
+  throw new Error('no tree');
+}
+
+describe('plants', () => {
+  let found: ReturnType<typeof findTree>;
+  beforeAll(async () => {
+    await RAPIER.init();
+    found = findTree();
+  });
+
+  const create = () => {
+    const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
+    const plants = createPlants(RAPIER, world);
+    const { x, z, spot } = found;
+    const load = (): void => {
+      plants.set('tree', x, z, flatChunk(x, z), [], []);
+      plants.setSolid('tree', true);
+      world.step();
+    };
+    load();
+    /** just above the foot, inside the stem */
+    const stem = spot.position.clone().add(new Vector3(0, 0.8, 0));
+    const isSolid = (point: Vector3): boolean => world.projectPoint(point, true)?.isInside ?? false;
+    const run = (seconds: number): void => {
+      for (let time = 0; time < seconds; time += 1 / 30) plants.update(x, z, 1 / 30);
+      world.step();
+    };
+    const shoot = () => plants.hit(stem.clone().add(new Vector3(8, 0, 0)), new Vector3(-1, 0, 0), 20);
+    return { world, plants, load, stem, isSolid, run, shoot };
+  };
+
+  it('has solid stems only where the wood is thick', () => {
+    const { world, stem, isSolid } = create();
+    expect(isSolid(stem)).toBe(true);
+    world.forEachCollider((collider) => expect((collider.shape as RAPIER.Capsule).radius).toBeGreaterThanOrEqual(PLANT.solidRadius - 1e-6));
+    expect(PLANT_SPECIES.greatTree.isTree).toBe(true);
+  });
+
+  it('breaks under enough shots and stays broken when the chunk comes back', () => {
+    const { world, plants, load, stem, isSolid, shoot, run } = create();
+    // some wood well above the foot, where the soldier's shot can still reach
+    const high = stem.clone().add(new Vector3(8, 3.5, 0));
+    const way = new Vector3(-1, 0, 0);
+    const above = plants.hit(high, way, 20)!.point.addScaledVector(way, 0.3);
+    expect(isSolid(above)).toBe(true);
+    expect(shoot()).not.toBeNull();
+    for (let shot = 0; shot < 60; shot++) shoot()?.strike();
+    run(6);
+    expect(isSolid(above)).toBe(false);
+    const broken = world.colliders.len();
+    plants.remove('tree');
+    expect(world.colliders.len()).toBe(0);
+    load();
+    expect(world.colliders.len()).toBe(broken);
+    expect(isSolid(above)).toBe(false);
+  });
+
+  it('falls when its ground is blasted away, instead of vanishing', () => {
+    const { plants, stem, isSolid, run, world } = create();
+    const { position } = found.spot;
+    plants.blast([{ kind: 'crater', x: position.x, y: position.y, z: position.z, radius: 2.9 }]);
+    run(8);
+    // higher than the lying stem is thick
+    expect(isSolid(stem.clone().add(new Vector3(0, 7, 0)))).toBe(false);
+    expect(world.colliders.len()).toBeGreaterThan(0);
+  });
+});

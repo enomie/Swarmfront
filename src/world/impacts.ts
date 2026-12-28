@@ -80,11 +80,19 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       dust.puff({ at, size: [0.2, 1 * power], life: 0.6, opacity: 0.7, color: ROCK_DUST });
       holes.add(point, normal, BLAST.dentRadius * 2, 0x140c07, 0.8);
     },
+    /** a shot into the wood of a plant; its splinters are the plant's own */
+    wood(point: Vector3, normal: Vector3, power: number): void {
+      fire.burst(point, normal, power);
+      audio.playAt('impactRock', point);
+      at.copy(point).addScaledVector(normal, 0.1);
+      dust.puff({ at, size: [0.15, 0.7 * power], life: 0.5, opacity: 0.6, color: ROCK_DUST });
+    },
     /** `target` is null for a rocket that burst in the air */
-    explosion(point: Vector3, normal: Vector3, target: RAPIER.Collider | null): void {
+    explosion(point: Vector3, normal: Vector3, target: RAPIER.Collider | 'wood' | null): void {
       const isHit = target !== null;
-      const isOnBoulder = isHit && isBoulder(target);
-      const isSand = surfaceKind(normal.y, isOnBoulder) === 'sand';
+      const isOnWood = target === 'wood';
+      const isOnBoulder = target !== null && target !== 'wood' && isBoulder(target);
+      const isSand = surfaceKind(normal.y, isOnBoulder || isOnWood) === 'sand';
       const ground = isSand ? DUST_SAND : ROCK_DUST;
       const radius = isHit ? BLAST.craterRadius : 0;
       if (isHit) blasts.add({ kind: 'crater', x: point.x, y: point.y, z: point.z, radius });
@@ -101,7 +109,8 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       if (isSand) spray('grain', point, normal, 20, 12, 0.7, 0.06, 1.3);
       // a rocket that burst in the air leaves no soot
       // the boulder is blown away, so its soot falls onto the ground below, not along the face that was hit
-      if (isHit) scorches.add(point, isOnBoulder ? upward.set(0, 1, 0) : normal, 6.7, 0x170f0a, 0.85);
+      // soot would hang in the air once the wood is gone
+      if (isHit && !isOnWood) scorches.add(point, isOnBoulder ? upward.set(0, 1, 0) : normal, 6.7, 0x170f0a, 0.85);
     },
     /** settles what lies around new craters */
     reshape(craters: Crater[]): void {

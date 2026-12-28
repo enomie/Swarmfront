@@ -116,7 +116,7 @@ export function createProps(rapier: typeof RAPIER, world: RAPIER.World, material
 
   return {
     root,
-    /** (re)places the boulders of a chunk and returns them */
+    /** (re)places the boulders of a chunk; returns all its places, blasted ones too, so what grows between them stays put */
     set(key: string, x: number, z: number, ground: ChunkMesh, craters: readonly Crater[]): readonly Boulder[] {
       const old = patches.get(key);
       if (old) dropColliders(old);
@@ -125,7 +125,7 @@ export function createProps(rapier: typeof RAPIER, world: RAPIER.World, material
       patches.set(key, patch);
       isDirty = true;
       if (old?.colliders) addColliders(patch);
-      return patch.boulders;
+      return all;
     },
     /** takes away what the craters reach, in every chunk; returns it */
     blast(craters: readonly Crater[]): Boulder[] {

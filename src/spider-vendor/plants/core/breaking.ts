@@ -1,4 +1,4 @@
-import { Ray, Vector3 } from 'three';
+import { Line3, Ray, Vector3 } from 'three';
 import type { PlantNode } from './grow';
 import type { GrownPlant } from './move';
 
@@ -18,11 +18,11 @@ export function durabilityOf(radius: number): number {
   return Math.max(1, Math.round((radius / DURABILITY.radius) ** DURABILITY.growth));
 }
 
-/** One hit on the segment below `at`. Returns the plant with that hit counted, and whether it was one too many. */
-export function damagePlant(plant: GrownPlant, at: number): { plant: GrownPlant; isBroken: boolean } {
+/** Hits on the segment below `at`, one if not said. Returns the plant with them counted, and whether that was too many. */
+export function damagePlant(plant: GrownPlant, at: number, count = 1): { plant: GrownPlant; isBroken: boolean } {
   const hit = plant.nodes.at(at);
   if (!hit || at < 0 || hit.parent < 0) return { plant, isBroken: false };
-  const hits = (hit.hits ?? 0) + 1;
+  const hits = (hit.hits ?? 0) + count;
   return {
     plant: { ...plant, nodes: plant.nodes.map((node) => (node === hit ? { ...node, hits } : node)) },
     isBroken: hits >= durabilityOf(hit.baseRadius),
@@ -40,35 +40,55 @@ export function hitPlant(nodes: readonly PlantNode[], origin: Vector3, direction
     const from = nodes[parent]!.position;
     const miss = Math.sqrt(ray.distanceSqToSegment(from, position, onRay, onSegment));
     const share = from.distanceTo(onSegment) / Math.max(1e-6, from.distanceTo(position));
-    if (miss > baseRadius + (radius - baseRadius) * share + margin) continue;
-    const distance = onRay.distanceTo(origin);
-    if (!nearest || distance < nearest.distance) nearest = { node, distance, point: onRay.clone() };
+    const reach = baseRadius + (radius - baseRadius) * share + margin;
+    if (miss > reach) continue;
+    // back from the closest pass to where the shot enters the wood
+    const distance = Math.max(0, onRay.distanceTo(origin) - Math.sqrt(reach * reach - miss * miss));
+    if (!nearest || distance < nearest.distance) nearest = { node, distance, point: ray.at(distance, new Vector3()) };
   }
   return nearest;
 }
 
+export interface BreakOptions {
+  isShattered?: boolean;
+}
+
 /**
  * Breaks a plant at the segment below `at`: that segment and all it carries become the broken piece, which starts with a
- * node of its own at the break. Both parts are plants; the given one stays unchanged. Null if there is no segment.
+ * node of its own at the break. With `isShattered` the segment itself is gone and the piece starts at its upper end.
+ * Both parts are plants; the given one stays unchanged. Null if there is no segment.
  */
-export function breakPlant({ nodes, leaves, organs = [] }: GrownPlant, at: number): { stump: GrownPlant; piece: GrownPlant } | null {
+export function breakPlant(
+  { nodes, leaves, organs = [] }: GrownPlant, at: number, { isShattered = false }: BreakOptions = {},
+): { stump: GrownPlant; piece: GrownPlant } | null {
   const broken = nodes.at(at);
   if (!broken || at < 0 || broken.parent < 0) return null;
   const width = broken.baseRadius;
-  const foot: PlantNode = { ...nodes[broken.parent]!, parent: -1, radius: width, baseRadius: width, ballRadius: width, leafDirections: [] };
+  const end = isShattered ? broken : nodes[broken.parent]!;
+  const radius = isShattered ? broken.radius : width;
+  const foot: PlantNode = {
+    ...end, parent: -1, radius, baseRadius: radius, ballRadius: radius, leafDirections: [], isCut: isShattered || undefined,
+  };
 
   // parents come before their children, so one pass finds everything the segment carries
   const isCarried: boolean[] = [];
   const indexOf: number[] = [];
   const kept: PlantNode[] = [];
-  const carried: PlantNode[] = [foot];
+  // a shattered segment leaves only its upper end, which is the foot of the piece
+  const carried: PlantNode[] = isShattered ? [] : [foot];
   nodes.forEach((node, index) => {
     const isOff = index === at || (node.parent >= 0 && isCarried[node.parent]!);
     isCarried[index] = isOff;
     const part = isOff ? carried : kept;
     const parent = index === at ? 0 : node.parent < 0 ? -1 : indexOf[node.parent]!;
-    indexOf[index] = part.push({ ...node, parent }) - 1;
+    indexOf[index] = part.push(isShattered && index === at ? foot : { ...node, parent }) - 1;
   });
+
+  // the shoot went on here: the stump keeps the width it was broken at
+  if (broken.order === nodes[broken.parent]!.order) {
+    const end = indexOf[broken.parent]!;
+    kept[end] = { ...kept[end]!, isCut: true };
+  }
 
   const partOf = (isOff: boolean, partNodes: PlantNode[]): GrownPlant => {
     const on = <T extends { node: number }>(things: readonly T[]): T[] =>
@@ -76,4 +96,51 @@ export function breakPlant({ nodes, leaves, organs = [] }: GrownPlant, at: numbe
     return { nodes: partNodes, leaves: on(leaves), organs: on(organs) };
   };
   return { stump: partOf(false, kept), piece: partOf(true, carried) };
+}
+
+/** one place a blast broke a plant at */
+export interface PlantBreak {
+  /** what came off */
+  piece: GrownPlant;
+  /** the node it broke off from, and the first node that left with it, as they were in the plant */
+  from: PlantNode;
+  node: PlantNode;
+}
+
+/**
+ * A blast counts `hits` on every place where the plant enters its reach, lowest first; what gives way comes off with
+ * all it carries. Without anything in reach the given plant comes back.
+ */
+export function blastPlant(
+  plant: GrownPlant, point: Vector3, radius: number, hits: number, options: BreakOptions = {},
+): { stump: GrownPlant; breaks: PlantBreak[] } {
+  const onSegment = new Vector3();
+  const line = new Line3();
+  const isReached = (nodes: readonly PlantNode[], at: number): boolean => {
+    const { position, parent, baseRadius } = nodes[at]!;
+    if (parent < 0) return false;
+    line.set(nodes[parent]!.position, position).closestPointToPoint(point, true, onSegment);
+    return onSegment.distanceTo(point) <= radius + baseRadius;
+  };
+  const entries = plant.nodes.flatMap((node, at) => {
+    const isEntry = isReached(plant.nodes, at) && !isReached(plant.nodes, node.parent);
+    return isEntry ? [node.position] : [];
+  });
+
+  let stump = plant;
+  const breaks: PlantBreak[] = [];
+  // positions are kept through breaking, so they find a node again
+  for (const position of entries) {
+    const at = stump.nodes.findIndex((node) => node.position === position);
+    if (at < 0) continue;
+    const damaged = damagePlant(stump, at, hits);
+    stump = damaged.plant;
+    if (!damaged.isBroken) continue;
+    const node = stump.nodes[at]!;
+    const from = stump.nodes[node.parent]!;
+    const parts = breakPlant(stump, at, options)!;
+    stump = parts.stump;
+    breaks.push({ piece: parts.piece, from, node });
+  }
+  return { stump, breaks };
 }

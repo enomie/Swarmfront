@@ -134,6 +134,7 @@ src/
 │   │   ├── core/
 │   │   │   ├── breaking.ts
 │   │   │   ├── colliders.ts
+│   │   │   ├── falling.ts
 │   │   │   ├── grow.ts
 │   │   │   ├── index.ts
 │   │   │   ├── leaves.ts
@@ -150,6 +151,7 @@ src/
 │   │       ├── leaf-geometry.ts
 │   │       ├── organ-geometry.ts
 │   │       ├── plant-field.ts
+│   │       ├── splinters.ts
 │   │       ├── translucent-volume.ts
 │   │       └── tufts.ts
 │   ├── README.md
@@ -208,9 +210,11 @@ src/
 │   ├── material.ts
 │   ├── open-ground.ts
 │   ├── particles.ts
+│   ├── plant-damage.ts
 │   ├── plant-placement.test.ts
 │   ├── plant-placement.ts
 │   ├── plant-species.ts
+│   ├── plants.test.ts
 │   ├── plants.ts
 │   ├── props.test.ts
 │   ├── props.ts

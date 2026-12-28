@@ -65,7 +65,7 @@ async function start(): Promise<void> {
   scene.add(chunks.root);
   const sky = createSky(scene);
   const input = createInput(renderer.domElement);
-  const walker = createWalker(RAPIER, world, input, chunks.isBoulder);
+  const walker = createWalker(RAPIER, world, input, chunks.isHard);
   const flyCamera = createFlyCamera(camera, input);
   const viewModel = createViewModel();
   viewModel.prepare(renderer);
@@ -73,10 +73,10 @@ async function start(): Promise<void> {
   const footsteps = createFootsteps();
   const dust = createDust();
   const impacts = createImpacts(RAPIER, world, dust, blasts, audio, chunks.isBoulder);
-  const footprints = createFootprints(RAPIER, world, footprintLog, chunks.isBoulder);
-  const shots = createShots(RAPIER, world, impacts);
+  const footprints = createFootprints(RAPIER, world, footprintLog, chunks.isHard);
+  const shots = createShots(RAPIER, world, impacts, chunks.plants);
   const shake = createShake();
-  const rockets = createRockets(RAPIER, world, dust, impacts, audio);
+  const rockets = createRockets(RAPIER, world, dust, impacts, audio, chunks.plants);
   scene.add(shots.root, rockets.root, impacts.root, footprints.root, dust.root);
   const screenDust = createScreenDust();
   const landingDust = createLandingDust(dust, screenDust);
@@ -140,7 +140,7 @@ async function start(): Promise<void> {
     camera.rotation.x += jolt.pitch;
     camera.rotation.y += jolt.yaw;
     camera.rotation.z = (isFlying ? 0 : stance.roll) + jolt.roll;
-    const craters = chunks.update(camera.position.x, camera.position.z);
+    const craters = chunks.update(camera.position.x, camera.position.z, seconds);
     sky.update(camera.position);
     audio.follow(camera);
     jetpackSound.update(walker.jetpack, !isFlying);
@@ -178,7 +178,7 @@ async function start(): Promise<void> {
     impacts.update(seconds);
     hud.update(arsenal, walker.jetpack, !isFlying);
 
-    const isUnderRock = world.castRay(aimRay(up, walker.eyePosition(eye)), 40, true, undefined, undefined, walker.collider) !== null;
+    const isUnderRock = world.castRay(aimRay(up, walker.eyePosition(eye)), 40, true, undefined, undefined, walker.collider, undefined, chunks.plants.isNotPlant) !== null;
     if (!isFlying) landingDust(seconds, walker.landing, walker.position, isUnderRock ? DUST_CAVE : DUST_SAND);
     dust.update(seconds);
     screenDust.update(seconds);

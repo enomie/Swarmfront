@@ -7,6 +7,7 @@ import { GUIDE_TURN_RATE, WEAPONS } from '../shared/config';
 import type { Dust } from '../world/dust';
 import { blastGlow } from '../world/fire-timing';
 import type { Impacts } from '../world/impacts';
+import type { Plants } from '../world/plants';
 import { advance, steer } from './ballistics';
 import { aimRay, createSight } from '../world/rays';
 
@@ -14,7 +15,7 @@ const POOL = 6;
 const SMOKE = new Color(0x8d877f);
 
 /** Flying projectiles of the launcher, with smoke trail and explosion. */
-export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, impacts: Impacts, audio: Audio) {
+export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, impacts: Impacts, audio: Audio, plants: Plants) {
   const root = new Group();
   const body = new ConeGeometry(0.08, 0.45, 10).rotateX(-Math.PI / 2);
   const paint = new MeshBasicNodeMaterial({ color: 0xffd27a });
@@ -36,7 +37,7 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
   let detonation: Vector3 | null = null;
   const where = new Vector3();
 
-  const explode = (point: Vector3, surfaceNormal: Vector3, hit: RAPIER.Collider | null): void => {
+  const explode = (point: Vector3, surfaceNormal: Vector3, hit: RAPIER.Collider | 'wood' | null): void => {
     blast = 0;
     detonation = where.copy(point);
     // lifted off the surface, or half of the fireball is buried
@@ -79,21 +80,24 @@ export function createRockets(rapier: typeof RAPIER, world: RAPIER.World, dust: 
         // the engine of a steered rocket holds it up
         const length = advance(step, rocket.velocity, isSteered ? 0 : WEAPONS.launcher.gravity, seconds).length();
         direction.copy(step).normalize();
-        const hit = world.castRayAndGetNormal(aimRay(ray, position, direction), length, true, undefined, undefined, shooter);
-        position.addScaledVector(direction, hit ? hit.timeOfImpact : length);
+        const hit = world.castRayAndGetNormal(
+          aimRay(ray, position, direction), length, true, undefined, undefined, shooter, undefined, plants.isNotPlant,
+        );
+        const wood = plants.hit(position, direction, hit ? hit.timeOfImpact : length);
+        position.addScaledVector(direction, wood?.distance ?? hit?.timeOfImpact ?? length);
         rocket.travelled += length;
         // the nose follows the arc; the cone points to -z, `lookAt` turns +z towards the target
         rocket.mesh.lookAt(target.copy(position).sub(direction));
         rocket.engine?.setPosition(position.toArray());
         dust.puff({ at: position, size: [0.15, 0.8], life: 0.6, opacity: 0.5, color: SMOKE });
-        if (hit || rocket.travelled > WEAPONS.launcher.range) {
+        if (wood || hit || rocket.travelled > WEAPONS.launcher.range) {
           rocket.mesh.visible = false;
           rocket.engine?.stop();
           rocket.engine = null;
-          if (hit) normal.set(hit.normal.x, hit.normal.y, hit.normal.z);
+          if (hit && !wood) normal.set(hit.normal.x, hit.normal.y, hit.normal.z);
           else normal.copy(direction).negate();
           if (normal.dot(direction) > 0) normal.negate();
-          explode(position, normal, hit?.collider ?? null);
+          explode(position, normal, wood ? 'wood' : hit?.collider ?? null);
         }
       }
       blast += seconds;

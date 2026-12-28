@@ -33,7 +33,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
   const root = new Group();
   const props = createProps(rapier, world, material);
   const regions = createChunkRegions(material);
-  const plants = createPlants();
+  const plants = createPlants(rapier, world);
   root.add(props.root, regions.root, plants.root);
   const chunks = new Map<string, Chunk>();
   const pending = new Set<string>();
@@ -229,13 +229,19 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
         world.removeCollider(chunk.collider, false);
         chunk.collider = null;
       }
-      if (!isNear) props.setSolid(`${chunk.x},${chunk.z}`, false);
+      if (!isNear) {
+        props.setSolid(`${chunk.x},${chunk.z}`, false);
+        plants.setSolid(`${chunk.x},${chunk.z}`, false);
+      }
     }
     for (const [dx, dz] of offsets) {
       if (Math.max(Math.abs(dx), Math.abs(dz)) > COLLIDER_RADIUS) continue;
       const chunk = chunks.get(`${centerX + dx},${centerZ + dz}`);
       // the boulders of a chunk are solid from the same frame on as its ground
-      if (chunk) props.setSolid(`${chunk.x},${chunk.z}`, true);
+      if (chunk) {
+        props.setSolid(`${chunk.x},${chunk.z}`, true);
+        plants.setSolid(`${chunk.x},${chunk.z}`, true);
+      }
       if (!chunk || chunk.collider || chunk.build.solid.indices.length === 0) continue;
       chunk.collider = createCollider(chunk);
       return true;
@@ -246,8 +252,11 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
   return {
     root,
     isBoulder: props.isBoulder,
+    /** hard like rock: boulders and the petrified wood of plants */
+    isHard: (collider: RAPIER.Collider): boolean => props.isBoulder(collider) || plants.isPlant(collider),
+    plants,
     /** returns the craters that changed the collision, so effects can settle on the new surface */
-    update(x: number, z: number): Crater[] {
+    update(x: number, z: number, seconds: number): Crater[] {
       const nextX = Math.floor(x / CHUNK_SIZE), nextZ = Math.floor(z / CHUNK_SIZE);
       const hasMoved = nextX !== centerX || nextZ !== centerZ;
       const hasNewBlasts = blasts.all.length !== seenBlasts;
@@ -267,7 +276,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
         isDirty = updateColliders();
       }
       props.update(centerX, centerZ);
-      plants.update(centerX, centerZ);
+      plants.update(centerX, centerZ, seconds);
       world.step();
       if (areDentsStale || hasNewBlasts) updateDents();
       areDentsStale = false;

@@ -4,6 +4,7 @@ import {
 } from 'three/webgpu';
 import type { WeaponSpec } from '../shared/config';
 import type { Impacts } from '../world/impacts';
+import type { Plants } from '../world/plants';
 import { advance } from './ballistics';
 import { aimRay } from '../world/rays';
 
@@ -14,7 +15,7 @@ const TRACER_LENGTH = 6;
 const BLEND_DISTANCE = 8;
 
 /** Flying rounds of pistol and rifle, drawn as tracers, with dust where they land. */
-export function createShots(rapier: typeof RAPIER, world: RAPIER.World, impacts: Impacts) {
+export function createShots(rapier: typeof RAPIER, world: RAPIER.World, impacts: Impacts, plants: Plants) {
   const root = new Group();
   const tracerGeometry = new BoxGeometry(0.025, 0.025, 1);
   const tracerMaterial = new MeshBasicNodeMaterial({ color: 0xffe2a0, transparent: true, blending: AdditiveBlending });
@@ -53,10 +54,21 @@ export function createShots(rapier: typeof RAPIER, world: RAPIER.World, impacts:
         const length = advance(step, round.velocity, spec.gravity, seconds).length();
         if (length === 0) continue;
         direction.copy(step).divideScalar(length);
-        const hit = world.castRayAndGetNormal(aimRay(ray, position, direction), length, true, undefined, undefined, shooter);
-        const covered = hit ? hit.timeOfImpact : length;
+        // plants are tested as drawn, thin twigs included, so their colliders do not count here
+        const hit = world.castRayAndGetNormal(
+          aimRay(ray, position, direction), length, true, undefined, undefined, shooter, undefined, plants.isNotPlant,
+        );
+        const wood = plants.hit(position, direction, hit ? hit.timeOfImpact : length);
+        const covered = wood?.distance ?? hit?.timeOfImpact ?? length;
         position.addScaledVector(direction, covered);
         round.travelled += covered;
+        if (wood) {
+          round.spec = null;
+          tracer.visible = false;
+          impacts.wood(wood.point, normal.copy(direction).negate(), spec.isAutomatic ? 1 : 0.8);
+          wood.strike();
+          continue;
+        }
         if (hit) {
           round.spec = null;
           tracer.visible = false;

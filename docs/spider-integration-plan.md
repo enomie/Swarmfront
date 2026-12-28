@@ -33,12 +33,12 @@ Each step ends runnable, tested, committed, and is shown to the owner before the
 | Step | Project | Content | State |
 |---|---|---|---|
 | 1 | Swarmfront | Sync script, copy of `src/plants/`, plants on the terrain | done |
-| 2 | spider | Move the generic part of breaking (falling, colliders, splinters) into `src/plants/` | open |
-| 3 | Swarmfront | Shots and rockets destroy plants; a plant whose ground is blasted away falls; soldiers collide with thick stems | open |
-| 4 | spider | Alien forms of the plant system: glowing fruits, smooth stems without joint balls, stouter stems, own stem looks | done |
+| 2 | spider | Move the generic part of breaking (falling, colliders, splinters) into `src/plants/` | done |
+| 3 | Swarmfront | Shots and rockets destroy plants; a plant whose ground is blasted away falls; soldiers collide with thick stems | done |
+| 4 | spider | Alien forms of the plant system: glowing fruits, stems with or without joint balls, stouter stems, own stem looks | done |
 | 5 | Swarmfront | One tree kind per spider kind; earthly plants removed | done |
 
-So far a plant only disappears when a rocket takes its ground.
+Damage is kept for the match and survives the reloading of chunks, see `src/world/plants.ts`.
 
 Creatures and animals follow afterwards: sync of the creature kit, instanced drawing, one spider in the canyon, then more kinds, behaviors and attacks. Merging of common building blocks happens in `spider` along the way.
 
@@ -54,8 +54,3 @@ Creatures and animals follow afterwards: sync of the creature kit, instanced dra
 - No splitting of files in `spider` while another feature branch there changes them.
 - The frame rate with many creatures is unknown until step 5.
 - Creatures need solid ground around them, also far from the player; checked in step 4.
-
-## Open questions
-
-- Do soldiers collide with thick stems? Proposal: yes, thin parts are walked through.
-- Do broken plant pieces stay? Proposal: while the place is loaded.

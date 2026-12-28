@@ -1,12 +1,28 @@
-import { Group, Vector3 } from 'three/webgpu';
-import { growPlant, movePlant, placeLeaves, placeOrgans, type GrownPlant } from '../spider-vendor/plants/core';
-import { plantFieldSteps, stemMaterials, type FieldPlant, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
-import { PLANT } from '../shared/config';
+import type RAPIER from '@dimforge/rapier3d-simd-compat';
+import { Box3, Group, Line3, Sphere, Vector3 } from 'three/webgpu';
+import {
+  capsulePose, createFall, growPlant, hitPlant, movePlant, placeLeaves, placeOrgans, turnPlant, woodCapsules,
+  type Fall, type GrownPlant,
+} from '../spider-vendor/plants/core';
+import { createPlantField, plantFieldSteps, stemMaterials, type FieldPlant, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
+import { createSplinters } from '../spider-vendor/plants/render/splinters';
+import { FALL_GRAVITY, PLANT } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
 import type { ChunkMesh } from '../terrain/surface-nets';
 import { petrify } from './material';
+import { blastWreck, clearPieces, createWreck, fellWreck, strikeWreck, type BrokenEnd, type LyingPiece, type Wreck } from './plant-damage';
 import { placePlants, type PlantSpot } from './plant-placement';
-import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpecies, type PlantSpeciesName } from './plant-species';
+import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from './plant-species';
+import { aimRay } from './rays';
+
+/** how much wider than grown the wood can be hit */
+const MARGIN = 0.03;
+/** chips of a hit, and of a break */
+const CHIPS = { hit: 6, break: 20 };
+/** seconds a plant without ground waits, until the crater is in the collision it falls onto */
+const UNDERMINED = 0.7;
+/** how far below a falling piece the ground is looked for */
+const REACH = 60;
 
 /** growing costs far more than copying, so a few forms of each species are grown once */
 function growVariants(name: PlantSpeciesName): GrownPlant[] {
@@ -19,75 +35,383 @@ function growVariants(name: PlantSpeciesName): GrownPlant[] {
   });
 }
 
-const isBlasted = ({ position }: PlantSpot, craters: readonly Crater[]): boolean =>
-  craters.some((c) => Math.hypot(position.x - c.x, position.y - c.y, position.z - c.z) < c.radius + PLANT.room / 2);
+const reaches = (position: Vector3, crater: Crater): boolean =>
+  Math.hypot(position.x - crater.x, position.y - crater.y, position.z - crater.z) < crater.radius + PLANT.room / 2;
+
+/** a plant of a chunk */
+interface Tree {
+  spot: PlantSpot;
+  wreck: Wreck;
+  /** around all its wood, for quick misses */
+  bounds: Sphere;
+  colliders: RAPIER.Collider[];
+  ends: Map<BrokenEnd, { remove: () => void }>;
+}
+
+interface Patch {
+  x: number;
+  z: number;
+  trees: Tree[];
+  isSolid: boolean;
+}
+
+interface Falling {
+  tree: Tree;
+  piece: LyingPiece;
+  fall: Fall;
+  pivot: Group;
+  mesh: PlantMesh;
+  /** seconds until it starts to move */
+  wait: number;
+}
+
+export interface PlantStrike {
+  distance: number;
+  point: Vector3;
+  /** one shot into the wood */
+  strike(): void;
+}
 
 /**
  * The plants of all chunks. Those near the viewer share one plant field, so their number costs no draw calls. A change
- * builds the next field over several frames while the old one stays.
+ * builds the next field over several frames while the old one stays; meanwhile the changed plant is drawn on its own.
+ * Damage is kept for the whole match, so it survives the reloading of chunks.
  */
-export function createPlants() {
+export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
   const root = new Group();
   petrify(stemMaterials());
   const variants = Object.fromEntries(PLANT_SPECIES_NAMES.map((name) => [name, growVariants(name)])) as
     Record<PlantSpeciesName, GrownPlant[]>;
-  const patches = new Map<string, { x: number; z: number; spots: PlantSpot[] }>();
+  const patches = new Map<string, Patch>();
+  const wrecks = new Map<string, Wreck>();
+  const handles = new Set<number>();
+
   let drawn: PlantMesh | null = null;
+  /** what each plant of the drawn field and of the one being built stands for */
+  let drawnKeys: object[] = [], buildingKeys: object[] = [];
   let building: ReturnType<typeof plantFieldSteps> | null = null;
+  let builds = 0;
   let isDirty = false;
   let drawnX = 0, drawnZ = 0;
+  /** changed since the drawn field was begun: not to be shown by it, until the build of this number */
+  const hidden = new Map<object, number>();
+  /** plants drawn on their own until a field that has them is shown */
+  let standIns: { owner: object; mesh: PlantMesh; object: Group; until: number }[] = [];
+  let falling: Falling[] = [];
 
-  const standing = ({ species, variant, position, turn }: PlantSpot): FieldPlant => {
-    const { nodes, leaves, organs } = movePlant(variants[species][variant]!, position, turn);
-    const { definition: { settings, shape }, footBall }: PlantSpecies = PLANT_SPECIES[species];
-    return { nodes, footBall, organs: organs ?? [], bark: shape.bark, foliage: { leaves, shape: settings.leafShape, droop: settings.leafDroop } };
+  const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+  const isPlant = (collider: RAPIER.Collider): boolean => handles.has(collider.handle);
+  const isNotPlant = (collider: RAPIER.Collider): boolean => !handles.has(collider.handle);
+  /** the ground below a height, plants not counted; `rest` where there is no collision */
+  const groundBelow = (x: number, y: number, z: number, rest: number): number => {
+    const hit = world.castRay(
+      aimRay(ray, { x, y, z }), REACH, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, undefined, isNotPlant,
+    );
+    return hit ? y - hit.timeOfImpact : rest;
+  };
+  // chips rest where they came down
+  const splinters = createSplinters((x, z) => groundBelow(x, floorFrom, z, -Infinity), { gravity: FALL_GRAVITY, color: PLANT.splinterColor });
+  let floorFrom = 0;
+  root.add(splinters.root);
+
+  const fieldPlant = (species: PlantSpeciesName, { nodes, leaves, organs }: GrownPlant): FieldPlant => {
+    const { definition: { settings, shape } } = PLANT_SPECIES[species];
+    return {
+      nodes, organs: organs ?? [], bark: shape.bark,
+      foliage: { leaves, shape: settings.leafShape, droop: settings.leafDroop },
+    };
   };
 
-  const show = (next: PlantMesh | null): void => {
+  const solidify = (tree: Tree, isSolid: boolean): void => {
+    for (const collider of tree.colliders) {
+      handles.delete(collider.handle);
+      world.removeCollider(collider, false);
+    }
+    tree.colliders = [];
+    if (!isSolid) return;
+    const { plant, pieces } = tree.wreck;
+    for (const { nodes } of [...(plant ? [plant] : []), ...pieces.map((piece) => piece.plant)]) {
+      for (const capsule of woodCapsules(nodes, PLANT.solidRadius)) {
+        const { center, rotation, halfLength, radius } = capsulePose(capsule);
+        const collider = world.createCollider(
+          rapier.ColliderDesc.capsule(halfLength, radius).setTranslation(center.x, center.y, center.z).setRotation(rotation),
+        );
+        handles.add(collider.handle);
+        tree.colliders.push(collider);
+      }
+    }
+  };
+
+  const syncEnds = (tree: Tree): void => {
+    for (const [end, shown] of tree.ends) {
+      if (tree.wreck.ends.includes(end)) continue;
+      shown.remove();
+      tree.ends.delete(end);
+    }
+    for (const end of tree.wreck.ends) {
+      if (!tree.ends.has(end)) tree.ends.set(end, splinters.end(end.on, end.direction, end.radius));
+    }
+  };
+
+  const boundsOf = ({ plant, pieces }: Wreck): Sphere => {
+    const box = new Box3();
+    for (const { nodes } of [...(plant ? [plant] : []), ...pieces.map((piece) => piece.plant)]) {
+      for (const node of nodes) box.expandByPoint(node.position);
+    }
+    return box.getBoundingSphere(new Sphere());
+  };
+
+  const dropStandIns = (test: (standIn: (typeof standIns)[number]) => boolean): void => {
+    standIns = standIns.filter((standIn) => {
+      if (!test(standIn)) return true;
+      standIn.object.removeFromParent();
+      standIn.mesh.dispose();
+      return false;
+    });
+  };
+
+  const hide = (key: object): void => {
+    hidden.set(key, builds + 1);
+    const at = drawnKeys.indexOf(key);
+    if (at >= 0) drawn?.hide(at);
+    dropStandIns((standIn) => standIn.owner === key);
+    isDirty = true;
+  };
+
+  const addStandIn = (owner: object, mesh: PlantMesh, object: Group = mesh.object): void => {
+    root.add(object);
+    standIns.push({ owner, mesh, object, until: builds + 1 });
+    isDirty = true;
+  };
+
+  const patchOf = (tree: Tree): Patch | undefined => [...patches.values()].find((patch) => patch.trees.includes(tree));
+
+  /** brings colliders, ends and bounds up to date */
+  const refresh = (tree: Tree): void => {
+    solidify(tree, patchOf(tree)?.isSolid ?? false);
+    syncEnds(tree);
+    tree.bounds = boundsOf(tree.wreck);
+  };
+
+  /** the piece has landed: from here on it is part of the wreck */
+  const lay = ({ tree, piece, fall, pivot, mesh }: Falling): void => {
+    const lying = { plant: turnPlant(piece.plant, fall.about, fall.turn, fall.position), isRooted: piece.isRooted };
+    tree.wreck.pieces.push(lying);
+    addStandIn(lying, mesh, pivot);
+    refresh(tree);
+  };
+
+  const startFall = (tree: Tree, piece: LyingPiece, push: Vector3, wait: number): void => {
+    const { nodes } = piece.plant;
+    splinters.burst(nodes[0]!.position, push, nodes[0]!.radius, CHIPS.break);
+    if (nodes.length < PLANT.pieceNodes) return;
+    const top = nodes[0]!.position.y + 1;
+    const fall = createFall(nodes, {
+      groundAt: (x, z) => groundBelow(x, top, z, tree.spot.position.y),
+      push, gravity: FALL_GRAVITY,
+      // only the heavy wood carries it, or it would stand on its branches as on stilts
+      minRadius: Math.max(PLANT.solidRadius, nodes[0]!.radius * PLANT.bearing),
+    });
+    const mesh = createPlantField([fieldPlant(tree.spot.species, piece.plant)], { sides: PLANT.sides });
+    const pivot = new Group();
+    pivot.position.copy(fall.about);
+    mesh.object.position.copy(fall.about).negate();
+    pivot.add(mesh.object);
+    const next = { tree, piece, fall, pivot, mesh, wait };
+    if (falling.length < PLANT.falling) {
+      root.add(pivot);
+      falling.push(next);
+      return;
+    }
+    for (let step = 0; step < 600 && !fall.isResting; step++) fall.update(1 / 30);
+    pivot.position.copy(fall.position);
+    pivot.quaternion.copy(fall.turn);
+    lay(next);
+  };
+
+  /** applies damage to a plant and shows what follows from it */
+  const damage = (tree: Tree, push: Vector3, act: (wreck: Wreck) => LyingPiece[]): void => {
+    wrecks.set(keyOf(tree.spot), tree.wreck);
+    const before = tree.wreck.plant;
+    const broken = act(tree.wreck);
+    // counted hits change nothing to see
+    if (broken.length === 0) return;
+    if (tree.wreck.plant !== before) {
+      hide(tree);
+      const { plant } = tree.wreck;
+      if (plant) addStandIn(tree, createPlantField([fieldPlant(tree.spot.species, plant)], { sides: PLANT.sides }));
+    }
+    refresh(tree);
+    for (const piece of broken) startFall(tree, piece, push, piece.isRooted ? UNDERMINED : 0);
+  };
+
+  const keyOf = ({ species, position }: PlantSpot): string => `${species}:${position.x},${position.y},${position.z}`;
+
+  const show = (next: PlantMesh | null, keys: object[]): void => {
     drawn?.object.removeFromParent();
     drawn?.dispose();
     drawn = next;
+    drawnKeys = keys;
+    for (const [key, until] of hidden) {
+      if (until <= builds) hidden.delete(key);
+      else if (keys.includes(key)) next?.hide(keys.indexOf(key));
+    }
+    dropStandIns((standIn) => standIn.until <= builds);
     if (next) root.add(next.object);
   };
 
+  const rebuild = (centerX: number, centerZ: number): void => {
+    isDirty = false;
+    drawnX = centerX;
+    drawnZ = centerZ;
+    builds++;
+    const list: FieldPlant[] = [];
+    buildingKeys = [];
+    for (const { x, z, trees } of patches.values()) {
+      if (Math.max(Math.abs(x - centerX), Math.abs(z - centerZ)) > PLANT.range) continue;
+      for (const tree of trees) {
+        const { plant, pieces } = tree.wreck;
+        if (plant) {
+          list.push(fieldPlant(tree.spot.species, plant));
+          buildingKeys.push(tree);
+        }
+        for (const piece of pieces) {
+          list.push(fieldPlant(tree.spot.species, piece.plant));
+          buildingKeys.push(piece);
+        }
+      }
+    }
+    if (list.length === 0) show(null, []);
+    else building = plantFieldSteps(list, { sides: PLANT.sides });
+  };
+
+  const axis = new Line3(), onAxis = new Vector3(), end = new Vector3();
+
   return {
     root,
+    isPlant,
+    isNotPlant,
     /** (re)places the plants of a chunk */
     set(
       key: string, x: number, z: number, ground: ChunkMesh,
       boulders: readonly { position: Vector3; reach: number }[], craters: readonly Crater[],
     ): void {
-      const spots = placePlants(x, z, ground, boulders).filter((spot) => !isBlasted(spot, craters));
-      patches.set(key, { x, z, spots });
+      const trees = placePlants(x, z, ground, boulders).flatMap((spot): Tree[] => {
+        let wreck = wrecks.get(keyOf(spot));
+        if (!wreck) {
+          if (craters.some((crater) => reaches(spot.position, crater))) return [];
+          wreck = createWreck(movePlant(variants[spot.species][spot.variant]!, spot.position, spot.turn));
+        }
+        const tree = { spot, wreck, bounds: boundsOf(wreck), colliders: [], ends: new Map() };
+        syncEnds(tree);
+        return [tree];
+      });
+      patches.set(key, { x, z, trees, isSolid: false });
       isDirty = true;
     },
     remove(key: string): void {
-      if (patches.delete(key)) isDirty = true;
+      const patch = patches.get(key);
+      if (!patch) return;
+      // what is still falling lands at once
+      for (const one of falling.filter(({ tree }) => patch.trees.includes(tree))) {
+        for (let step = 0; step < 600 && !one.fall.isResting; step++) one.fall.update(1 / 30);
+        one.pivot.position.copy(one.fall.position);
+        one.pivot.quaternion.copy(one.fall.turn);
+        falling = falling.filter((other) => other !== one);
+        lay(one);
+      }
+      for (const tree of patch.trees) {
+        solidify(tree, false);
+        for (const shown of tree.ends.values()) shown.remove();
+      }
+      patches.delete(key);
+      isDirty = true;
     },
-    /** a plant without ground is gone */
+    /** colliders only close to the viewer */
+    setSolid(key: string, isSolid: boolean): void {
+      const patch = patches.get(key);
+      if (!patch || patch.isSolid === isSolid) return;
+      patch.isSolid = isSolid;
+      for (const tree of patch.trees) solidify(tree, isSolid);
+    },
+    /** a plant without ground falls, one in reach of a blast breaks; low growth is blown away */
     blast(craters: readonly Crater[]): void {
-      for (const patch of patches.values()) {
-        const left = patch.spots.filter((spot) => !isBlasted(spot, craters));
-        if (left.length === patch.spots.length) continue;
-        patch.spots = left;
-        isDirty = true;
+      const point = new Vector3(), push = new Vector3();
+      for (const crater of craters) {
+        point.set(crater.x, crater.y, crater.z);
+        for (const patch of patches.values()) {
+          for (const tree of patch.trees) {
+            if (tree.bounds.distanceToPoint(point) > crater.radius) continue;
+            push.copy(tree.spot.position).sub(point).setY(0).normalize();
+            for (const piece of clearPieces(tree.wreck, point, crater.radius)) {
+              hide(piece);
+              wrecks.set(keyOf(tree.spot), tree.wreck);
+              refresh(tree);
+            }
+            const isLoose = reaches(tree.spot.position, crater);
+            damage(tree, push, (wreck) => {
+              if (PLANT_SPECIES[tree.spot.species].isTree) {
+                return isLoose ? fellWreck(wreck) : blastWreck(wreck, point, crater.radius, PLANT.rocketHits);
+              }
+              // no pieces: it is gone
+              if (isLoose && wreck.plant) {
+                wreck.plant = null;
+                hide(tree);
+                refresh(tree);
+              }
+              return [];
+            });
+          }
+        }
       }
     },
-    update(centerX: number, centerZ: number): void {
-      if (!building && (isDirty || centerX !== drawnX || centerZ !== drawnZ)) {
-        isDirty = false;
-        drawnX = centerX;
-        drawnZ = centerZ;
-        const near = [...patches.values()]
-          .filter(({ x, z }) => Math.max(Math.abs(x - centerX), Math.abs(z - centerZ)) <= PLANT.range)
-          .flatMap(({ spots }) => spots);
-        if (near.length === 0) show(null);
-        else building = plantFieldSteps(near.map(standing), { hasBalls: false, sides: PLANT.sides });
+    /** the first wood a shot meets within `length`; lying pieces only take the hit */
+    hit(origin: Vector3, direction: Vector3, length: number): PlantStrike | null {
+      let best: PlantStrike | null = null;
+      axis.set(origin, end.copy(origin).addScaledVector(direction, length));
+      for (const { trees } of patches.values()) {
+        for (const tree of trees) {
+          const { center, radius } = tree.bounds;
+          if (axis.closestPointToPoint(center, true, onAxis).distanceToSquared(center) > radius * radius) continue;
+          const { plant, pieces } = tree.wreck;
+          for (const part of [plant, ...pieces.map((piece) => piece.plant)]) {
+            const hit = part && hitPlant(part.nodes, origin, direction, MARGIN);
+            if (!part || !hit || hit.distance > length || (best && hit.distance >= best.distance)) continue;
+            const along = direction.clone();
+            best = {
+              distance: hit.distance,
+              point: hit.point,
+              strike: () => {
+                const thickness = part.nodes[hit.node]!.baseRadius;
+                floorFrom = hit.point.y + 1;
+                splinters.burst(hit.point, along, thickness, CHIPS.hit);
+                if (tree.wreck.plant === part) damage(tree, along, (wreck) => strikeWreck(wreck, hit.node, 1));
+              },
+            };
+          }
+        }
       }
+      return best;
+    },
+    update(centerX: number, centerZ: number, seconds: number): void {
+      for (const one of falling) {
+        one.wait -= seconds;
+        if (one.wait > 0) continue;
+        if (one.fall.update(seconds)) {
+          falling = falling.filter((other) => other !== one);
+          lay(one);
+        }
+        one.pivot.position.copy(one.fall.position);
+        one.pivot.quaternion.copy(one.fall.turn);
+      }
+      splinters.update(seconds);
+      if (!building && (isDirty || centerX !== drawnX || centerZ !== drawnZ)) rebuild(centerX, centerZ);
       const step = building?.next();
       if (!step?.done) return;
       building = null;
-      show(step.value);
+      show(step.value, buildingKeys);
     },
   };
 }
+
+export type Plants = ReturnType<typeof createPlants>;
