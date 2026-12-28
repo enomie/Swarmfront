@@ -10,6 +10,10 @@ const REACH: number = WEAPONS.rifle.range;
 const ROCK_REACH = 96;
 /** kept a little longer, so walking to and fro on a border does not rebuild a collider */
 const KEEP = REACH + 16;
+/** how far the viewer goes before the boulders are looked through again */
+const LOOK_AGAIN = 4;
+
+const NONE: readonly Obstacle[] = [];
 
 /**
  * Makes the drawn ground and the boulders around the viewer solid for the physics. At most
@@ -20,7 +24,15 @@ export function createGroundColliders(rapier: typeof RAPIER, world: RAPIER.World
 
   const rocks = new Map<Obstacle, RAPIER.Collider>();
 
+  /** what the boulders were last looked through with: they only grow in one list, or come as a new one */
+  let seen: readonly Obstacle[] | undefined, seenCount = 0, lookedFrom: Position = [0, 0, 0];
+
   const solidify = (viewer: Position, obstacles: readonly Obstacle[]): void => {
+    const isKnown = obstacles === seen && obstacles.length === seenCount;
+    if (isKnown && Math.hypot(...viewer.map((at, a) => at - lookedFrom[a]!)) < LOOK_AGAIN) return;
+    seen = obstacles;
+    seenCount = obstacles.length;
+    lookedFrom = [...viewer];
     const isNear = ({ center }: Obstacle): boolean => Math.hypot(center.x - viewer[0], center.y - viewer[1], center.z - viewer[2]) <= ROCK_REACH;
     const wanted = new Set(obstacles.filter(isNear));
     for (const [obstacle, collider] of rocks) {
@@ -37,7 +49,7 @@ export function createGroundColliders(rapier: typeof RAPIER, world: RAPIER.World
 
   return {
     isBoulder: (collider: RAPIER.Collider): boolean => [...rocks.values()].includes(collider),
-    update(viewer: Position, obstacles: readonly Obstacle[] = []): void {
+    update(viewer: Position, obstacles: readonly Obstacle[] = NONE): void {
       solidify(viewer, obstacles);
       const drawn = new Set(terrain.children as Mesh[]);
       const away = (mesh: Mesh): number => distanceTo(mesh.userData.block as Block, viewer);

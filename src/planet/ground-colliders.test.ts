@@ -70,4 +70,22 @@ describe('ground colliders', () => {
     colliders.update([5, 1902, 5]);
     expect(world.colliders.len()).toBe(0);
   });
+
+  it('looks through the boulders only after a few steps or a change of them', () => {
+    const { colliders } = setUp();
+    let reads = 0;
+    const center = new Vector3(5, 1902, 5);
+    const points = new BoxGeometry(2, 2, 2).translate(5, 1902, 5).getAttribute('position').array as Float32Array;
+    const obstacles = [{ get center() { reads++; return center; }, points }];
+    colliders.update([5, 1904, 5], obstacles);
+    reads = 0;
+    colliders.update([5.5, 1904, 5], obstacles);
+    expect(reads).toBe(0);
+    colliders.update([12, 1904, 5], obstacles);
+    expect(reads).toBeGreaterThan(0);
+    reads = 0;
+    obstacles.push(obstacles[0]!);
+    colliders.update([12, 1904, 5], obstacles);
+    expect(reads).toBeGreaterThan(0);
+  });
 });
