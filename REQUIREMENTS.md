@@ -76,6 +76,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Walking on it, gravity points to its centre.
 - Mood: sand colors, sun, sky, day and night.
 - Volumetric clouds, the same as in Reclaim 2073.
+- One atmosphere for sky, landscape and clouds: they look like one picture, the clouds do not stand on top of the haze.
 - The planet is very large.
 - Near the ground the planet looks like the flat landscape, in the same detail.
 
