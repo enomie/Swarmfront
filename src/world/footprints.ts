@@ -5,7 +5,7 @@ import {
 } from 'three/webgpu';
 import { CAVE_LIGHT, FOOTPRINT, SOLDIER } from '../shared/config';
 import { shoeProfile } from '../terrain/shoe';
-import type { FootprintLog } from './footprint-log';
+import type { FootprintLog, LoggedPrint } from './footprint-log';
 import { surfaceKind } from './surface';
 import { frameAt, upAt } from '../shared/up';
 import { aimRay } from './rays';
@@ -99,12 +99,30 @@ export function createFootprints(
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   const reach = SOLDIER.halfHeight + SOLDIER.radius + 0.6;
   const at = new Vector3(), normal = new Vector3(), scale = new Vector3(), up = new Vector3(0, 1, 0);
-  const turn = new Quaternion(), tilt = new Quaternion(), matrix = new Matrix4();
+  const turn = new Quaternion(), tilt = new Quaternion();
   const down = new Vector3(), from = new Vector3(), offset = new Vector3(), place = new Vector3();
   const frame = new Quaternion();
-  const shade = new Color();
   let drawnVersion = -1;
   const drawnAt = new Vector3(Infinity, 0, 0);
+  /** how each print lies and how light it is: a print never changes, so this is worked out once */
+  const looks = new WeakMap<LoggedPrint, { matrix: Matrix4; shade: Color }>();
+  const lookOf = (print: LoggedPrint): { matrix: Matrix4; shade: Color } => {
+    let look = looks.get(print);
+    if (look) return look;
+    normal.set(print.nx, print.ny, print.nz);
+    at.set(print.x, print.y, print.z).addScaledVector(normal, FOOTPRINT.lift);
+    // the toes as seen on arrival at this place, then laid onto the ground
+    upAt(place.set(print.x, print.y, print.z), offset);
+    frameAt(place, frame).multiply(turn.setFromAxisAngle(up, print.yaw));
+    tilt.setFromUnitVectors(offset, normal).multiply(frame);
+    look = {
+      matrix: new Matrix4().compose(at, tilt, scale.setScalar(print.scale)),
+      // a mark in a cave must not glow on the dark ground
+      shade: new Color().setScalar(CAVE_LIGHT + (1 - CAVE_LIGHT) * print.sky),
+    };
+    looks.set(print, look);
+    return look;
+  };
 
   return {
     root,
@@ -137,15 +155,9 @@ export function createFootprints(
       for (const print of prints) {
         const mesh = print.isPressed ? soles.pressed : soles.flat;
         if (mesh.count >= FOOTPRINT.drawn) continue;
-        normal.set(print.nx, print.ny, print.nz);
-        at.set(print.x, print.y, print.z).addScaledVector(normal, FOOTPRINT.lift);
-        // the toes as seen on arrival at this place, then laid onto the ground
-        upAt(place.set(print.x, print.y, print.z), offset);
-        frameAt(place, frame).multiply(turn.setFromAxisAngle(up, print.yaw));
-        tilt.setFromUnitVectors(offset, normal).multiply(frame);
-        // a mark in a cave must not glow on the dark ground
-        mesh.setColorAt(mesh.count, shade.setScalar(CAVE_LIGHT + (1 - CAVE_LIGHT) * print.sky));
-        mesh.setMatrixAt(mesh.count++, matrix.compose(at, tilt, scale.setScalar(print.scale)));
+        const { matrix, shade } = lookOf(print);
+        mesh.setColorAt(mesh.count, shade);
+        mesh.setMatrixAt(mesh.count++, matrix);
       }
       for (const mesh of [soles.pressed, soles.flat]) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       soles.pressed.instanceMatrix.needsUpdate = soles.flat.instanceMatrix.needsUpdate = true;
