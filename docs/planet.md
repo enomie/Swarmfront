@@ -11,7 +11,7 @@ Controls are listed in the menu at the top right.
 - `src/planet/material.ts`, `sky.ts`, `boulders.ts`, `ground-query.ts`: the look, with up pointing away from the centre
 - `src/planet/sky-light.ts`, `daytime.ts`: how much sky a place sees, and where the sun stands
 - `src/planet/plant-cells.ts`: where plants stand; the plants themselves are those of `src/world/plants.ts`
-- `src/clouds/vendor/`: the clouds, a copy of the shared kit (`npm run sync:clouds`), never edited here
+- `src/clouds/vendor/`: the clouds and the one air of sky, ground and clouds, a copy of the shared kit (`npm run sync:clouds`), never edited here
 - `src/planet/ground-colliders.ts`: the drawn ground, and the boulders near by, solid for the physics
 - `src/main.ts`, `src/planet/start-place.ts`, `controls.ts`: scene, where one starts and which way is down, the view from above
 - the soldier is the one of the flat demo, `src/player/walker.ts`, told where up is

@@ -4,6 +4,7 @@ import { getLocale, onLocaleChange, t } from './app/i18n';
 import type { MenuContent } from './app/menu';
 import { createToolbar } from './app/toolbar';
 import { createAudio } from './audio/game-audio';
+import { createAtmosphere } from './clouds/vendor/atmosphere.js';
 import { createClouds } from './clouds/vendor/clouds.js';
 import { createHud } from './hud/hud';
 import { createScreenDust } from './hud/screen-dust';
@@ -30,7 +31,7 @@ import { parseViewLink } from './app/view-link';
 import { syncViewLink } from './app/view-link-sync';
 import { landingPose } from './player/landing';
 import { createWalker } from './player/walker';
-import { BLAST, DAY_SECONDS, LAMP_INTENSITY, VIEW_FOV, WEAPONS } from './shared/config';
+import { BLAST, DAY_SECONDS, FOG_COLOR, LAMP_INTENSITY, SKY_COLOR, VIEW_FOV, WEAPONS } from './shared/config';
 import { makeWorldRound } from './shared/up';
 import { createBlockDents } from './planet/block-dents';
 import { createViewAbove } from './planet/controls';
@@ -97,11 +98,14 @@ async function start(): Promise<void> {
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(VIEW_FOV, 1, 0.1, PLANET_RADIUS * 20);
-  const sky = createSky(scene);
+  const atmosphere = createAtmosphere({
+    radius: PLANET_RADIUS, horizonColor: FOG_COLOR, zenithColor: SKY_COLOR,
+  });
+  const sky = createSky(scene, atmosphere);
   const boulders = createBoulders(material, streaming.root);
   scene.add(streaming.root, boulders.root);
   await Promise.all([renderer.init(), RAPIER.init()]);
-  const clouds = createClouds(renderer, { radius: PLANET_RADIUS });
+  const clouds = createClouds(renderer, { radius: PLANET_RADIUS, atmosphere });
   scene.add(clouds.mesh);
   // no gravity of its own: down is different everywhere on a planet
   const world = new RAPIER.World({ x: 0, y: 0, z: 0 });

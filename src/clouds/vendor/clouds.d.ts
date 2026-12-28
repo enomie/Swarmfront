@@ -1,3 +1,4 @@
+import type { Atmosphere } from './atmosphere.js';
 import type { Camera, Color, Mesh, Vector3, WebGPURenderer } from 'three/webgpu';
 
 export interface CloudOptions {
@@ -16,9 +17,11 @@ export interface CloudOptions {
   resolution?: number;
   sunColor?: number;
   skyColor?: number;
+  atmosphere?: Atmosphere | null;
 }
 
 export declare const CLOUD_DEFAULTS: Required<CloudOptions>;
+
 
 export interface Clouds {
   mesh: Mesh;

@@ -76,6 +76,8 @@ src/
 │   └── sounds.ts
 ├── clouds/
 │   └── vendor/
+│       ├── atmosphere.d.ts
+│       ├── atmosphere.js
 │       ├── bake.js
 │       ├── clouds.d.ts
 │       ├── clouds.js

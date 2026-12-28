@@ -35,6 +35,8 @@ export const CLOUD_DEFAULTS = {
   resolution: 0.5,
   sunColor: 0xfff1dc,
   skyColor: 0x8fa7c4,
+  /** from `createAtmosphere`: the clouds then fade into the same air as the ground */
+  atmosphere: null,
 };
 
 const FRAY = 0.5;
@@ -155,6 +157,8 @@ export function createClouds(renderer, options = {}) {
       const bend = saturate(float(thickness * 2).div(range.y.sub(range.x))).toVar();
       const through = float(1).toVar();
       const light = vec2(0).toVar();
+      /** distance, weighted by what each step covers */
+      const depth = float(0).toVar();
       const t = range.x.toVar();
       const before = float(0).toVar();
       Loop({ start: int(1), end: int(set.steps), condition: '<=' }, ({ i }) => {
@@ -174,6 +178,7 @@ export function createClouds(renderer, options = {}) {
           const passed = exp(mean.mul(step).mul(-extinction));
           const w = through.mul(float(1).sub(passed)).toVar();
           through.mulAssign(passed);
+          depth.addAssign(next.sub(step.mul(0.5)).mul(w));
           const tau = sunDepth(middle, wide).toVar();
           const day = dot(upOf(middle), sunDirection).toVar();
           // single scattering plus two weaker, wider octaves for light scattered many times
@@ -186,7 +191,13 @@ export function createClouds(renderer, options = {}) {
         });
       });
       const cover = float(1).sub(through);
-      result.assign(vec4(sunColor.mul(light.x).add(skyColor.mul(light.y)), cover));
+      let lit = sunColor.mul(light.x).add(skyColor.mul(light.y));
+      const hazy = set.atmosphere;
+      if (hazy) {
+        const at = eye.add(direction.mul(depth.div(max(cover, 1e-4))));
+        lit = mix(lit, hazy.colorToward(direction).mul(cover), hazy.amount(eye, at));
+      }
+      result.assign(vec4(lit, cover));
     });
     return result;
   });
