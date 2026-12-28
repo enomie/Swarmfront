@@ -19,7 +19,7 @@ export const TERMS = {
   wreck: 'What is left of a damaged plant: the stump still standing and the fallen pieces. Kept for the match, like the blast log.',
   brokenPiece: 'What came off a plant; it falls and stays lying. Not: debris.',
   splinter: 'Chip that flies from hit wood.',
-  fruit: 'A ball hanging on a plant; it bursts when hit. Not: berry, orb (that is a fruit shape).',
+  fruit: 'A ball, or a pair of pods, hanging on a plant; it bursts when hit. Not: berry, orb (that is a fruit shape).',
   juice: 'The small balls a burst fruit scatters.',
   splat: 'A drop of juice lying flat where it landed. Not: decal, mark.',
   species: 'A kind of plant of this world, defined for the plant system.',
