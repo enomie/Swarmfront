@@ -21,7 +21,7 @@ export const blockKey = ({ origin, step }: Block): string => `${origin.join()},$
 export const viewLimit = (height: number): number => CHUNK_SIZE * VIEW_RADIUS + Math.max(0, height - 40) * 22;
 
 /** distance from a point to the nearest point of a block */
-const distanceTo = ({ origin, step }: Block, eye: Position): number =>
+export const distanceTo = ({ origin, step }: Block, eye: Position): number =>
   Math.hypot(...origin.map((low, a) => Math.max(low - eye[a]!, eye[a]! - low - BLOCK_CELLS * step, 0)));
 
 /**

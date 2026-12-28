@@ -1,3 +1,4 @@
+import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { ACESFilmicToneMapping, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { getLocale, onLocaleChange, t } from './app/i18n';
 import type { MenuContent } from './app/menu';
@@ -5,6 +6,7 @@ import { createToolbar } from './app/toolbar';
 import { formatViewLink, parseViewLink } from './app/view-link';
 import { SOLDIER, VIEW_FOV } from './shared/config';
 import { createControls } from './planet/controls';
+import { createGroundColliders } from './planet/ground-colliders';
 import { PLANET_RADIUS, planetDensity } from './planet/density';
 import { createPlanetMaterial } from './planet/material';
 import { createBoulders } from './planet/boulders';
@@ -61,7 +63,10 @@ async function start(): Promise<void> {
   const sky = createSky(scene);
   const boulders = createBoulders(material, streaming.root);
   scene.add(streaming.root, boulders.root);
-  await renderer.init();
+  await Promise.all([renderer.init(), RAPIER.init()]);
+  // no gravity of its own: down is different everywhere on a planet
+  const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
+  const colliders = createGroundColliders(RAPIER, world, streaming.root);
 
   const resize = (): void => {
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -81,6 +86,9 @@ async function start(): Promise<void> {
 
   const up = new Vector3(), ahead = new Vector3(), looking = new Vector3();
   let last = performance.now();
+  // lets the console and automated checks look at the physics
+  if (import.meta.env.DEV) Object.assign(window, { debug: { walk, world, RAPIER } });
+
   renderer.setAnimationLoop((now: number) => {
     const seconds = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -103,6 +111,8 @@ async function start(): Promise<void> {
     }
     boulders.root.visible = !isAbove;
     sky.update(view.position);
+    colliders.update(walk.position.toArray());
+    world.step();
     streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray());
     hint.hidden = streaming.progress >= 1;
     hint.textContent = `${loading} ${Math.round(streaming.progress * 100)} %`;

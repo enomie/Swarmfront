@@ -106,6 +106,8 @@ src/
 │   ├── density-slope.ts
 │   ├── density.test.ts
 │   ├── density.ts
+│   ├── ground-colliders.test.ts
+│   ├── ground-colliders.ts
 │   ├── ground-query.test.ts
 │   ├── ground-query.ts
 │   ├── lattice.test.ts

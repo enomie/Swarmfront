@@ -16,7 +16,7 @@ export function createStreaming(material: Material) {
   let missing = 0;
   let isFirst = true;
 
-  const createMesh = (data: BlockMesh): Mesh | null => {
+  const createMesh = (data: BlockMesh, block: Block): Mesh | null => {
     if (data.indices.length === 0) return null;
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
@@ -24,6 +24,7 @@ export function createStreaming(material: Material) {
     geometry.setIndex(new BufferAttribute(data.indices, 1));
     const mesh = new Mesh(geometry, material);
     mesh.castShadow = mesh.receiveShadow = true;
+    mesh.userData.block = block;
     return mesh;
   };
 
@@ -57,7 +58,7 @@ export function createStreaming(material: Material) {
         next();
         return;
       }
-      const mesh = createMesh(data);
+      const mesh = createMesh(data, current!);
       built.set(blockKey(current!), mesh);
       // while nothing is shown yet, every block appears as soon as it is ready
       if (isFirst && mesh) root.add(mesh);
