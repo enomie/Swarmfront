@@ -21,8 +21,8 @@ The base is sound: small focused solvers, deterministic plant core, clean data d
 
 | # | Finding | Where |
 |---|---|---|
-| B1 | Every collider counts as ground: creatures would stand on players and debris (checked) | `core/surface.ts` |
-| B2 | A standing creature costs as much as a walking one; sensing nobody reads is computed | `core/creature.ts` |
+| B1 | Fixed: Every collider counts as ground: creatures would stand on players and debris (checked) | `core/surface.ts` |
+| B2 | Partly fixed: resting creatures cast few rays; sensing nobody reads is still computed | `core/creature.ts` |
 | B3 | Every body part is its own mesh and every creature builds its own materials and textures | `render/creature-visual.ts` |
 | B4 | No level of detail for creatures | `core/creature.ts` |
 | B5 | Nothing to transmit creature or plant state to coop clients | `core/`, `world/` |

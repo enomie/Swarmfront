@@ -40,6 +40,10 @@ Each step ends runnable, tested, committed, and is shown to the owner before the
 | 8 | Swarmfront | Alien species tuned, earthly ones removed | Final vegetation |
 | 9 | both | Behaviors and attacks as planned in `spider`: motion there, decisions here | Spiders that act and attack |
 
+## Order while animals are being built
+
+Merging and splitting (step 2) waits until the gecko work is in `main` of `spider`; a second animal shows what is really common. Until then: the spider path (ground filter, cost of resting creatures, separating the creature drawing, sync, one spider in the canyon).
+
 ## Rules for clean code
 
 - Changes to shared parts are made in `spider` only, then synced.
