@@ -1,8 +1,8 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Box3, Color, Group, Line3, Matrix4, Quaternion, Sphere, Vector3 } from 'three/webgpu';
 import {
-  capsulePose, createFall, growPlant, hitOrgan, hitPlant, movePlant, organCenter, organsWithin, placeLeaves, placeOrgans, removeOrgans,
-  turnPlant, woodCapsules, type Fall, type GrownPlant, type PlantOrgan,
+  createFall, growPlant, hitOrgan, hitPlant, movePlant, organCenter, organsWithin, placeLeaves, placeOrgans, removeOrgans,
+  turnPlant, type Fall, type GrownPlant, type PlantOrgan,
 } from '../spider-vendor/plants/core';
 import { createJuice } from '../spider-vendor/plants/render/juice';
 import { createPlantField, plantFieldSteps, stemMaterials, type FieldPlant, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
@@ -11,7 +11,8 @@ import { FALL_GRAVITY, PLANT } from '../shared/config';
 import { upAt } from '../shared/up';
 import type { Crater } from '../terrain/blasts';
 import { petrify, type RockColor } from './petrify';
-import { blastWreck, clearPieces, createWreck, fellWreck, strikeWreck, type LyingPiece, type Wreck } from './plant-damage';
+import { createPlantColliders } from './plant-colliders';
+import { blastWreck, clearPieces, createWreck, fellWreck, strikeWreck, woodOf, type LyingPiece, type Wreck } from './plant-damage';
 import type { PlantSpot } from './plant-spot';
 import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from './plant-species';
 import { aimRay } from './rays';
@@ -99,7 +100,6 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
     Record<PlantSpeciesName, GrownPlant[]>;
   const patches = new Map<string, Patch>();
   const wrecks = new Map<string, Wreck>();
-  const handles = new Set<number>();
 
   let drawn: PlantMesh | null = null;
   /** what each plant of the drawn field and of the one being built stands for */
@@ -119,8 +119,8 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
   /** the ray downwards from a point of plant space */
   const downFrom = (x: number, y: number, z: number): RAPIER.Ray =>
     aimRay(ray, toWorld({ x, y, z }, from), down.set(0, -1, 0).applyQuaternion(spaceTurn));
-  const isPlant = (collider: RAPIER.Collider): boolean => handles.has(collider.handle);
-  const isNotPlant = (collider: RAPIER.Collider): boolean => !handles.has(collider.handle);
+  const colliders = createPlantColliders(rapier, world, toWorld, spaceTurn);
+  const { isPlant, isNotPlant } = colliders;
   /** the ground below a height, plants not counted; `rest` where there is no collision */
   const groundBelow = (x: number, y: number, z: number, rest: number): number => {
     const hit = world.castRay(
@@ -165,35 +165,13 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
   };
 
   const solidify = (tree: Tree, isSolid: boolean): void => {
-    for (const collider of tree.colliders) {
-      handles.delete(collider.handle);
-      world.removeCollider(collider, false);
-    }
-    tree.colliders = [];
-    if (!isSolid) return;
-    const { plant, pieces } = tree.wreck;
-    for (const { nodes } of [...(plant ? [plant] : []), ...pieces.map((piece) => piece.plant)]) {
-      for (const capsule of woodCapsules(nodes, PLANT.solidRadius)) {
-        const { center, rotation, halfLength, radius } = capsulePose(capsule);
-        const at = toWorld(center);
-        const collider = world.createCollider(rapier.ColliderDesc.capsule(halfLength, radius)
-          .setTranslation(at.x, at.y, at.z).setRotation(spaceTurn.clone().multiply(new Quaternion().copy(rotation))));
-        handles.add(collider.handle);
-        tree.colliders.push(collider);
-      }
-    }
-    if (!PLANT_SPECIES[tree.spot.species].hasSolidFruits) return;
-    for (const { position, size } of plant?.organs ?? []) {
-      const at = toWorld(position);
-      const collider = world.createCollider(rapier.ColliderDesc.ball(size / 2).setTranslation(at.x, at.y, at.z));
-      handles.add(collider.handle);
-      tree.colliders.push(collider);
-    }
+    colliders.remove(tree.colliders);
+    tree.colliders = isSolid ? colliders.solidify(tree.wreck, PLANT_SPECIES[tree.spot.species].hasSolidFruits ?? false) : [];
   };
 
-  const boundsOf = ({ plant, pieces }: Wreck): Sphere => {
+  const boundsOf = (wreck: Wreck): Sphere => {
     const box = new Box3();
-    for (const { nodes } of [...(plant ? [plant] : []), ...pieces.map((piece) => piece.plant)]) {
+    for (const { nodes } of woodOf(wreck)) {
       for (const node of nodes) box.expandByPoint(node.position);
     }
     return box.getBoundingSphere(new Sphere());
@@ -258,6 +236,18 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
     refresh(tree);
   };
 
+  const pose = ({ pivot, fall }: Falling): void => {
+    pivot.position.copy(fall.position);
+    pivot.quaternion.copy(fall.turn);
+  };
+
+  /** brings a piece to rest at once, without showing the way there */
+  const land = (piece: Falling): void => {
+    for (let step = 0; step < 600 && !piece.fall.isResting; step++) piece.fall.update(1 / 30);
+    pose(piece);
+    lay(piece);
+  };
+
   const startFall = (tree: Tree, piece: LyingPiece, push: Vector3, wait: number): void => {
     const { nodes } = piece.plant;
     splinters.burst(nodes[0]!.position, push, nodes[0]!.radius, CHIPS.break);
@@ -283,10 +273,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
       falling.push(next);
       return;
     }
-    for (let step = 0; step < 600 && !fall.isResting; step++) fall.update(1 / 30);
-    pivot.position.copy(fall.position);
-    pivot.quaternion.copy(fall.turn);
-    lay(next);
+    land(next);
   };
 
   /** applies damage to a plant and shows what follows from it */
@@ -378,11 +365,8 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
       if (!patch) return;
       // what is still falling lands at once
       for (const one of falling.filter(({ tree }) => patch.trees.includes(tree))) {
-        for (let step = 0; step < 600 && !one.fall.isResting; step++) one.fall.update(1 / 30);
-        one.pivot.position.copy(one.fall.position);
-        one.pivot.quaternion.copy(one.fall.turn);
         falling = falling.filter((other) => other !== one);
-        lay(one);
+        land(one);
       }
       for (const tree of patch.trees) solidify(tree, false);
       patches.delete(key);
@@ -438,14 +422,14 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
         for (const tree of trees) {
           const { center, radius } = tree.bounds;
           if (axis.closestPointToPoint(center, true, onAxis).distanceTo(center) > radius + FRUIT_REACH) continue;
-          const { plant, pieces } = tree.wreck;
+          const { plant } = tree.wreck;
           const fruit = plant && hitOrgan(plant.organs ?? [], start, way, MARGIN);
           if (fruit && fruit.distance <= length && (!best || fruit.distance < best.distance)) {
             best = { distance: fruit.distance, point: toWorld(fruit.point), isFruit: true, strike: () => burst(tree, [fruit.organ], way) };
           }
-          for (const part of [plant, ...pieces.map((piece) => piece.plant)]) {
-            const hit = part && hitPlant(part.nodes, start, way, MARGIN);
-            if (!part || !hit || hit.distance > length || (best && hit.distance >= best.distance)) continue;
+          for (const part of woodOf(tree.wreck)) {
+            const hit = hitPlant(part.nodes, start, way, MARGIN);
+            if (!hit || hit.distance > length || (best && hit.distance >= best.distance)) continue;
             best = {
               distance: hit.distance,
               point: toWorld(hit.point),
@@ -497,8 +481,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
           falling = falling.filter((other) => other !== one);
           lay(one);
         }
-        one.pivot.position.copy(one.fall.position);
-        one.pivot.quaternion.copy(one.fall.turn);
+        pose(one);
       }
       splinters.update(seconds);
       juice.update(seconds);

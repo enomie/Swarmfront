@@ -17,6 +17,9 @@ export interface Wreck {
 
 export const createWreck = (plant: GrownPlant): Wreck => ({ plant, pieces: [] });
 
+/** every part of a plant that is still there: what stands and what lies */
+export const woodOf = ({ plant, pieces }: Wreck): GrownPlant[] => [...(plant ? [plant] : []), ...pieces.map((piece) => piece.plant)];
+
 /** hits on the segment below `at`; returns what broke off */
 export function strikeWreck(wreck: Wreck, at: number, hits: number): LyingPiece[] {
   if (!wreck.plant) return [];

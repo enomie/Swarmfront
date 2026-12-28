@@ -305,6 +305,7 @@ src/
 │   ├── mark-cover.ts
 │   ├── particles.ts
 │   ├── petrify.ts
+│   ├── plant-colliders.ts
 │   ├── plant-damage.ts
 │   ├── plant-species.ts
 │   ├── plant-spot.ts
@@ -315,6 +316,7 @@ src/
 │   ├── sand-grain.test.ts
 │   ├── sand-grain.ts
 │   ├── sprite-batch.ts
+│   ├── sun.ts
 │   ├── surface.test.ts
 │   └── surface.ts
 ├── architecture.test.ts
