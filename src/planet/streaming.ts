@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, type Material } from 'three/webgpu';
-import { BLAST } from '../shared/config';
+import { BLAST, type LodGrading } from '../shared/config';
 import type { BlastLog, Crater } from '../terrain/blasts';
 import { FINE_STEP } from './blasted-density';
 import { blockKey, distanceTo, planetBlocks, urgency, type Block } from './blocks';
@@ -31,6 +31,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
   let queue: Block[] = [];
   let missing = 0;
   let isFirst = true;
+  let grading: LodGrading = 'fine';
   /** blasted blocks: waiting, in a worker, and built but not shown yet */
   let urgent: Block[] = [];
   const rebuilding = new Set<string>();
@@ -156,6 +157,13 @@ export function createStreaming(material: Material, blasts: BlastLog) {
 
   return {
     root,
+    /** takes effect with the next set of blocks */
+    get grading(): LodGrading {
+      return grading;
+    },
+    set grading(next: LodGrading) {
+      grading = next;
+    },
     /** share of the wanted blocks that is ready, in 0..1 */
     get progress(): number {
       return wanted.length === 0 ? 0 : 1 - missing / wanted.length;
@@ -171,7 +179,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       }
       const fresh = applied.splice(0);
       if (missing > 0) return fresh;
-      wanted = planetBlocks(eye);
+      wanted = planetBlocks(eye, grading);
       queue = wanted.filter((block) => !built.has(blockKey(block)));
       // the queue is taken from its end: the most urgent last
       const waits = new Map(queue.map((block) => [block, urgency(block, eye, ahead)]));

@@ -174,6 +174,13 @@ async function start(): Promise<void> {
     const id = WEAPON_IDS[['Digit1', 'Digit2', 'Digit3'].indexOf(code)];
     if (id) selectWeapon(arsenal, id);
   });
+  // to compare the two levels of detail at the same place
+  if (import.meta.env.DEV) {
+    input.onPress((code) => {
+      if (code !== 'KeyK') return;
+      streaming.grading = streaming.grading === 'fine' ? 'coarse' : 'fine';
+    });
+  }
   input.onWheel((step) => {
     if (!above.isOn && !walker.landing.isDown) cycleWeapon(arsenal, step);
   });
@@ -283,8 +290,11 @@ async function start(): Promise<void> {
     // lying on the ground, the lamp would burn out the sand right in front of it
     lamp.intensity = isLampOn && !above.isOn ? LAMP_INTENSITY * (1 - stance.lower) ** 2 : 0;
     craters = streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray());
-    hint.hidden = streaming.progress >= 1;
-    hint.textContent = `${loading} ${Math.round(streaming.progress * 100)} %`;
+    const isBuilt = streaming.progress >= 1;
+    // while developing, the other grading is named so the two are not mixed up
+    const grading = import.meta.env.DEV && streaming.grading === 'coarse' ? 'LOD coarse' : '';
+    hint.hidden = isBuilt && !grading;
+    hint.textContent = [isBuilt ? '' : `${loading} ${Math.round(streaming.progress * 100)} %`, grading].join(' ').trim();
     clouds.sunDirection.copy(sky.towardsSun);
     clouds.render(view);
     renderer.clear();

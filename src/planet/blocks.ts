@@ -1,4 +1,4 @@
-import { CHUNK_SIZE, VIEW_RADIUS } from '../shared/config';
+import { LOD_GRADINGS, VIEW_DISTANCE, type LodGrading } from '../shared/config';
 import { MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS, type Position } from './density';
 
 /** cells along the edge of a block, whatever their size */
@@ -6,8 +6,6 @@ export const BLOCK_CELLS = 64;
 /** smallest and largest cell size in meters; each size is half of the next */
 const FINEST_STEP = 1;
 const COARSEST_STEP = 128;
-/** a block is split while the viewer is nearer than this many of its edges */
-const DETAIL = 1.8;
 
 export interface Block {
   origin: [number, number, number];
@@ -18,7 +16,7 @@ export interface Block {
 export const blockKey = ({ origin, step }: Block): string => `${origin.join()},${step}`;
 
 /** how far the viewer sees at this height above the sand level */
-export const viewLimit = (height: number): number => CHUNK_SIZE * VIEW_RADIUS + Math.max(0, height - 40) * 22;
+export const viewLimit = (height: number): number => VIEW_DISTANCE + Math.max(0, height - 40) * 22;
 
 /** distance from a point to the nearest point of a block */
 export const distanceTo = ({ origin, step }: Block, eye: Position): number =>
@@ -37,7 +35,7 @@ export function urgency(block: Block, eye: Position, ahead: Position): number {
 }
 
 /** the blocks that show the whole planet to a viewer at `eye`: fine near by, coarse far away */
-export function planetBlocks(eye: Position): Block[] {
+export function planetBlocks(eye: Position, grading: LodGrading = 'fine'): Block[] {
   const outer = PLANET_RADIUS + MAX_HEIGHT;
   const inner = PLANET_RADIUS - MAX_DEPTH;
   const blocks: Block[] = [];
@@ -49,7 +47,7 @@ export function planetBlocks(eye: Position): Block[] {
     if (near >= outer || far <= inner) return;
     const away = distanceTo({ origin, step }, eye);
     if (away > limit) return;
-    if (step === FINEST_STEP || away > size * DETAIL) {
+    if (step === FINEST_STEP || away > size * LOD_GRADINGS[grading]) {
       blocks.push({ origin, step });
       return;
     }
