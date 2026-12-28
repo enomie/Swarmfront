@@ -1,12 +1,13 @@
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ACESFilmicToneMapping, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
+import { formatViewLink, parseViewLink } from '../app/view-link';
 import { LOOK_SPEED, SOLDIER, VIEW_FOV } from '../shared/config';
 import { ground, MAX_HEIGHT, PLANET_RADIUS, planetDensity } from './field';
 import { createPlanetMaterial } from './material';
 import { createRocks } from './rocks';
 import { createSky } from './sky';
 import { createStreaming } from './streaming';
-import { createWalk, updateWalk, type Walk } from './walker';
+import { createWalk, createWalkAt, updateWalk, yawOf, type Walk } from './walker';
 
 const EYE = SOLDIER.radius + SOLDIER.halfHeight + SOLDIER.eye;
 
@@ -72,9 +73,16 @@ async function start(): Promise<void> {
   window.addEventListener('resize', resize);
   resize();
 
-  const walk = createWalk(startPlace());
-  faceOpenSide(walk);
-  let pitch = -0.08;
+  // the address holds the view, as in the game, so the same sight can be opened again
+  const link = parseViewLink(location.hash);
+  const walk = link ? createWalkAt(new Vector3(link.x, link.y, link.z), link.yaw) : createWalk(startPlace());
+  if (!link) faceOpenSide(walk);
+  let pitch = link?.pitch ?? -0.08;
+  setInterval(() => {
+    const { x, y, z } = walk.position;
+    history.replaceState(null, '', formatViewLink({ x, y, z, yaw: yawOf(walk), pitch, isFlying: false }));
+  }, 500);
+  window.addEventListener('hashchange', () => location.reload());
   const pressed = new Set<string>();
 
   // the view from above, switched to with M

@@ -39,6 +39,20 @@ export function createWalk(position: Vector3): Walk {
   return { position: position.clone(), velocity: new Vector3(), forward, isGrounded: false };
 }
 
+/** the viewing direction as an angle from the direction a new walker has at this place */
+export function yawOf({ position, forward }: Walk): number {
+  const reference = createWalk(position).forward;
+  const axis = position.clone().normalize();
+  return Math.atan2(reference.clone().cross(forward).dot(axis), reference.dot(forward));
+}
+
+/** a walker standing at this place, looking `yaw` from the direction of a new one */
+export function createWalkAt(position: Vector3, yaw: number): Walk {
+  const walk = createWalk(position);
+  walk.forward.applyAxisAngle(position.clone().normalize(), yaw);
+  return walk;
+}
+
 const up = new Vector3(), right = new Vector3(), along = new Vector3(), center = new Vector3(), normal = new Vector3();
 
 /** out of the rock and the obstacles; returns whether something carries the walker */
