@@ -40,6 +40,8 @@ export function createStreaming(material: Material, blasts: BlastLog) {
   const rebuilding = new Set<string>();
   const rebuilt = new Map<string, Built>();
   let seenCraters = 0;
+  /** how many craters the blocks in the workers are being rebuilt for */
+  let ordered = 0;
   let restartsLeft = WORKER_RESTARTS;
   /** those shown since the last update */
   const applied: Crater[] = [];
@@ -97,20 +99,27 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       built.set(key, next);
     }
     rebuilt.clear();
-    for (const blast of blasts.craters) {
+    for (const blast of blasts.craters.slice(0, ordered)) {
       if (shown.has(blast.id!)) continue;
       shown.add(blast.id!);
       applied.push(blast);
     }
   };
 
-  /** orders every block that lacks a crater */
+  /**
+   * Orders every block that lacks a crater. Not while others are still being rebuilt: more shots would keep adding to
+   * them, and none would be seen before the shooting stops.
+   */
   const rebuildStale = (): void => {
+    if (rebuilding.size > 0) return;
+    ordered = blasts.craters.length;
     for (const [key, { block, craters }] of built) {
-      if (rebuilding.has(key) || cratersOf(block).length === (rebuilt.get(key)?.craters ?? craters)) continue;
+      if (cratersOf(block).length === craters) continue;
       rebuilding.add(key);
       urgent.push(block);
     }
+    // nothing to rebuild: the craters are in the air or out of sight
+    if (rebuilding.size === 0) showRebuilt();
   };
 
   const workers = Array.from({ length: Math.max(1, Math.min(12, navigator.hardwareConcurrency - 1)) }, () => {
@@ -139,9 +148,12 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       if (isUrgent) {
         rebuilding.delete(key);
         rebuilt.set(key, result);
-        // a further crater may have come in the meantime
-        rebuildStale();
-        if (rebuilding.size === 0) showRebuilt();
+        if (rebuilding.size === 0) {
+          showRebuilt();
+          // further craters may have come in the meantime
+          rebuildStale();
+          workers.forEach((other) => other());
+        }
       } else {
         built.set(key, result);
         // while nothing is shown yet, every block appears as soon as it is ready
@@ -200,8 +212,6 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       if (blasts.craters.length !== seenCraters) {
         seenCraters = blasts.craters.length;
         rebuildStale();
-        // nothing to rebuild: the crater is in the air or out of sight
-        if (rebuilding.size === 0) showRebuilt();
         workers.forEach((next) => next());
       }
       const fresh = applied.splice(0);

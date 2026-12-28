@@ -2,6 +2,7 @@ import { MeshBasicMaterial } from 'three/webgpu';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBlastLog } from '../terrain/blasts';
 import { blockKey } from './blocks';
+import { PLANET_RADIUS } from './density';
 import type { BlockJob } from './planet-worker';
 import { createStreaming } from './streaming';
 
@@ -38,5 +39,40 @@ describe('streaming', () => {
     const second = FakeWorker.all[1]!;
     second.onmessage!({ data: null });
     expect(blockKey(second.jobs[0]!)).toBe(blockKey(first.jobs[0]!));
+  });
+
+  it('shows a crater although further ones keep coming', () => {
+    FakeWorker.all = [];
+    vi.stubGlobal('Worker', FakeWorker);
+    vi.stubGlobal('navigator', { hardwareConcurrency: 9 });
+    const blasts = createBlastLog();
+    const streaming = createStreaming(new MeshBasicMaterial(), blasts);
+    const eye = [0, PLANET_RADIUS + 2, 0] as const, ahead = [0, 0, -1] as const;
+    const answered = new Map<FakeWorker, number>();
+    const isBusy = (worker: FakeWorker): boolean => worker.jobs.length > (answered.get(worker) ?? 0);
+    /** answers the jobs that are out now, not those they lead to */
+    const answerRound = (): void => FakeWorker.all.filter(isBusy).forEach((worker) => {
+      answered.set(worker, worker.jobs.length);
+      worker.onmessage!({ data: { positions: new Float32Array(), normals: new Float32Array(), indices: new Uint32Array() } });
+    });
+    const shoot = (): void => {
+      blasts.add({ kind: 'crater', x: 0, y: PLANET_RADIUS, z: -6, radius: 3 });
+      streaming.update(eye, ahead);
+    };
+    const show = (): number[] => streaming.update(eye, ahead).map((crater) => crater.id!);
+
+    streaming.update(eye, ahead);
+    FakeWorker.all.forEach((worker) => worker.onmessage!({ data: null }));
+    while (FakeWorker.all.some(isBusy)) answerRound();
+
+    shoot();
+    shoot();
+    answerRound();
+    expect(show()).toEqual([0]);
+    shoot();
+    answerRound();
+    expect(show()).toEqual([1]);
+    answerRound();
+    expect(show()).toEqual([2]);
   });
 });
