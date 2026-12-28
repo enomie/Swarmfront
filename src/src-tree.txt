@@ -99,10 +99,10 @@ src/
 │   ├── block-mesh.test.ts
 │   ├── block-mesh.ts
 │   ├── blocks.ts
-│   ├── colors.ts
 │   ├── field.test.ts
 │   ├── field.ts
 │   ├── main.ts
+│   ├── material.ts
 │   ├── planet-worker.ts
 │   └── streaming.ts
 ├── player/

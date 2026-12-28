@@ -2,7 +2,8 @@ import { MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS } from './field';
 
 /** cells along the edge of a block, whatever their size */
 export const BLOCK_CELLS = 32;
-/** largest cell size in meters; the others are its halves down to one meter */
+/** smallest and largest cell size in meters; each size is half of the next */
+const FINEST_STEP = 0.5;
 const COARSEST_STEP = 64;
 /** a block is split while the viewer is nearer than this many of its edges */
 const DETAIL = 4;
@@ -26,7 +27,7 @@ export function planetBlocks(eye: readonly [number, number, number]): Block[] {
     const far = Math.hypot(...origin.map((low) => Math.max(Math.abs(low), Math.abs(low + size))));
     if (near >= outer || far <= inner) return;
     const away = Math.hypot(...origin.map((low, a) => Math.max(low - eye[a]!, eye[a]! - low - size, 0)));
-    if (step === 1 || away > size * DETAIL) {
+    if (step === FINEST_STEP || away > size * DETAIL) {
       blocks.push({ origin, step });
       return;
     }

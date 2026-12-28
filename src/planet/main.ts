@@ -1,9 +1,10 @@
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   ACESFilmicToneMapping, Color, DirectionalLight, HemisphereLight,
-  MeshStandardNodeMaterial, PerspectiveCamera, Scene, WebGPURenderer,
+   PerspectiveCamera, Scene, WebGPURenderer,
 } from 'three/webgpu';
 import { MAX_HEIGHT, PLANET_RADIUS } from './field';
+import { createPlanetMaterial } from './material';
 import { createStreaming } from './streaming';
 
 async function start(): Promise<void> {
@@ -43,7 +44,7 @@ async function start(): Promise<void> {
   };
   window.addEventListener('resize', resize);
   resize();
-  const streaming = createStreaming(new MeshStandardNodeMaterial({ roughness: 0.95, vertexColors: true }));
+  const streaming = createStreaming(createPlanetMaterial());
   scene.add(streaming.root);
 
   renderer.setAnimationLoop(() => {

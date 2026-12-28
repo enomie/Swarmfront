@@ -4,7 +4,7 @@ A look at the landscape wrapped into a round planet, independent of the game. St
 
 - `src/planet/field.ts`: landscape and caves around a centre
 - `src/planet/blocks.ts`, `block-mesh.ts`, `planet-worker.ts`: meshing in workers
-- `src/planet/colors.ts`: sand, rock and cave shade
+- `src/planet/material.ts`: sand, rock, grain and cave shade
 - `src/planet/main.ts`: scene, turning and zooming
 
 The game is not touched; the demo only reads its noise, math helpers and seed. It is not part of the production build.

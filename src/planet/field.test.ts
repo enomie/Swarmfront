@@ -22,7 +22,7 @@ describe('planet', () => {
     const blocks = planetBlocks([0, PLANET_RADIUS + 50, 0]);
     const holding = (p: number[]) => blocks.filter(({ origin, step }) =>
       origin.every((low, a) => p[a]! >= low && p[a]! < low + BLOCK_CELLS * step));
-    expect(holding([1, PLANET_RADIUS, 1]).map((b) => b.step)).toEqual([1]);
+    expect(holding([1, PLANET_RADIUS, 1]).map((b) => b.step)).toEqual([0.5]);
     expect(holding([1, -PLANET_RADIUS, 1])).toHaveLength(1);
     expect(holding([1, -PLANET_RADIUS, 1])[0]!.step).toBeGreaterThan(8);
     expect(holding([0, 0, 0])).toHaveLength(0);

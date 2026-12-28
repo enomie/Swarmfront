@@ -19,7 +19,6 @@ export function createStreaming(material: Material) {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
-    geometry.setAttribute('color', new BufferAttribute(data.colors, 3));
     geometry.setIndex(new BufferAttribute(data.indices, 1));
     return new Mesh(geometry, material);
   };
