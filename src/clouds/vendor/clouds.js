@@ -20,10 +20,10 @@ export const CLOUD_DEFAULTS = {
   base: 120,
   top: 220,
   /** size of the large holes; the whole cloud pattern scales with it */
-  holeSize: 300,
+  holeSize: 1400,
   /** shapes that fray the rim, and those that break up the flat tops */
-  detailSize: 30,
-  lumpSize: 100,
+  detailSize: 90,
+  lumpSize: 260,
   /** more (up to 1) or less (down to -1) cloud */
   coverage: 0,
   seed: 88675123,
