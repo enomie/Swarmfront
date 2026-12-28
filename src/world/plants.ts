@@ -222,7 +222,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock?: 
     if (!plant || organs.length === 0) return;
     splash(organs, along);
     tree.wreck.plant = removeOrgans(plant, organs);
-    wrecks.set(keyOf(tree.spot), tree.wreck);
+    wrecks.set(tree.spot.id, tree.wreck);
     // no standing on what has burst
     if (PLANT_SPECIES[tree.spot.species].hasSolidFruits) refresh(tree);
     for (const organ of organs) {
@@ -291,7 +291,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock?: 
 
   /** applies damage to a plant and shows what follows from it */
   const damage = (tree: Tree, push: Vector3, act: (wreck: Wreck) => LyingPiece[]): void => {
-    wrecks.set(keyOf(tree.spot), tree.wreck);
+    wrecks.set(tree.spot.id, tree.wreck);
     const before = tree.wreck.plant;
     const broken = act(tree.wreck);
     // counted hits change nothing to see
@@ -304,8 +304,6 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock?: 
     refresh(tree);
     for (const piece of broken) startFall(tree, piece, push, piece.isRooted ? UNDERMINED : 0);
   };
-
-  const keyOf = ({ species, position }: PlantSpot): string => `${species}:${position.x},${position.y},${position.z}`;
 
   const show = (next: PlantMesh | null, keys: object[]): void => {
     drawn?.object.removeFromParent();
@@ -353,7 +351,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock?: 
   function add(key: string, x: number, z: number, spots: readonly PlantSpot[], craters: readonly Crater[]): void {
     const trees = spots.flatMap((spot): Tree[] => {
       const foot = toLocal(spot.position);
-      let wreck = wrecks.get(keyOf(spot));
+      let wreck = wrecks.get(spot.id);
       if (!wreck) {
         if (craters.some((crater) => reaches(spot.position, crater))) return [];
         const upright = movePlant(variants[spot.species][spot.variant]!, ORIGIN, spot.turn);
@@ -414,7 +412,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock?: 
             burst(tree, organsWithin(tree.wreck.plant?.organs ?? [], point, crater.radius), push);
             for (const piece of clearPieces(tree.wreck, point, crater.radius)) {
               hide(piece);
-              wrecks.set(keyOf(tree.spot), tree.wreck);
+              wrecks.set(tree.spot.id, tree.wreck);
               refresh(tree);
             }
             const isLoose = reaches(tree.foot, { ...crater, ...point });

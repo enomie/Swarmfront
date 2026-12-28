@@ -24,6 +24,7 @@ The planet is built from cubic blocks around the viewer. A block has the same nu
 - `src/planet/blasted-density.ts`, `block-dents.ts`: craters in the density, shot holes and prints pressed into the drawn blocks
 - `src/planet/material.ts`, `sky.ts`, `boulders.ts`, `ground-query.ts`: the look, with up pointing away from the centre
 - `src/planet/sky-light.ts`, `daytime.ts`: how much sky a place sees, and where the sun stands
+- `src/planet/cells.ts`, `surface-place.ts`, `boulder-spots.ts`: where things stand, from seed and density alone, the same for everyone
 - `src/planet/plant-cells.ts`: where plants stand; the plants themselves are those of `src/world/plants.ts`
 - `src/planet/ground-colliders.ts`: the drawn ground, and the boulders near by, solid for the physics
 - `src/main.ts`, `src/planet/start-place.ts`, `controls.ts`: scene, where one starts and which way is down, the view from above

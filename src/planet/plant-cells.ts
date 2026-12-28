@@ -1,12 +1,13 @@
-import { Vector3, type Object3D } from 'three';
+import { Vector3 } from 'three';
 import { CHUNK_SIZE, COLLIDER_RADIUS, PLANT } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
 import type { PlantSpot } from '../world/plant-placement';
 import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from '../world/plant-species';
 import type { Plants } from '../world/plants';
-import { cellsAround, diceOf, type Cell } from './boulders';
-import { ground, PLANET_RADIUS } from './density';
-import { groundBelow } from './ground-query';
+import { isBoulderNear } from './boulder-spots';
+import { cellsAround, diceOf, type Cell } from './cells';
+import { PLANET_RADIUS } from './density';
+import { surfacePlace } from './surface-place';
 
 const TREES = PLANT_SPECIES_NAMES.filter((name) => PLANT_SPECIES[name].isTree);
 const SPROUTS = PLANT_SPECIES_NAMES.filter((name) => !PLANT_SPECIES[name].isTree);
@@ -20,31 +21,24 @@ const SALT = PLANT.salt;
 /** how long placing plants may take per frame, in milliseconds */
 const BUDGET = 3;
 
-/** the place of the drawn ground under a direction, if it is level surface; null if not, undefined if nothing is drawn */
-function levelPlace(terrain: Object3D, direction: Vector3): Vector3 | null | undefined {
-  const { height } = ground(direction.x * PLANET_RADIUS, direction.y * PLANET_RADIUS, direction.z * PLANET_RADIUS);
-  const above = direction.clone().multiplyScalar(PLANET_RADIUS + height + 4);
-  const hit = groundBelow(terrain, above, direction.clone().negate(), 12);
-  if (!hit) return undefined;
-  const isSurface = Math.abs(hit.point.length() - PLANET_RADIUS - height) <= 2.5;
-  return isSurface && Math.abs(hit.normal.dot(direction)) >= PLANT.flatness ? hit.point : null;
+/** the open, level ground under a direction, or null */
+function levelPlace(direction: Vector3): Vector3 | null {
+  const place = surfacePlace(direction);
+  return place && place.normal.dot(direction) >= PLANT.flatness ? place.point : null;
 }
 
-/** Where the plants of a cell stand: at most one tree and some low growth. Undefined while its ground is not drawn. */
-export function placeCell(
-  terrain: Object3D, cell: Cell, isTaken: (position: Vector3, room: number) => boolean,
-): PlantSpot[] | undefined {
+/** Where the plants of a cell stand, on the unblasted ground: at most one tree and some low growth. */
+export function placeCell(cell: Cell, isTaken: (position: Vector3, room: number) => boolean): PlantSpot[] {
   const dice = diceOf(cell);
   const roll = (salt: number): number => dice(SALT + salt);
   const spots: PlantSpot[] = [];
-  let isDrawn = true;
 
   const put = (names: readonly PlantSpeciesName[], salt: number, room: number): boolean => {
     const around = (axis: number): number => (cell[axis]! + roll(salt + 4 + axis)) * CELL;
-    const position = levelPlace(terrain, new Vector3(around(0), around(1), around(2)).normalize());
-    if (position === undefined) isDrawn = false;
+    const position = levelPlace(new Vector3(around(0), around(1), around(2)).normalize());
     if (!position || isTaken(position, room) || spots.some((spot) => spot.position.distanceTo(position) < room)) return false;
     spots.push({
+      id: `${cell.join()}:${salt}`,
       species: names[Math.floor(roll(salt + 1) * names.length)]!,
       variant: Math.floor(roll(salt + 2) * PLANT.variants),
       position,
@@ -60,11 +54,11 @@ export function placeCell(
     const salt = 200 + n * 8;
     if (roll(salt) <= PLANT.share) put(SPROUTS, salt + 1, PLANT.room);
   }
-  return isDrawn ? spots : undefined;
+  return spots;
 }
 
 /** The plants around the viewer on the planet, always the same at the same place. */
-export function createPlantCells(plants: Plants, terrain: Object3D, isTaken: (position: Vector3, room: number) => boolean) {
+export function createPlantCells(plants: Plants) {
   /** spots are searched once */
   const found = new Map<string, PlantSpot[]>();
   const shown = new Map<string, Vector3>();
@@ -97,8 +91,7 @@ export function createPlantCells(plants: Plants, terrain: Object3D, isTaken: (po
         const until = performance.now() + BUDGET;
         for (let i = open.length - 1; i >= 0 && performance.now() < until; i--) {
           const key = open[i]!.join();
-          const spots = found.get(key) ?? placeCell(terrain, open[i]!, isTaken);
-          if (!spots) continue;
+          const spots = found.get(key) ?? placeCell(open[i]!, isBoulderNear);
           found.set(key, spots);
           plants.add(key, 0, 0, spots, craters);
           const [x, y, z] = open[i]!.map((v) => (v + 0.5) * CELL);

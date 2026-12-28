@@ -10,6 +10,8 @@ const SPROUTS = PLANT_SPECIES_NAMES.filter((name) => !PLANT_SPECIES[name].isTree
 
 /** where a plant stands */
 export interface PlantSpot {
+  /** names it for the whole match, whatever its damage is filed under */
+  id: string;
   species: PlantSpeciesName;
   /** which of the grown variants of the species */
   variant: number;
@@ -41,6 +43,7 @@ export function placePlants(
     const isNear = (other: Vector3, reach: number): boolean => Math.hypot(other.x - position.x, other.z - position.z) < reach + room;
     if (boulders.some((b) => isNear(b.position, b.reach)) || spots.some((s) => isNear(s.position, 0))) return false;
     spots.push({
+      id: `${chunkX},${chunkZ}:${salt}`,
       species: names[Math.floor(roll(salt + 1) * names.length)]!,
       variant: Math.floor(roll(salt + 2) * PLANT.variants),
       position,

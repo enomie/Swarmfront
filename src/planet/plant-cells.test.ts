@@ -1,33 +1,26 @@
-import { Group, Mesh, SphereGeometry, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { cellsAround } from './boulders';
-import { ground, PLANET_RADIUS } from './density';
+import { isBoulderNear } from './boulder-spots';
+import { cellsAround } from './cells';
+import { PLANET_RADIUS } from './density';
 import { placeCell } from './plant-cells';
-
-/** the ground of the planet for some way around its south pole, as it would be drawn */
-function southCap(): Group {
-  const geometry = new SphereGeometry(PLANET_RADIUS, 96, 24, 0, Math.PI * 2, Math.PI - 0.08, 0.08);
-  const position = geometry.getAttribute('position');
-  const point = new Vector3();
-  for (let i = 0; i < position.count; i++) {
-    point.fromBufferAttribute(position, i);
-    point.setLength(PLANET_RADIUS + ground(point.x, point.y, point.z).height);
-    position.setXYZ(i, point.x, point.y, point.z);
-  }
-  return new Group().add(new Mesh(geometry));
-}
 
 describe('plant cells', () => {
   const cells = cellsAround(new Vector3(0, -PLANET_RADIUS, 0), 32, 100);
+  const place = (order: typeof cells) => new Map(order.map((cell) => [cell.join(), placeCell(cell, isBoulderNear)]));
 
-  it('waits for the ground to be drawn', () => {
-    expect(cells.map((cell) => placeCell(new Group(), cell, () => false)).some((spots) => spots === undefined)).toBe(true);
+  it('places the same plants for everyone, from wherever they come', () => {
+    const there = place(cells), back = place([...cells].reverse());
+    expect([...there.values()].flat().length).toBeGreaterThan(0);
+    for (const [key, spots] of there) expect(back.get(key)).toEqual(spots);
   });
 
-  it('places plants on the drawn ground, but none where a boulder stands', () => {
-    const terrain = southCap();
-    const place = (isTaken: boolean) => cells.flatMap((cell) => placeCell(terrain, cell, () => isTaken) ?? []);
-    expect(place(false).length).toBeGreaterThan(0);
-    expect(place(true)).toEqual([]);
+  it('names every plant once', () => {
+    const ids = [...place(cells).values()].flat().map((spot) => spot.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('places none where a boulder stands', () => {
+    expect(cells.flatMap((cell) => placeCell(cell, () => true))).toEqual([]);
   });
 });

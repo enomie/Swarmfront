@@ -103,7 +103,7 @@ async function start(): Promise<void> {
     radius: PLANET_RADIUS, horizonColor: FOG_COLOR, zenithColor: SKY_COLOR,
   });
   const sky = createSky(scene, atmosphere);
-  const boulders = createBoulders(material, streaming.root);
+  const boulders = createBoulders(material);
   const regions = createBlockRegions(material, streaming.root);
   scene.add(streaming.root, regions.root, boulders.root);
   await Promise.all([renderer.init(), RAPIER.init()]);
@@ -114,7 +114,7 @@ async function start(): Promise<void> {
   const colliders = createGroundColliders(RAPIER, world, streaming.root);
 
   const plants = createPlants(RAPIER, world, planetRock);
-  const plantCells = createPlantCells(plants, streaming.root, (position, room) => boulders.near(position, room));
+  const plantCells = createPlantCells(plants);
   scene.add(plants.root);
   /** hard like rock: boulders and the petrified wood of plants */
   const isHard = (collider: RAPIER.Collider): boolean => colliders.isBoulder(collider) || plants.isPlant(collider);

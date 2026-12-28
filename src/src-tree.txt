@@ -127,7 +127,10 @@ src/
 │   ├── block-regions.test.ts
 │   ├── block-regions.ts
 │   ├── blocks.ts
+│   ├── boulder-spots.test.ts
+│   ├── boulder-spots.ts
 │   ├── boulders.ts
+│   ├── cells.ts
 │   ├── controls.ts
 │   ├── daytime.test.ts
 │   ├── daytime.ts
@@ -135,8 +138,6 @@ src/
 │   ├── density.ts
 │   ├── ground-colliders.test.ts
 │   ├── ground-colliders.ts
-│   ├── ground-query.test.ts
-│   ├── ground-query.ts
 │   ├── lattice.test.ts
 │   ├── lattice.ts
 │   ├── material.ts
@@ -155,6 +156,7 @@ src/
 │   ├── start-place.ts
 │   ├── streaming.test.ts
 │   ├── streaming.ts
+│   ├── surface-place.ts
 │   ├── thicken.test.ts
 │   └── thicken.ts
 ├── player/
