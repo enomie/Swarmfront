@@ -29,13 +29,13 @@ const TREE_SCALE = 6.5;
 
 /** the broadleaf tree of the plant system, withered like an old olive tree: slim, gnarled and finely branched */
 const olive = (settings: Partial<PlantSettings>, shape: Partial<PlantShape>): PlantSpecies => species(TREE_SCALE, true,
-  { height: 0.6, branching: 0.95, gnarl: 0.5, growthDirection: 0.25, branchAngle: 55, thickness: 1.1, ballSize: 1,
+  { height: 0.6, branching: 0.72, gnarl: 0.5, growthDirection: 0.25, branchAngle: 55, thickness: 1.1, ballSize: 1,
     crownStart: 0.25, crownShape: 'round', lignification: 1, ...settings },
   { irregularity: 0.8, isFruitAtTips: true, bark: 'sand', ...shape });
 
 export const PLANT_SPECIES = {
   /** carries a few large glowing balls */
-  orbTree: olive({ fruitShape: 'orb', fruitColor: '#e8ad5c', fruitDensity: 0.1 }, { fruitLength: 0.2 }),
+  orbTree: olive({ fruitShape: 'orb', fruitColor: '#e6d6a6', fruitDensity: 0.22 }, { fruitLength: 0.4 }),
   /** a dry, crooked stick near the ground */
   drySprout: species(0.9, false,
     { height: 0.2, branching: 0.9, gnarl: 0.9, growthDirection: 0.5, branchAngle: 60, thickness: 1.4, crownShape: 'free',

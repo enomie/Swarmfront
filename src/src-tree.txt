@@ -150,6 +150,7 @@ src/
 │   │       ├── leaf-geometry.ts
 │   │       ├── organ-geometry.ts
 │   │       ├── plant-field.ts
+│   │       ├── translucent-volume.ts
 │   │       └── tufts.ts
 │   ├── README.md
 │   └── versions.json
