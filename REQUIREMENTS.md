@@ -70,6 +70,11 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - An indestructible base layer remains at the very bottom.
 - Impact effects and marks sit on the holes, never in mid air.
 
+## Planet demo
+
+- A demo of the landscape with its caves as a whole round planet, on its own page, independent of the game, which it must not break.
+- Built in stages, each looked at before the next: first turn and zoom the planet, then walk on it with gravity to the centre, then mood (sand colors, sun, sky, day and night).
+
 ## Audio
 
 - All sounds and voices are prepared and buffered at game start, so there are no frame drops during play.

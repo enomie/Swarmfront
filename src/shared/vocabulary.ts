@@ -3,7 +3,7 @@
 
 /** Domain terms. Key = canonical code name, value = meaning. */
 export const TERMS = {
-  chunk: 'A square column of terrain, meshed and loaded as one unit. Not: tile, block, sector.',
+  chunk: 'A square column of terrain, meshed and loaded as one unit. Not: tile, sector; a block is a cube of the planet demo.',
   region: 'A square of neighboring chunks drawn as one mesh.',
   density: 'Signed field of the terrain: positive is rock, negative is air. Not: sdf, voxelValue.',
   cave: 'Hollow space inside rock. Not: cavern, hole.',
@@ -70,6 +70,8 @@ export const TERMS = {
   crosshair: 'Marker in the hud where the weapon points; the dot in the middle is where the eyes look. Not: reticle (that is inside the scope).',
   guidedRocket: 'Rocket fired while aiming; it flies to what the eyes look at as long as aiming lasts. Not: missile.',
   listener: 'The ears in the 3D world: position and view direction of the camera.',
+  planet: 'The round world of the planet demo: the landscape wrapped around a centre. Not: globe.',
+  block: 'A cube of the planet, meshed as one unit (only planet demo; the game has chunks).',
 } as const;
 
 export type Term = keyof typeof TERMS;

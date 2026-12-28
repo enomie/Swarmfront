@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { meshBlock } from './block-mesh';
+
+describe('meshBlock', () => {
+  it('closes a ball across the seams of neighbouring blocks', () => {
+    const ball = (x: number, y: number, z: number): number => 6.3 - Math.hypot(x, y, z);
+    const edges = new Map<string, number>();
+    for (const x of [-8, 0]) for (const y of [-8, 0]) for (const z of [-8, 0]) {
+      const { positions, indices } = meshBlock([x, y, z], 8, ball);
+      const key = (v: number): string => [0, 1, 2].map((a) => positions[v * 3 + a]!.toFixed(3)).join();
+      for (let t = 0; t < indices.length; t += 3) {
+        for (let e = 0; e < 3; e++) {
+          const from = key(indices[t + e]!), to = key(indices[t + ((e + 1) % 3)]!);
+          edges.set(`${from}>${to}`, (edges.get(`${from}>${to}`) ?? 0) + 1);
+        }
+      }
+    }
+    expect(edges.size).toBeGreaterThan(0);
+    // every edge has exactly one partner running the other way
+    for (const [edge, count] of edges) {
+      const [from, to] = edge.split('>');
+      expect([count, edges.get(`${to}>${from}`)]).toEqual([1, 1]);
+    }
+  });
+
+  it('points the normals out of the rock', () => {
+    const { positions, normals } = meshBlock([0, 0, 0], 8, (x, y, z) => 5 - Math.hypot(x, y, z));
+    expect(positions[0]! * normals[0]! + positions[1]! * normals[1]! + positions[2]! * normals[2]!).toBeGreaterThan(0);
+  });
+});
