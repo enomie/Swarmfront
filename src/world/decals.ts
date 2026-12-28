@@ -3,12 +3,14 @@ import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, G
 import { attribute, texture, uv } from 'three/tsl';
 import type { Crater } from '../terrain/blasts';
 import { dustTexture } from './dust-texture';
-import { coverMark, fateOfMark, trimMark } from './mark-cover';
+import { coverMark, fateOfMark, groundedMark, trimMark } from './mark-cover';
 import { aimRay } from './rays';
 
 const FADE_SECONDS = 3;
 /** distance above the surface, against flickering */
 const LIFT = 0.025;
+/** how far a part of a mark may lie from the ground before it counts as hanging in the air */
+const GAP = 0.2;
 
 /** Marks on the terrain. A grid is draped over the surface, so large ones follow dunes and walls. */
 export function createDecals(
@@ -56,6 +58,8 @@ export function createDecals(
   root.add(mesh);
   const marks = Array.from({ length: pool }, (_, slot) => ({
     slot, isShown: false, age: 0, opacity: 0, color: new Color(), at: new Vector3(), normal: new Vector3(), size: 0, born: 0, isCut: false,
+    /** corners of those it is drawn with, within its own stretch */
+    triangles: [] as number[],
   }));
   let next = 0;
   type Mark = (typeof marks)[number];
@@ -65,7 +69,8 @@ export function createDecals(
     buffer.addUpdateRange(slot * length, length);
     buffer.needsUpdate = true;
   };
-  const setTriangles = (mark: Mark, triangles: readonly number[]): void => {
+  const setTriangles = (mark: Mark, triangles: number[]): void => {
+    mark.triangles = triangles;
     const start = mark.slot * indices.length;
     for (let i = 0; i < indices.length; i++) drawn.setX(start + i, i < triangles.length ? mark.slot * corners + triangles[i]! : 0);
     upload(drawn, mark.slot, indices.length);
@@ -109,8 +114,30 @@ export function createDecals(
     covers.array.set(trimmed.fade, first);
     setTriangles(mark, trimmed.indices);
     upload(positions, mark.slot, corners * 3);
-    upload(covers, mark.slot, corners);
+    lift(mark);
   };
+
+  const isOnGround = (x: number, y: number, z: number): boolean => {
+    const near = world.projectPoint({ x, y, z }, false, rapier.QueryFilterFlags.ONLY_FIXED);
+    return !!near && Math.hypot(near.point.x - x, near.point.y - y, near.point.z - z) <= GAP;
+  };
+  /** takes away what of a mark hangs in the air, and the mark itself once nothing is left */
+  const lift = (mark: Mark): void => {
+    const first = mark.slot * corners;
+    const places = Array.from({ length: corners }, (_, c) =>
+      [positions.getX(first + c), positions.getY(first + c), positions.getZ(first + c)] as const);
+    const { indices: kept, lifted } = groundedMark(places, mark.triangles, isOnGround);
+    // fades out towards what is gone
+    for (const at of lifted) covers.setX(first + at, 0);
+    upload(covers, mark.slot, corners);
+    if (kept.length === mark.triangles.length) return;
+    setTriangles(mark, kept);
+    if (kept.length === 0) mark.isShown = false;
+  };
+
+  /** whether a mark reaches into a ball */
+  const touches = ({ at, size }: Mark, center: { x: number; y: number; z: number }, radius: number): boolean =>
+    Math.hypot(at.x - center.x, at.y - center.y, at.z - center.z) < radius + size;
 
   return {
     root,
@@ -126,7 +153,7 @@ export function createDecals(
       mark.age = 0;
       mark.opacity = opacity;
       paint(mark, opacity);
-      mark.isShown = true;
+      mark.isShown = mark.triangles.length > 0;
       mesh.visible = true;
     },
     /** takes the marks off removed ground and lays those of the blast itself into its hollow */
@@ -144,8 +171,13 @@ export function createDecals(
           point.fromBufferAttribute(positions, c);
           if (Math.hypot(point.x - crater.x, point.y - crater.y, point.z - crater.z) < reach) covers.setX(c, 0);
         }
-        upload(covers, mark.slot, corners);
+        lift(mark);
       }
+      mesh.visible = marks.some((mark) => mark.isShown);
+    },
+    /** something that carried marks is gone, such as a blasted boulder */
+    loosen(center: { x: number; y: number; z: number }, radius: number): void {
+      for (const mark of marks) if (mark.isShown && touches(mark, center, radius)) lift(mark);
       mesh.visible = marks.some((mark) => mark.isShown);
     },
     update(seconds: number): void {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverMark, fateOfMark, trimMark } from './mark-cover';
+import { coverMark, fateOfMark, groundedMark, trimMark } from './mark-cover';
 
 const mark = { x: 0, y: 0, z: 0, size: 1, born: 5 };
 const crater = (x: number, id: number) => ({ x, y: 0, z: 0, id });
@@ -39,5 +39,19 @@ describe('trimMark', () => {
   });
   it('draws no triangle that reaches a corner without ground, and fades out before it', () => {
     expect(trimMark([1, 1, 0, 1, 1, 0], indices)).toEqual({ indices: [0, 1, 3, 1, 4, 3], fade: [1, 0, 0, 1, 0, 0] });
+  });
+});
+
+describe('groundedMark', () => {
+  // corners on flat ground, but the middle one lifted off it
+  const corners = [[0, 0, 0], [1, 0, 0], [0, 0, 1], [1, 0, 1]] as const;
+  const indices = [0, 1, 2, 1, 3, 2];
+
+  it('keeps triangles that lie on the ground', () => {
+    expect(groundedMark(corners, indices, () => true)).toEqual({ indices, lifted: [] });
+  });
+  it('drops a triangle whose corners have ground but which spans a hole, and names its corners', () => {
+    const isOnGround = (x: number, _y: number, z: number): boolean => x + z < 1.2;
+    expect(groundedMark(corners, indices, isOnGround)).toEqual({ indices: [0, 1, 2], lifted: [1, 3, 2] });
   });
 });

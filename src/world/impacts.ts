@@ -115,8 +115,13 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       // soot would hang in the air once the wood is gone
       if (isHit && !isOnWood) scorches.add(point, isOnBoulder ? upward.copy(up) : normal, 6.7, 0x170f0a, 0.85);
     },
-    /** settles what lies around new craters */
-    reshape(craters: Crater[]): void {
+    /** settles what lies around new craters and where the boulders they took have been */
+    reshape(craters: Crater[], gone: readonly { position: Vector3; reach: number }[]): void {
+      for (const { position, reach } of gone) {
+        holes.loosen(position, reach * 1.3);
+        scorches.loosen(position, reach * 1.3);
+        particles.wake(position, reach * 1.3);
+      }
       for (const crater of craters) {
         const reach = crater.radius + BLAST.craterRoughness;
         holes.reshape(crater, reach);

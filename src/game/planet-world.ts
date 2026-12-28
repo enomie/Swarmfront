@@ -69,11 +69,13 @@ export async function createPlanetWorld({ renderer, scene }: Stage, ground: Grou
     footprintLog, footprints, dust, impacts, isHard,
     /** first of a frame: the collisions around the soldier, and what the last new craters do */
     settle(walkerPosition: Vector3): void {
+      // first, so that nothing settles onto a boulder that is gone
+      const gone = boulders.blast(craters);
       colliders.update(walkerPosition.toArray(), boulders.obstacles);
       physics.step();
       // what lies around a crater settles once its new ground is solid
-      impacts.reshape(craters);
-      for (const { position, reach } of boulders.blast(craters)) footprintLog.erase(position, reach * 1.3);
+      impacts.reshape(craters, gone);
+      for (const { position, reach } of gone) footprintLog.erase(position, reach * 1.3);
       plantCells.blast(craters);
       farPlants.blast(craters);
       for (const crater of craters) footprintLog.erase(crater, crater.radius + BLAST.craterRoughness);
