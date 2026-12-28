@@ -1,24 +1,42 @@
 import { MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS } from './field';
 
-export const BLOCK_SIZE = 32;
+/** cells along the edge of a block, whatever their size */
+export const BLOCK_CELLS = 32;
+/** largest cell size in meters; the others are its halves down to one meter */
+const COARSEST_STEP = 64;
+/** a block is split while the viewer is nearer than this many of its edges */
+const DETAIL = 4;
 
-export type Origin = [number, number, number];
+export interface Block {
+  origin: [number, number, number];
+  /** cell size in meters */
+  step: number;
+}
 
-/** corners of all blocks that the surface or a cave can cross */
-export function planetBlocks(): Origin[] {
+export const blockKey = ({ origin, step }: Block): string => `${origin.join()},${step}`;
+
+/** the blocks that show the whole planet to a viewer at `eye`: fine near by, coarse far away */
+export function planetBlocks(eye: readonly [number, number, number]): Block[] {
   const outer = PLANET_RADIUS + MAX_HEIGHT;
   const inner = PLANET_RADIUS - MAX_DEPTH;
-  const reach = Math.ceil((outer + 1) / BLOCK_SIZE);
-  const blocks: Origin[] = [];
-  for (let x = -reach; x < reach; x++) {
-    for (let y = -reach; y < reach; y++) {
-      for (let z = -reach; z < reach; z++) {
-        const origin: Origin = [x * BLOCK_SIZE, y * BLOCK_SIZE, z * BLOCK_SIZE];
-        const near = Math.hypot(...origin.map((low) => Math.max(low, -(low + BLOCK_SIZE), 0)));
-        const far = Math.hypot(...origin.map((low) => Math.max(Math.abs(low), Math.abs(low + BLOCK_SIZE))));
-        if (near < outer && far > inner) blocks.push(origin);
-      }
+  const blocks: Block[] = [];
+  const visit = (origin: Block['origin'], step: number): void => {
+    const size = BLOCK_CELLS * step;
+    const near = Math.hypot(...origin.map((low) => Math.max(low, -(low + size), 0)));
+    const far = Math.hypot(...origin.map((low) => Math.max(Math.abs(low), Math.abs(low + size))));
+    if (near >= outer || far <= inner) return;
+    const away = Math.hypot(...origin.map((low, a) => Math.max(low - eye[a]!, eye[a]! - low - size, 0)));
+    if (step === 1 || away > size * DETAIL) {
+      blocks.push({ origin, step });
+      return;
     }
+    for (let child = 0; child < 8; child++) {
+      visit(origin.map((low, a) => low + ((child >> a) & 1) * (size / 2)) as Block['origin'], step / 2);
+    }
+  };
+  const root = BLOCK_CELLS * COARSEST_STEP;
+  for (let child = 0; child < 8; child++) {
+    visit([0, 1, 2].map((a) => (((child >> a) & 1) - 1) * root) as Block['origin'], COARSEST_STEP);
   }
   return blocks;
 }

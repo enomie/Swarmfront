@@ -3,7 +3,7 @@ import { SEED } from '../shared/config';
 import { noise3 } from '../terrain/noise';
 
 /** radius of the sand level */
-export const PLANET_RADIUS = 96;
+export const PLANET_RADIUS = 1900;
 /** nothing is higher above the sand level */
 export const MAX_HEIGHT = 34;
 /** below this depth the planet is solid, so it has no inner surfaces */
@@ -44,15 +44,21 @@ function caves(x: number, y: number, z: number): number {
   return Math.max(tunnel, chamber);
 }
 
-/** Positive inside rock, negative in air; roughly meters near the surface. The centre is the origin. */
-export function planetDensity(x: number, y: number, z: number): number {
+/** Positive inside rock, negative in air; roughly meters near the surface. The centre is the origin.
+ * Coarse cells (`step` in meters) get the plain ground: rock layers and caves are finer than they can show.
+ */
+export function planetDensity(x: number, y: number, z: number, step = 1): number {
   const distance = Math.hypot(x, y, z);
-  if (distance <= PLANET_RADIUS - MAX_DEPTH) return 1;
-  if (distance >= PLANET_RADIUS + MAX_HEIGHT) return -1;
+  const isCoarse = step > 4;
+  // the limits only hold for fine cells: coarse ones need the true distance to place their vertices
+  if (!isCoarse && distance <= PLANET_RADIUS - MAX_DEPTH) return 1;
+  if (!isCoarse && distance >= PLANET_RADIUS + MAX_HEIGHT) return -1;
+  if (distance === 0) return PLANET_RADIUS;
 
   const scale = PLANET_RADIUS / distance;
   const at = ground(x * scale, y * scale, z * scale);
   let value = PLANET_RADIUS + at.height - distance;
+  if (isCoarse) return value;
   if (at.rock > 0 && Math.abs(value) < 14) {
     // layered rock: ledges and overhangs that differ from shell to shell
     value += (noise3(distance / 2.6, 0.5, 0.5, SEED + 11) * 2.2 + noise(x, y, z, 9, 12) * 1.4) * at.rock;

@@ -8,10 +8,10 @@ export interface BlockMesh {
 }
 
 /**
- * Surface nets on a cube of `size` cells of one meter, starting at `origin`. The game's mesher is bound
+ * Surface nets on a cube of `size` cells of `step` meters, starting at `origin`. The game's mesher is bound
  * to its flat chunks, so the planet demo has this small one.
  */
-export function meshBlock(origin: readonly [number, number, number], size: number, field: Field): BlockMesh {
+export function meshBlock(origin: readonly [number, number, number], size: number, field: Field, step = 1): BlockMesh {
   // one extra sample on both sides, so neighbouring blocks share their border vertices
   const width = size + 2;
   const stride = [1, width, width * width] as const;
@@ -21,7 +21,7 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
   for (let k = 0, at = 0; k < width; k++) {
     for (let j = 0; j < width; j++) {
       for (let i = 0; i < width; i++, at++) {
-        samples[at] = field(ox + i - 1, oy + j - 1, oz + k - 1);
+        samples[at] = field(ox + (i - 1) * step, oy + (j - 1) * step, oz + (k - 1) * step);
         if (samples[at]! > 0) solid++;
       }
     }
@@ -49,13 +49,13 @@ export function meshBlock(origin: readonly [number, number, number], size: numbe
         count++;
       }
     }
-    const px = ox - 1 + (cell % width) + x / count;
-    const py = oy - 1 + (Math.floor(cell / width) % width) + y / count;
-    const pz = oz - 1 + Math.floor(cell / (width * width)) + z / count;
+    const px = ox + ((cell % width) - 1 + x / count) * step;
+    const py = oy + ((Math.floor(cell / width) % width) - 1 + y / count) * step;
+    const pz = oz + (Math.floor(cell / (width * width)) - 1 + z / count) * step;
     positions.push(px, py, pz);
-    const nx = field(px - 0.5, py, pz) - field(px + 0.5, py, pz);
-    const ny = field(px, py - 0.5, pz) - field(px, py + 0.5, pz);
-    const nz = field(px, py, pz - 0.5) - field(px, py, pz + 0.5);
+    const nx = field(px - step / 2, py, pz) - field(px + step / 2, py, pz);
+    const ny = field(px, py - step / 2, pz) - field(px, py + step / 2, pz);
+    const nz = field(px, py, pz - step / 2) - field(px, py, pz + step / 2);
     const length = Math.hypot(nx, ny, nz) || 1;
     normals.push(nx / length, ny / length, nz / length);
     return (vertexOfCell[cell] = positions.length / 3 - 1);
@@ -92,3 +92,36 @@ const toMesh = (positions: number[], normals: number[], indices: number[]): Bloc
   normals: new Float32Array(normals),
   indices: new Uint32Array(indices),
 });
+
+/**
+ * Hangs a strip below every open rim, which hides the gaps between blocks of different cell sizes.
+ * `depth` is how far it reaches against the normal.
+ */
+export function addSkirt({ positions, normals, indices }: BlockMesh, depth: number): BlockMesh {
+  const edges = new Set<string>();
+  const corners = (t: number): [number, number][] => [0, 1, 2].map((e) => [indices[t + e]!, indices[t + ((e + 1) % 3)]!]);
+  for (let t = 0; t < indices.length; t += 3) for (const [a, b] of corners(t)) edges.add(`${a},${b}`);
+
+  const allPositions = Array.from(positions), allNormals = Array.from(normals), allIndices = Array.from(indices);
+  const lowered = new Map<number, number>();
+  const lower = (v: number): number => {
+    let below = lowered.get(v);
+    if (below === undefined) {
+      below = allPositions.length / 3;
+      for (let a = 0; a < 3; a++) {
+        allPositions.push(positions[v * 3 + a]! - normals[v * 3 + a]! * depth);
+        allNormals.push(normals[v * 3 + a]!);
+      }
+      lowered.set(v, below);
+    }
+    return below;
+  };
+  for (let t = 0; t < indices.length; t += 3) {
+    for (const [a, b] of corners(t)) {
+      if (edges.has(`${b},${a}`)) continue;
+      const belowA = lower(a), belowB = lower(b);
+      allIndices.push(b, a, belowA, b, belowA, belowB);
+    }
+  }
+  return toMesh(allPositions, allNormals, allIndices);
+}

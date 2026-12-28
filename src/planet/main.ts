@@ -1,11 +1,10 @@
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
-  ACESFilmicToneMapping, BufferAttribute, BufferGeometry, Color, DirectionalLight, HemisphereLight,
-  Mesh, MeshStandardNodeMaterial, PerspectiveCamera, Scene, WebGPURenderer,
+  ACESFilmicToneMapping, Color, DirectionalLight, HemisphereLight,
+  MeshStandardNodeMaterial, PerspectiveCamera, Scene, WebGPURenderer,
 } from 'three/webgpu';
-import { planetBlocks } from './blocks';
-import { PLANET_RADIUS } from './field';
-import type { BuiltBlock } from './planet-worker';
+import { MAX_HEIGHT, PLANET_RADIUS } from './field';
+import { createStreaming } from './streaming';
 
 async function start(): Promise<void> {
   const progress = document.querySelector<HTMLElement>('#progress')!;
@@ -22,8 +21,13 @@ async function start(): Promise<void> {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.enablePan = false;
-  controls.minDistance = PLANET_RADIUS * 1.4;
-  controls.maxDistance = PLANET_RADIUS * 8;
+  // zoom by the height above the ground, so it stays fine near it
+  controls.enableZoom = false;
+  renderer.domElement.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const height = (camera.position.length() - PLANET_RADIUS) * Math.exp(event.deltaY * 0.0015);
+    camera.position.setLength(PLANET_RADIUS + Math.min(PLANET_RADIUS * 6, Math.max(MAX_HEIGHT + 20, height)));
+  }, { passive: false });
 
   // the sun travels with the viewer, from the side, so no part of the planet stays dark
   const sun = new DirectionalLight(0xfff0d8, 2.6);
@@ -39,37 +43,17 @@ async function start(): Promise<void> {
   };
   window.addEventListener('resize', resize);
   resize();
+  const streaming = createStreaming(new MeshStandardNodeMaterial({ roughness: 0.95, vertexColors: true }));
+  scene.add(streaming.root);
+
   renderer.setAnimationLoop(() => {
+    // the nearer the ground, the slower the turning
+    controls.rotateSpeed = Math.min(1, (camera.position.length() - PLANET_RADIUS) / PLANET_RADIUS);
     controls.update();
+    streaming.update(camera.position.toArray());
+    progress.textContent = streaming.progress < 1 ? `${Math.round(streaming.progress * 100)} %` : '';
     renderer.render(scene, camera);
   });
-
-  const material = new MeshStandardNodeMaterial({ roughness: 0.95, vertexColors: true });
-  const blocks = planetBlocks();
-  const total = blocks.length;
-  let done = 0;
-  for (let n = Math.max(1, Math.min(8, navigator.hardwareConcurrency - 1)); n > 0; n--) {
-    const worker = new Worker(new URL('./planet-worker.ts', import.meta.url), { type: 'module' });
-    const next = (): void => {
-      const origin = blocks.pop();
-      if (origin) worker.postMessage(origin);
-      else worker.terminate();
-    };
-    worker.onmessage = ({ data }: MessageEvent<BuiltBlock>) => {
-      if (data.indices.length > 0) {
-        const geometry = new BufferGeometry();
-        geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
-        geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
-        geometry.setAttribute('color', new BufferAttribute(data.colors, 3));
-        geometry.setIndex(new BufferAttribute(data.indices, 1));
-        scene.add(new Mesh(geometry, material));
-      }
-      done++;
-      progress.textContent = done < total ? `${Math.round((done / total) * 100)} %` : '';
-      next();
-    };
-    next();
-  }
 }
 
 void start();

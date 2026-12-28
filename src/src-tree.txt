@@ -103,7 +103,8 @@ src/
 │   ├── field.test.ts
 │   ├── field.ts
 │   ├── main.ts
-│   └── planet-worker.ts
+│   ├── planet-worker.ts
+│   └── streaming.ts
 ├── player/
 │   ├── weapon-models/
 │   │   ├── kit.ts

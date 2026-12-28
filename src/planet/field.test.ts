@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planetBlocks, BLOCK_SIZE } from './blocks';
+import { planetBlocks, BLOCK_CELLS } from './blocks';
 import { MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS, planetDensity } from './field';
 
 describe('planet', () => {
@@ -18,11 +18,13 @@ describe('planet', () => {
     }
   });
 
-  it('covers the whole surface with blocks', () => {
-    const blocks = planetBlocks();
-    const holds = (p: number[]): boolean => blocks.some((o) => o.every((low, a) => p[a]! >= low && p[a]! < low + BLOCK_SIZE));
-    expect(holds([0, PLANET_RADIUS, 0])).toBe(true);
-    expect(holds([-60, -60, -60])).toBe(true);
-    expect(holds([0, 0, 0])).toBe(false);
+  it('covers each place of the surface with exactly one block, fine near the viewer', () => {
+    const blocks = planetBlocks([0, PLANET_RADIUS + 50, 0]);
+    const holding = (p: number[]) => blocks.filter(({ origin, step }) =>
+      origin.every((low, a) => p[a]! >= low && p[a]! < low + BLOCK_CELLS * step));
+    expect(holding([1, PLANET_RADIUS, 1]).map((b) => b.step)).toEqual([1]);
+    expect(holding([1, -PLANET_RADIUS, 1])).toHaveLength(1);
+    expect(holding([1, -PLANET_RADIUS, 1])[0]!.step).toBeGreaterThan(8);
+    expect(holding([0, 0, 0])).toHaveLength(0);
   });
 });
