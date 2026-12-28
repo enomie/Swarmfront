@@ -1,9 +1,10 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Box3, Group, Line3, Sphere, Vector3 } from 'three/webgpu';
+import { Box3, Color, Group, Line3, Sphere, Vector3 } from 'three/webgpu';
 import {
-  capsulePose, createFall, growPlant, hitPlant, movePlant, placeLeaves, placeOrgans, turnPlant, woodCapsules,
-  type Fall, type GrownPlant,
+  capsulePose, createFall, growPlant, hitOrgan, hitPlant, movePlant, organsWithin, placeLeaves, placeOrgans, removeOrgans,
+  turnPlant, woodCapsules, type Fall, type GrownPlant, type PlantOrgan,
 } from '../spider-vendor/plants/core';
+import { createJuice } from '../spider-vendor/plants/render/juice';
 import { createPlantField, plantFieldSteps, stemMaterials, type FieldPlant, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
 import { createSplinters } from '../spider-vendor/plants/render/splinters';
 import { FALL_GRAVITY, PLANT } from '../shared/config';
@@ -23,6 +24,8 @@ const CHIPS = { hit: 6, break: 20 };
 const UNDERMINED = 0.7;
 /** how far below a falling piece the ground is looked for */
 const REACH = 60;
+/** how far a fruit can hang beyond the wood */
+const FRUIT_REACH = 1;
 
 /** growing costs far more than copying, so a few forms of each species are grown once */
 function growVariants(name: PlantSpeciesName): GrownPlant[] {
@@ -67,7 +70,8 @@ interface Falling {
 export interface PlantStrike {
   distance: number;
   point: Vector3;
-  /** one shot into the wood */
+  isFruit: boolean;
+  /** one shot into the wood or the fruit */
   strike(): void;
 }
 
@@ -112,6 +116,27 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
   const splinters = createSplinters((x, z) => groundBelow(x, floorFrom, z, -Infinity), { gravity: FALL_GRAVITY, color: PLANT.splinterColor });
   let floorFrom = 0;
   root.add(splinters.root);
+
+  const juice = createJuice((x, y, z) => {
+    const hit = world.castRayAndGetNormal(
+      aimRay(ray, { x, y: y + 0.2, z }), REACH, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, undefined, isNotPlant,
+    );
+    return hit && { height: y + 0.2 - hit.timeOfImpact, normal: new Vector3(hit.normal.x, hit.normal.y, hit.normal.z) };
+  }, { gravity: FALL_GRAVITY });
+  root.add(juice.root);
+  /** fruits burst since the drawn field was begun, hidden again in the field of this build */
+  let burstOrgans: { key: object; organ: PlantOrgan; until: number }[] = [];
+  const burstAt = new Vector3(), juiceColor = new Color();
+
+  const splash = (organs: readonly PlantOrgan[], along?: Vector3): void => {
+    const drops = Math.max(1, Math.floor(juice.capacity / Math.max(1, organs.length)));
+    for (const { position, size, color } of organs) {
+      // a fruit lying on the ground may reach into it; its juice starts above
+      const floor = groundBelow(position.x, position.y + 2, position.z, -Infinity);
+      burstAt.copy(position).setY(Math.max(position.y, floor + size / 2));
+      juice.burst(burstAt, size, juiceColor.set(color), along, drops);
+    }
+  };
 
   const fieldPlant = (species: PlantSpeciesName, { nodes, leaves, organs }: GrownPlant): FieldPlant => {
     const { definition: { settings, shape } } = PLANT_SPECIES[species];
@@ -166,6 +191,20 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
     isDirty = true;
   };
 
+  /** fruits of the standing wood burst */
+  const burst = (tree: Tree, organs: readonly PlantOrgan[], along: Vector3): void => {
+    const { plant } = tree.wreck;
+    if (!plant || organs.length === 0) return;
+    splash(organs, along);
+    tree.wreck.plant = removeOrgans(plant, organs);
+    wrecks.set(keyOf(tree.spot), tree.wreck);
+    for (const organ of organs) {
+      drawn?.hideOrgan(drawnKeys.indexOf(tree), organ);
+      for (const standIn of standIns) if (standIn.owner === tree) standIn.mesh.hideOrgan(0, organ);
+      burstOrgans.push({ key: tree, organ, until: builds + 1 });
+    }
+  };
+
   const addStandIn = (owner: object, mesh: PlantMesh, object: Group = mesh.object): void => {
     root.add(object);
     standIns.push({ owner, mesh, object, until: builds + 1 });
@@ -182,7 +221,11 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
 
   /** the piece has landed: from here on it is part of the wreck */
   const lay = ({ tree, piece, fall, pivot, mesh }: Falling): void => {
-    const lying = { plant: turnPlant(piece.plant, fall.about, fall.turn, fall.position), isRooted: piece.isRooted };
+    // its fruits burst as it comes down
+    const turned = turnPlant(piece.plant, fall.about, fall.turn, fall.position);
+    splash(turned.organs ?? []);
+    for (const organ of piece.plant.organs ?? []) mesh.hideOrgan(0, organ);
+    const lying = { plant: removeOrgans(turned, turned.organs ?? []), isRooted: piece.isRooted };
     tree.wreck.pieces.push(lying);
     addStandIn(lying, mesh, pivot);
     refresh(tree);
@@ -191,7 +234,10 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
   const startFall = (tree: Tree, piece: LyingPiece, push: Vector3, wait: number): void => {
     const { nodes } = piece.plant;
     splinters.burst(nodes[0]!.position, push, nodes[0]!.radius, CHIPS.break);
-    if (nodes.length < PLANT.pieceNodes) return;
+    if (nodes.length < PLANT.pieceNodes) {
+      splash(piece.plant.organs ?? [], push);
+      return;
+    }
     const top = nodes[0]!.position.y + 1;
     const fall = createFall(nodes, {
       groundAt: (x, z) => groundBelow(x, top, z, tree.spot.position.y),
@@ -243,6 +289,8 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
       if (until <= builds) hidden.delete(key);
       else if (keys.includes(key)) next?.hide(keys.indexOf(key));
     }
+    burstOrgans = burstOrgans.filter(({ until }) => until > builds);
+    for (const { key, organ } of burstOrgans) next?.hideOrgan(keys.indexOf(key), organ);
     dropStandIns((standIn) => standIn.until <= builds);
     if (next) root.add(next.object);
   };
@@ -321,10 +369,12 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
       const point = new Vector3(), push = new Vector3();
       for (const crater of craters) {
         point.set(crater.x, crater.y, crater.z);
+        juice.clear(point, crater.radius);
         for (const patch of patches.values()) {
           for (const tree of patch.trees) {
-            if (tree.bounds.distanceToPoint(point) > crater.radius) continue;
+            if (tree.bounds.distanceToPoint(point) > crater.radius + FRUIT_REACH) continue;
             push.copy(tree.spot.position).sub(point).setY(0).normalize();
+            burst(tree, organsWithin(tree.wreck.plant?.organs ?? [], point, crater.radius), push);
             for (const piece of clearPieces(tree.wreck, point, crater.radius)) {
               hide(piece);
               wrecks.set(keyOf(tree.spot), tree.wreck);
@@ -354,8 +404,13 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
       for (const { trees } of patches.values()) {
         for (const tree of trees) {
           const { center, radius } = tree.bounds;
-          if (axis.closestPointToPoint(center, true, onAxis).distanceToSquared(center) > radius * radius) continue;
+          if (axis.closestPointToPoint(center, true, onAxis).distanceTo(center) > radius + FRUIT_REACH) continue;
           const { plant, pieces } = tree.wreck;
+          const fruit = plant && hitOrgan(plant.organs ?? [], origin, direction, MARGIN);
+          if (fruit && fruit.distance <= length && (!best || fruit.distance < best.distance)) {
+            const along = direction.clone();
+            best = { distance: fruit.distance, point: fruit.point, isFruit: true, strike: () => burst(tree, [fruit.organ], along) };
+          }
           for (const part of [plant, ...pieces.map((piece) => piece.plant)]) {
             const hit = part && hitPlant(part.nodes, origin, direction, MARGIN);
             if (!part || !hit || hit.distance > length || (best && hit.distance >= best.distance)) continue;
@@ -363,6 +418,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
             best = {
               distance: hit.distance,
               point: hit.point,
+              isFruit: false,
               strike: () => {
                 const thickness = part.nodes[hit.node]!.baseRadius;
                 floorFrom = hit.point.y + 1;
@@ -387,6 +443,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
         one.pivot.quaternion.copy(one.fall.turn);
       }
       splinters.update(seconds);
+      juice.update(seconds);
       if (!building && (isDirty || centerX !== drawnX || centerZ !== drawnZ)) rebuild(centerX, centerZ);
       const step = building?.next();
       if (!step?.done) return;

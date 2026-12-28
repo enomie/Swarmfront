@@ -148,6 +148,7 @@ src/
 │   │       ├── bark.ts
 │   │       ├── fade.ts
 │   │       ├── impostor.ts
+│   │       ├── juice.ts
 │   │       ├── leaf-geometry.ts
 │   │       ├── organ-geometry.ts
 │   │       ├── plant-field.ts

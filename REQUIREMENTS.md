@@ -25,6 +25,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The great tree carries pale glowing round fruits. The medium tree looks alike, has violet-red fruits and spreads out more horizontally. The small tree, for the smallest spider, has blue fruits that are pressed flat a little, an umbrella shaped crown and a dark beige trunk.
 - Plants have joint balls at every joint, flush with the stem: same edges, no bulge. Their stems look as good as in `spider`.
 - Broken plants show no splinters at the break; the joint ball closes it.
+- Fruits burst when hit, by shots, rockets or the fall of their branch, into small balls that land on the terrain; the splats disappear again. This costs hardly any draw calls.
 - A hit breaks a plant where it struck: only the hit piece vanishes, what was above it falls, the rest stays standing.
 - Thick stems and limbs of plants are solid; thin parts are walked through.
 - A plant whose ground is blasted away falls.

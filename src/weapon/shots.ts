@@ -65,7 +65,8 @@ export function createShots(rapier: typeof RAPIER, world: RAPIER.World, impacts:
         if (wood) {
           round.spec = null;
           tracer.visible = false;
-          impacts.wood(wood.point, normal.copy(direction).negate(), spec.isAutomatic ? 1 : 0.8);
+          // a fruit only bursts into its juice
+          if (!wood.isFruit) impacts.wood(wood.point, normal.copy(direction).negate(), spec.isAutomatic ? 1 : 0.8);
           wood.strike();
           continue;
         }
