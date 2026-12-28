@@ -26,6 +26,12 @@ function layered(x: number, y: number, z: number, distance: number, across: numb
 /** x, y, z seen from the centre of the planet */
 export type Position = readonly [number, number, number];
 
+export interface Density {
+  (x: number, y: number, z: number): number;
+  /** may prove that a box holds no rock, which saves sampling it */
+  isAllAir?: (low: Position, high: Position) => boolean;
+}
+
 interface Ground {
   /** ground height above the sand level, before rock layers and caves */
   height: number;

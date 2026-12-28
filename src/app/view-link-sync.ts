@@ -7,7 +7,7 @@ const WRITE_EVERY_MS = 500;
 interface Viewer {
   input: Input;
   camera: PerspectiveCamera;
-  walker: { position: Vector3; teleport: (x: number, y: number, z: number) => void };
+  walker: { position: Vector3; teleport: (x: number, y: number, z: number) => void; heading: (yaw: number) => number };
   isFlying: () => boolean;
   setFlying: (isFlying: boolean) => void;
 }
@@ -28,7 +28,7 @@ export function syncViewLink({ input, camera, walker, isFlying, setFlying }: Vie
   // replacing the entry neither fills the history nor fires hashchange
   setInterval(() => {
     const { x, y, z } = isFlying() ? camera.position : walker.position;
-    const link = formatViewLink({ x, y, z, yaw: input.look.yaw, pitch: input.look.pitch, isFlying: isFlying() });
+    const link = formatViewLink({ x, y, z, yaw: isFlying() ? input.look.yaw : walker.heading(input.look.yaw), pitch: input.look.pitch, isFlying: isFlying() });
     if (link !== location.hash) history.replaceState(null, '', link);
   }, WRITE_EVERY_MS);
 }

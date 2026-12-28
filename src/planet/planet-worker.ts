@@ -1,7 +1,6 @@
 import { meshBlock } from './block-mesh';
 import { BLOCK_CELLS, type Block } from './blocks';
-import { isAllAir, planetDensity } from './density';
-import type { Density } from './density-slope';
+import { isAllAir, planetDensity, type Density } from './density';
 import { addSkirt } from './skirt';
 
 self.onmessage = ({ data: { origin, step } }: MessageEvent<Block>) => {

@@ -1,5 +1,4 @@
-import type { Density } from './density-slope';
-import { MAX_DEPTH, PLANET_RADIUS, type Position } from './density';
+import { MAX_DEPTH, PLANET_RADIUS, type Position, type Density } from './density';
 import type { SampleCube } from './remove-floating';
 import { SMOOTH_MARGIN, smoothCube } from './smooth-density';
 import { thicken, THICKEN_MARGIN } from './thicken';

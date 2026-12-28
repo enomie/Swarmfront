@@ -1,5 +1,4 @@
-import type { Density } from './density-slope';
-import type { Position } from './density';
+import type { Density, Position } from './density';
 import { removeFloating } from './remove-floating';
 import { sampleBlock, sampleCube } from './sample-block';
 

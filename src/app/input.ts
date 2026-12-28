@@ -1,7 +1,7 @@
 import { LOOK_SPEED } from '../shared/config';
 
 /** Keyboard state and mouse look. Click locks the mouse; dragging looks around without a lock. */
-export function createInput(canvas: HTMLElement) {
+export function createInput(canvas: HTMLElement, isLooking: () => boolean = () => true) {
   const keys = new Set<string>();
   const presses: ((code: string) => void)[] = [];
   const wheels: ((step: number) => void)[] = [];
@@ -26,6 +26,7 @@ export function createInput(canvas: HTMLElement) {
   document.addEventListener('pointerlockerror', refuse);
   // mouse events: a second button held at the same time sends no pointerdown
   canvas.addEventListener('mousedown', (event) => {
+    if (!isLooking()) return;
     isDragging = true;
     if (document.pointerLockElement === canvas || isLockRefused) {
       if (event.button === 0) isButtonDown = true;
@@ -54,7 +55,7 @@ export function createInput(canvas: HTMLElement) {
     { passive: false },
   );
   window.addEventListener('pointermove', (event) => {
-    if (!isDragging && document.pointerLockElement !== canvas) return;
+    if (!isLooking() || (!isDragging && document.pointerLockElement !== canvas)) return;
     look.yaw -= event.movementX * LOOK_SPEED * sensitivity;
     look.pitch = Math.max(-1.5, Math.min(1.5, look.pitch - event.movementY * LOOK_SPEED * sensitivity));
   });

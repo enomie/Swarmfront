@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
-import { BoxGeometry, Group, Mesh } from 'three';
+import { BoxGeometry, Group, Mesh, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BLOCK_CELLS } from './blocks';
 import { createGroundColliders } from './ground-colliders';
@@ -41,6 +41,16 @@ describe('ground colliders', () => {
     const far = setUp(block(1));
     far.colliders.update([500, 1902, 5]);
     expect(far.ground()).toBeNull();
+  });
+
+  it('makes near boulders solid and lets far ones go', () => {
+    const { world, colliders, ground } = setUp();
+    const points = new BoxGeometry(2, 2, 2).translate(5, 1902, 5).getAttribute('position').array as Float32Array;
+    const boulder = { center: new Vector3(5, 1902, 5), points };
+    colliders.update([5, 1904, 5], [boulder]);
+    expect(ground()).toBeCloseTo(1903, 2);
+    colliders.update([500, 1904, 5], [boulder]);
+    expect(world.colliders.len()).toBe(0);
   });
 
   it('takes a collider away when its block goes or is left behind', () => {

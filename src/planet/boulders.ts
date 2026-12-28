@@ -6,7 +6,6 @@ import { SEED } from '../shared/config';
 import { random } from '../terrain/noise';
 import { BOULDER_KINDS, boulderSurface, LOOKS, type BoulderKind } from '../world/boulder-shapes';
 import { ground, PLANET_RADIUS } from './density';
-import type { Obstacle } from './walker';
 import { groundBelow } from './ground-query';
 
 type Cell = [number, number, number];
@@ -64,6 +63,12 @@ function restingPlace(terrain: Object3D, direction: Vector3, width: number): Vec
 }
 
 /** a placed boulder, kept so its place is only searched once */
+/** a boulder that cannot be walked through: the corners of its shape, seen from the centre of the planet */
+export interface Obstacle {
+  center: Vector3;
+  points: Float32Array;
+}
+
 interface Boulder {
   kind: BoulderKind;
   matrix: Matrix4;
@@ -103,8 +108,8 @@ export function createBoulders(material: Material, terrain: Object3D) {
     at.addScaledVector(direction, half[1] * 0.4);
     const boulder: Boulder = { kind, matrix: new Matrix4().compose(at, turn, new Vector3(size, size, size)) };
     if (kind !== 'rubble') {
-      const axis = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z).applyQuaternion(turn);
-      boulder.obstacle = { position: at, axes: [axis(1, 0, 0), axis(0, 1, 0), axis(0, 0, 1)], half };
+      const shape = meshes[kind].geometry.getAttribute('position').clone().applyMatrix4(boulder.matrix);
+      boulder.obstacle = { center: at, points: shape.array as Float32Array };
     }
     group.push(boulder);
     return true;

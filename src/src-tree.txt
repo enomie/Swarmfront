@@ -103,7 +103,6 @@ src/
 │   ├── blocks.ts
 │   ├── boulders.ts
 │   ├── controls.ts
-│   ├── density-slope.ts
 │   ├── density.test.ts
 │   ├── density.ts
 │   ├── ground-colliders.test.ts
@@ -124,9 +123,7 @@ src/
 │   ├── start-place.ts
 │   ├── streaming.ts
 │   ├── thicken.test.ts
-│   ├── thicken.ts
-│   ├── walker.test.ts
-│   └── walker.ts
+│   └── thicken.ts
 ├── player/
 │   ├── weapon-models/
 │   │   ├── kit.ts
@@ -156,6 +153,7 @@ src/
 │   ├── sway.test.ts
 │   ├── sway.ts
 │   ├── view-model.ts
+│   ├── walker.test.ts
 │   └── walker.ts
 ├── shared/
 │   ├── config.ts
