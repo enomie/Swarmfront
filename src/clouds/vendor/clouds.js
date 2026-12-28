@@ -144,7 +144,7 @@ export function createClouds(renderer, options = {}) {
   const march = Fn(() => {
     const clip = vec4(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2)), 0.5, 1);
     const far = unproject.mul(clip);
-    const direction = normalize(far.xyz.div(far.w).sub(eye)).toVar();
+    const direction = normalize(far.xyz.div(far.w)).toVar();
     const from = eye.sub(centre).toVar();
     const range = span(from, direction).toVar();
     const result = vec4(0).toVar();
@@ -199,7 +199,7 @@ export function createClouds(renderer, options = {}) {
   // the layer as it is drawn into the scene: for any camera at the eye, so also through a scope
   const view = normalize(positionWorld.sub(cameraPosition));
   const clouds = Fn(() => {
-    const point = project.mul(vec4(eye.add(view.mul(1000)), 1));
+    const point = project.mul(vec4(view, 1));
     const ndc = point.xy.div(point.w);
     const at = vec2(ndc.x.mul(0.5).add(0.5), float(0.5).sub(ndc.y.mul(0.5)));
     return texture(target.texture, at).mul(strength);
@@ -229,7 +229,7 @@ export function createClouds(renderer, options = {}) {
   mesh.matrixAutoUpdate = false;
   mesh.matrixWorldAutoUpdate = false;
 
-  const size = new Vector2();
+  const size = new Vector2(), rotation = new Matrix4();
   return {
     /** add this to the scene */
     mesh,
@@ -244,8 +244,10 @@ export function createClouds(renderer, options = {}) {
       renderer.getDrawingBufferSize(size).multiplyScalar(set.resolution).ceil();
       if (size.x !== target.width || size.y !== target.height) target.setSize(size.x, size.y);
       eye.value.setFromMatrixPosition(camera.matrixWorld);
-      project.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-      unproject.value.copy(project.value).invert();
+      // turned but not moved: with the eye's place in them, single precision on the GPU shakes the rays by pixels
+      rotation.extractRotation(camera.matrixWorld);
+      project.value.copy(rotation).transpose().premultiply(camera.projectionMatrix);
+      unproject.value.multiplyMatrices(rotation, camera.projectionMatrixInverse);
       pixel.value = 2 / (camera.projectionMatrix.elements[5] * size.y);
       const previous = renderer.getRenderTarget();
       renderer.setRenderTarget(target);
