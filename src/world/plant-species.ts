@@ -29,7 +29,9 @@ const TREE_SCALE = 5.7;
 
 /** the broadleaf tree of the plant system, withered like an old olive tree: slim, gnarled and finely branched */
 const olive = (scale: number, settings: Partial<PlantSettings>, shape: Partial<PlantShape>): PlantSpecies => species(scale, true,
-  { height: 0.6, branching: 0.52, gnarl: 0.5, growthDirection: 0.25, branchAngle: 55, thickness: 1.5, ballSize: 1,
+  { height: 0.6, branching: 0.52, gnarl: 0.5, growthDirection: 0.25, branchAngle: 55, thickness: 1.5,
+    // just inside the wood: the joint balls fill kinks and forks without bulging
+    ballSize: 0.65,
     crownStart: 0.25, crownShape: 'round', lignification: 1, ...settings },
   { irregularity: 0.8, isFruitAtTips: true, stemGirth: 3.5, bark: 'sand', ...shape });
 

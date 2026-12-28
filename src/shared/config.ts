@@ -60,8 +60,6 @@ export const PLANT = {
   /** part of the chunks with a tree, and what it keeps free */
   treeShare: 0.12,
   treeRoom: 7,
-  /** sides of a stem piece */
-  sides: 5,
   /** ground at least this level */
   flatness: 0.85,
   /** kept free around the foot */

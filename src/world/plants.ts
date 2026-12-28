@@ -15,6 +15,8 @@ import { placePlants, type PlantSpot } from './plant-placement';
 import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from './plant-species';
 import { aimRay } from './rays';
 
+/** smooth stems with a ball at every joint */
+const DRAWN = { isJointed: true };
 /** how much wider than grown the wood can be hit */
 const MARGIN = 0.03;
 /** chips of a hit, and of a break */
@@ -199,7 +201,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
       // only the heavy wood carries it, or it would stand on its branches as on stilts
       minRadius: Math.max(PLANT.solidRadius, nodes[0]!.radius * PLANT.bearing),
     });
-    const mesh = createPlantField([fieldPlant(tree.spot.species, piece.plant)], { sides: PLANT.sides });
+    const mesh = createPlantField([fieldPlant(tree.spot.species, piece.plant)], DRAWN);
     const pivot = new Group();
     pivot.position.copy(fall.about);
     mesh.object.position.copy(fall.about).negate();
@@ -226,7 +228,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
     if (tree.wreck.plant !== before) {
       hide(tree);
       const { plant } = tree.wreck;
-      if (plant) addStandIn(tree, createPlantField([fieldPlant(tree.spot.species, plant)], { sides: PLANT.sides }));
+      if (plant) addStandIn(tree, createPlantField([fieldPlant(tree.spot.species, plant)], DRAWN));
     }
     refresh(tree);
     for (const piece of broken) startFall(tree, piece, push, piece.isRooted ? UNDERMINED : 0);
@@ -269,7 +271,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
       }
     }
     if (list.length === 0) show(null, []);
-    else building = plantFieldSteps(list, { sides: PLANT.sides });
+    else building = plantFieldSteps(list, DRAWN);
   };
 
   const axis = new Line3(), onAxis = new Vector3(), end = new Vector3();
