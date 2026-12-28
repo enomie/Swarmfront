@@ -4,7 +4,7 @@ import { noise3 } from '../terrain/noise';
 import { createLattice } from './lattice';
 
 /** radius of the sand level */
-export const PLANET_RADIUS = 1900;
+export const PLANET_RADIUS = 7000;
 /** nothing is higher above the sand level */
 export const MAX_HEIGHT = 54;
 /** below this depth the planet is solid, so it has no inner surfaces */
