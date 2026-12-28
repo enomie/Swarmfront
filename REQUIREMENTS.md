@@ -6,11 +6,12 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 ## Purpose
 
 - The game is called Swarmfront.
-- A first person shooter in an endless canyon landscape: futuristic human soldiers against spiders and other creatures.
+- The world of the game is a very large round planet with a canyon landscape and caves; the old flat landscape lives on as a demo on its own page.
+- A first person shooter on that planet: futuristic human soldiers against spiders and other creatures.
 
 ## Features
 
-- Endless landscape with mountains and canyons, mostly sandy colors.
+- Landscape with mountains and canyons, mostly sandy colors, going round the whole planet.
 - Generated rock never floats in the air; rock bridges and thin slabs have a minimum thickness.
 - Mountain walls have no terrain steps.
 - Rock walls have no thin skins, pinholes or narrow tears; cave openings are rounded generously.
@@ -70,12 +71,12 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - An indestructible base layer remains at the very bottom.
 - Impact effects and marks sit on the holes, never in mid air.
 
-## Planet demo
+## Planet
 
-- A demo of the landscape with its caves as a whole round planet, on its own page, independent of the game, which it must not break.
-- Built in stages, each looked at before the next: first turn and zoom the planet, then walk on it with gravity to the centre, then mood (sand colors, sun, sky, day and night).
+- Walking on it, gravity points to its centre.
+- Mood: sand colors, sun, sky, day and night.
 - The planet is very large.
-- Near the ground the planet looks like the flat landscape of the game, in the same detail.
+- Near the ground the planet looks like the flat landscape, in the same detail.
 
 ## Audio
 
