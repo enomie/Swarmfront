@@ -1,4 +1,4 @@
-import { BufferAttribute, type BufferGeometry, type Mesh, type Object3D, type Vector3 } from 'three';
+import { BufferAttribute, Vector3, type BufferGeometry, type Mesh, type Object3D } from 'three';
 import { FOOTPRINT } from '../shared/config';
 import type { BlastLog, Dent } from '../terrain/blasts';
 import { createDenter } from '../terrain/dents';
@@ -12,9 +12,13 @@ interface Dented {
   prints: LoggedPrint[];
 }
 
+/** how far the viewer goes before prints are looked for again, in meters */
+const LOOK_AGAIN = 1;
+
 /**
  * Presses the holes of shots and the near footprints into the finest drawn blocks. A block that is built
- * anew gets its holes again.
+ * anew gets its holes again. Nothing is done until there are
+ * new blasts, prints or blocks, or the viewer has moved.
  */
 export function createBlockDents(terrain: Object3D, blasts: BlastLog, footprints: FootprintLog) {
   const blocks = new Map<Mesh, Dented>();
@@ -38,8 +42,21 @@ export function createBlockDents(terrain: Object3D, blasts: BlastLog, footprints
     old.dispose();
   };
 
+  let isStale = true;
+  const markStale = (): void => {
+    isStale = true;
+  };
+  terrain.addEventListener('childadded', markStale);
+  terrain.addEventListener('childremoved', markStale);
+  let seenBlasts = 0, seenPrints = -1;
+  const lookedFrom = new Vector3();
+
   return {
     update(viewer: Vector3): void {
+      const isNothingNew = !isStale && blasts.all.length === seenBlasts && footprints.version() === seenPrints;
+      if (isNothingNew && lookedFrom.distanceTo(viewer) < LOOK_AGAIN) return;
+      lookedFrom.copy(viewer);
+      seenBlasts = blasts.all.length;
       const drawn = new Set(terrain.children as Mesh[]);
       for (const [mesh, { prints }] of blocks) {
         if (drawn.has(mesh)) continue;
@@ -70,6 +87,9 @@ export function createBlockDents(terrain: Object3D, blasts: BlastLog, footprints
       }
       for (const print of taken) print.isPressed = true;
       if (taken.size > 0) footprints.touch();
+      seenPrints = footprints.version();
+      // more prints were waiting than are pressed at once
+      isStale = taken.size > 0 && near.length === FOOTPRINT.pressPerFrame;
     },
   };
 }
