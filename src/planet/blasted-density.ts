@@ -10,12 +10,9 @@ const isBedrock = (x: number, y: number, z: number): boolean => Math.hypot(x, y,
 
 /** the density of the planet for cells of `step` meters, with the craters blasted into it */
 export function blastedDensity(step: number, craters: readonly Crater[]): Density {
-  const plain = (x: number, y: number, z: number): number => planetDensity(x, y, z, step);
-  const change = craters.length === 0 || step > FINE_STEP
-    ? (value: number): number => value
-    : (value: number, x: number, y: number, z: number): number => carve(value, x, y, z, craters, isBedrock);
-  const density: Density = (x, y, z) => change(plain(x, y, z), x, y, z);
-  density.parts = { plain, change };
+  const density: Density = craters.length === 0 || step > FINE_STEP
+    ? (x, y, z) => planetDensity(x, y, z, step)
+    : (x, y, z) => carve(planetDensity(x, y, z, step), x, y, z, craters, isBedrock);
   // blasting only takes rock away, so what was all air still is
   if (step <= FINE_STEP) density.isAllAir = isAllAir;
   return density;

@@ -1,4 +1,6 @@
-import { MAX_DEPTH, PLANET_RADIUS, type Position, type Density, type Kept } from './density';
+import { BLAST } from '../shared/config';
+import type { Crater } from '../terrain/blasts';
+import { MAX_DEPTH, PLANET_RADIUS, type Position, type Density } from './density';
 import type { SampleCube } from './remove-floating';
 import { SMOOTH_MARGIN, smoothCube } from './smooth-density';
 import { thicken, THICKEN_MARGIN } from './thicken';
@@ -9,8 +11,6 @@ import { thicken, THICKEN_MARGIN } from './thicken';
  */
 export function sampleBlock(
   [ox, oy, oz]: Position, width: number, pad: number, density: Density, step: number,
-  /** filled on the first sampling, read on every later one */
-  kept?: Kept,
 ): Float32Array {
   /** thin walls and tears are only fine enough to see with small cells, thin lips only with the finest */
   const smoothing = step <= 4 ? SMOOTH_MARGIN : 0;
@@ -23,18 +23,10 @@ export function sampleBlock(
   const span = (wide - 1) * step;
   if (density.isAllAir?.(low, [low[0] + span, low[1] + span, low[2] + span])) return new Float32Array(width ** 3).fill(-1);
   let values: Float32Array = new Float32Array(wide ** 3);
-  const parts = kept && density.parts;
-  const isKnown = !!kept?.plain;
-  if (parts && !isKnown) kept.plain = new Float32Array(wide ** 3);
   for (let k = 0, at = 0; k < wide; k++) {
     for (let j = 0; j < wide; j++) {
       for (let i = 0; i < wide; i++, at++) {
-        const x = ox + (i - shift) * step, y = oy + (j - shift) * step, z = oz + (k - shift) * step;
-        if (!parts) values[at] = density(x, y, z);
-        else {
-          if (!isKnown) kept.plain![at] = parts.plain(x, y, z);
-          values[at] = parts.change(kept.plain![at]!, x, y, z);
-        }
+        values[at] = density(ox + (i - shift) * step, oy + (j - shift) * step, oz + (k - shift) * step);
       }
     }
   }
@@ -52,6 +44,39 @@ export function sampleBlock(
     }
   }
   return samples;
+}
+
+/** how far beyond a crater its change of the density still moves the surface, in cells */
+const BLEND = 4;
+
+/**
+ * Samples anew only where new craters can have changed something; `samples` are those of the block before them, and
+ * `density` has all craters in it.
+ */
+export function resample(
+  samples: Float32Array, origin: Position, width: number, pad: number, density: Density, step: number,
+  craters: readonly Crater[],
+): void {
+  for (const crater of craters) {
+    // the filters carry a change as far as their margins
+    const half = (crater.radius + BLAST.craterRoughness) / step + BLEND + SMOOTH_MARGIN + THICKEN_MARGIN;
+    const spans = [crater.x, crater.y, crater.z].map((at, axis) => {
+      const middle = (at - origin[axis]!) / step + pad;
+      return [Math.max(0, Math.floor(middle - half)), Math.min(width - 1, Math.ceil(middle + half))] as const;
+    });
+    if (spans.some(([from, to]) => from > to)) continue;
+    // sampling takes cubes: the longest span, moved inside the block
+    const edge = Math.max(...spans.map(([from, to]) => to - from + 1));
+    const [x, y, z] = spans.map(([from]) => Math.min(from, width - edge)) as [number, number, number];
+    const corner = [origin[0] + (x - pad) * step, origin[1] + (y - pad) * step, origin[2] + (z - pad) * step] as const;
+    const cube = sampleBlock(corner, edge, 0, density, step);
+    for (let k = 0; k < edge; k++) {
+      for (let j = 0; j < edge; j++) {
+        const row = edge * (j + edge * k);
+        samples.set(cube.subarray(row, row + edge), x + width * (y + j + width * (z + k)));
+      }
+    }
+  }
 }
 
 const isUniform = (values: Float32Array): boolean => {

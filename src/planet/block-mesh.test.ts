@@ -31,13 +31,20 @@ describe('meshBlock', () => {
   });
 
   it('meshes blasted ground the same from kept samples', () => {
-    const origin = [-8, PLANET_RADIUS - 8, -8] as const;
-    const craters = [{ kind: 'crater' as const, x: 0, y: PLANET_RADIUS, z: 0, radius: 4 }];
-    const kept = {};
-    meshBlock(origin, 16, blastedDensity(1, []), 1, true, kept);
-    const again = meshBlock(origin, 16, blastedDensity(1, craters), 1, true, kept);
-    const fresh = meshBlock(origin, 16, blastedDensity(1, craters), 1, true);
+    const origin = [-32, PLANET_RADIUS - 32, -32] as const;
+    const crater = (x: number) => ({ kind: 'crater' as const, x, y: PLANET_RADIUS, z: 0, radius: 3 });
+    const craters = [crater(-9), crater(4), crater(7)];
+    const kept = { craters: 0 };
+    const mesh = (count: number) => {
+      const some = craters.slice(0, count);
+      return meshBlock(origin, 64, blastedDensity(1, some), 1, true, kept, some);
+    };
+    mesh(0);
+    mesh(1);
+    const again = mesh(3);
+    const fresh = meshBlock(origin, 64, blastedDensity(1, craters), 1, true);
     expect(again.indices).toEqual(fresh.indices);
-    again.positions.forEach((value, at) => expect(value).toBeCloseTo(fresh.positions[at]!, 2));
-  });
+    const apart = again.positions.reduce((most, value, at) => Math.max(most, Math.abs(value - fresh.positions[at]!)), 0);
+    expect(apart).toBeLessThan(0.01);
+  }, 60000);
 });

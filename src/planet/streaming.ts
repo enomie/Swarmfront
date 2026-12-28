@@ -3,7 +3,7 @@ import { BLAST, type LodGrading } from '../shared/config';
 import type { BlastLog, Crater } from '../terrain/blasts';
 import { FINE_STEP } from './blasted-density';
 import { blockKey, distanceTo, planetBlocks, urgency, type Block } from './blocks';
-import type { BlockMesh } from './block-mesh';
+import type { BlockMesh, Kept } from './block-mesh';
 import type { Position } from './density';
 import type { BlockJob } from './planet-worker';
 
@@ -16,11 +16,11 @@ interface Built {
   mesh: Mesh | null;
   /** how many craters it was built with */
   craters: number;
-  /** its unchanged ground, for blocks near the viewer */
-  plain?: Float32Array;
+  /** what saves work on its next rebuild, for blocks near the viewer */
+  kept?: Kept;
 }
 
-/** finest blocks this near keep their unchanged ground, so a crater shows sooner, in meters */
+/** finest blocks this near keep what they are made of, so a crater shows sooner, in meters */
 const KEPT_REACH = 48;
 
 /** whether a crater changes a block, with the margin that smoothing reads beyond its border */
@@ -140,9 +140,9 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       const craters = cratersOf(block);
       current = { block, craters: craters.length, isUrgent };
       const isKept = block.step === 1 && distanceTo(block, viewer) <= KEPT_REACH;
-      worker.postMessage({ ...block, craters, isKept, plain: built.get(blockKey(block))?.plain } satisfies BlockJob);
+      worker.postMessage({ ...block, craters, isKept, kept: built.get(blockKey(block))?.kept } satisfies BlockJob);
     };
-    const receive = ({ data }: MessageEvent<BlockMesh | null>): void => {
+    const receive = ({ data }: MessageEvent<(BlockMesh & { kept?: Kept }) | null>): void => {
       if (!data) {
         isReady = true;
         next();
@@ -150,7 +150,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       }
       const { block, craters, isUrgent } = current!;
       const key = blockKey(block);
-      const result: Built = { block, craters, mesh: createMesh(data, block), plain: data.plain };
+      const result: Built = { block, craters, mesh: createMesh(data, block), kept: data.kept };
       current = undefined;
       if (isUrgent) {
         rebuilding.delete(key);
