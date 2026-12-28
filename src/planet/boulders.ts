@@ -73,18 +73,33 @@ export function createBoulders(material: Material) {
     }));
   };
 
+  /** adds the boulders of a cell behind those that are drawn */
+  const append = (cell: Cell): void => {
+    for (const { kind, matrix, obstacle } of placed.get(cell.join()) ?? []) {
+      const mesh = meshes[kind];
+      if (mesh.count >= CAPACITY) continue;
+      mesh.setMatrixAt(mesh.count++, matrix);
+      if (obstacle) obstacles.push(obstacle);
+    }
+  };
+
+  /** draws what `write` adds or replaces, sent to the GPU as one stretch of each kind */
+  const send = (write: () => void): void => {
+    const before = BOULDER_KINDS.map((kind) => meshes[kind].count);
+    write();
+    BOULDER_KINDS.forEach((kind, at) => {
+      const { count, instanceMatrix } = meshes[kind];
+      const from = before[at]!;
+      if (count === from) return;
+      instanceMatrix.addUpdateRange(from * 16, (count - from) * 16);
+      instanceMatrix.needsUpdate = true;
+    });
+  };
+
   const draw = (): void => {
     obstacles = [];
     for (const kind of BOULDER_KINDS) meshes[kind].count = 0;
-    for (const cell of wanted) {
-      for (const { kind, matrix, obstacle } of placed.get(cell.join()) ?? []) {
-        const mesh = meshes[kind];
-        if (mesh.count >= CAPACITY) continue;
-        mesh.setMatrixAt(mesh.count++, matrix);
-        if (obstacle) obstacles.push(obstacle);
-      }
-    }
-    for (const kind of BOULDER_KINDS) meshes[kind].instanceMatrix.needsUpdate = true;
+    send(() => wanted.forEach(append));
   };
 
   return {
@@ -124,8 +139,11 @@ export function createBoulders(material: Material) {
       wasComplete = isComplete;
       if (open.length === 0) return;
       const until = performance.now() + BUDGET;
-      while (open.length > 0 && performance.now() < until) fill(open.pop()!);
-      draw();
+      while (open.length > 0 && performance.now() < until) {
+        const cell = open.pop()!;
+        fill(cell);
+        send(() => append(cell));
+      }
     },
   };
 }

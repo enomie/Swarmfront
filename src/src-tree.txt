@@ -160,6 +160,7 @@ src/
 │   ├── blocks.ts
 │   ├── boulder-spots.test.ts
 │   ├── boulder-spots.ts
+│   ├── boulders.test.ts
 │   ├── boulders.ts
 │   ├── cells.ts
 │   ├── controls.ts
