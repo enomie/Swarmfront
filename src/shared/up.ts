@@ -8,6 +8,8 @@ let isRound = false;
 
 export const makeWorldRound = (value = true): void => void (isRound = value);
 
+export const isWorldRound = (): boolean => isRound;
+
 interface Point {
   x: number;
   y: number;

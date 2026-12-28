@@ -16,6 +16,7 @@ import { createViewModel } from './player/view-model';
 import { createArsenal, cycleWeapon, reloadWeapon, selectWeapon, switchLower, updateArsenal, WEAPON_IDS } from './weapon/arsenal';
 import { createRockets } from './weapon/rockets';
 import { createScope } from './weapon/scope';
+import { createBlastLog, type Crater } from './terrain/blasts';
 import { createShots } from './weapon/shots';
 import { createDust, DUST_CAVE, DUST_SAND } from './world/dust';
 import { createFootprintLog } from './world/footprint-log';
@@ -27,8 +28,9 @@ import { parseViewLink } from './app/view-link';
 import { syncViewLink } from './app/view-link-sync';
 import { landingPose } from './player/landing';
 import { createWalker } from './player/walker';
-import { VIEW_FOV, WEAPONS } from './shared/config';
+import { BLAST, VIEW_FOV, WEAPONS } from './shared/config';
 import { makeWorldRound } from './shared/up';
+import { createBlockDents } from './planet/block-dents';
 import { createViewAbove } from './planet/controls';
 import { createGroundColliders } from './planet/ground-colliders';
 import { PLANET_RADIUS } from './planet/density';
@@ -74,7 +76,8 @@ async function start(): Promise<void> {
   const audio = createAudio();
   const jetpackSound = createJetpackSound(audio);
   const material = createPlanetMaterial();
-  const streaming = createStreaming(material);
+  const blasts = createBlastLog();
+  const streaming = createStreaming(material, blasts);
   // the address holds the view, as in the game, so the same sight can be opened again
   const link = parseViewLink(location.hash);
   const start = link ? new Vector3(link.x, link.y, link.z) : startPlace();
@@ -126,12 +129,14 @@ async function start(): Promise<void> {
   const arsenal = createArsenal();
   const footsteps = createFootsteps();
   const dust = createDust();
-  // no blast log: the ground of the planet stays whole for now
-  const impacts = createImpacts(RAPIER, world, dust, null, audio, colliders.isBoulder);
+  const impacts = createImpacts(RAPIER, world, dust, blasts, audio, colliders.isBoulder);
   // the planet bakes no sky light yet
   const footprints = createFootprints(RAPIER, world, footprintLog, colliders.isBoulder, () => 1);
   const shots = createShots(RAPIER, world, impacts, NO_PLANTS);
   const shake = createShake();
+  const dents = createBlockDents(streaming.root, blasts, footprintLog);
+  /** craters that appeared in the ground in the last frame */
+  let craters: Crater[] = [];
   const rockets = createRockets(RAPIER, world, dust, impacts, audio, NO_PLANTS);
   scene.add(shots.root, rockets.root, impacts.root, footprints.root, dust.root);
   const screenDust = createScreenDust();
@@ -157,13 +162,16 @@ async function start(): Promise<void> {
   const upward = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
   let last = performance.now();
   // lets the console and automated checks look at the physics
-  if (import.meta.env.DEV) Object.assign(window, { debug: { walker, input, world, RAPIER, arsenal, footprintLog, camera } });
+  if (import.meta.env.DEV) Object.assign(window, { debug: { walker, input, world, RAPIER, blasts, streaming, arsenal, footprintLog, camera } });
 
   renderer.setAnimationLoop((now: number) => {
     const seconds = Math.min(0.05, (now - last) / 1000);
     last = now;
     colliders.update(walker.position.toArray(), boulders.obstacles);
     world.step();
+    // what lies around a crater settles once its new ground is solid
+    impacts.reshape(craters);
+    for (const crater of craters) footprintLog.erase(crater, crater.radius + BLAST.craterRoughness);
     const isOnFoot = !above.isOn;
     if (isOnFoot) walker.update(seconds);
     const stance = landingPose(walker.landing);
@@ -204,6 +212,7 @@ async function start(): Promise<void> {
     rockets.update(seconds, walker.collider, isGuiding ? guide : null);
     const detonation = rockets.takeDetonation();
     if (detonation) startShake(shake, detonation.distanceTo(camera.position));
+    dents.update(camera.position);
     footprints.update(camera.position);
     impacts.update(seconds);
     hud.update(arsenal, walker.jetpack, isOnFoot);
@@ -242,7 +251,7 @@ async function start(): Promise<void> {
     }
     boulders.root.visible = !above.isOn;
     sky.update(view.position);
-    streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray());
+    craters = streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray());
     hint.hidden = streaming.progress >= 1;
     hint.textContent = `${loading} ${Math.round(streaming.progress * 100)} %`;
     renderer.clear();

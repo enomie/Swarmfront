@@ -6,7 +6,7 @@ import {
   smoothstep, texture, uniform, vec3,
 } from 'three/tsl';
 import { BEDROCK_HEIGHT, MIN_Y } from '../shared/config';
-import { upAt } from '../shared/up';
+import { isWorldRound, upAt } from '../shared/up';
 import { dustTexture } from './dust-texture';
 import { FIREBALL_SECONDS, swell } from './fire-timing';
 
@@ -151,7 +151,7 @@ export function createFire() {
         const sunk = Math.sqrt(Math.max(0, hollow * hollow - offset.lengthSq()));
         at.copy(point).add(offset).addScaledVector(normal, 0.1 - sunk);
         // a crater of the flat ground never goes below the bedrock
-        if (hollow > 0) at.y = Math.max(at.y, MIN_Y + BEDROCK_HEIGHT);
+        if (hollow > 0 && !isWorldRound()) at.y = Math.max(at.y, MIN_Y + BEDROCK_HEIGHT);
         start('lick', at, velocity.copy(normal).lerp(upAt(point, up), 0.7), 0.1, 0.16 + Math.random() * 0.2, 0.15 + Math.random() * 0.2, 0.08);
       }
     },

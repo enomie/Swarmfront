@@ -1,20 +1,47 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, type Material } from 'three/webgpu';
-import { blockKey, planetBlocks, urgency, type Block } from './blocks';
+import { BLAST } from '../shared/config';
+import type { BlastLog, Crater } from '../terrain/blasts';
+import { FINE_STEP } from './blasted-density';
+import { blockKey, distanceTo, planetBlocks, urgency, type Block } from './blocks';
 import type { BlockMesh } from './block-mesh';
 import type { Position } from './density';
+import type { BlockJob } from './planet-worker';
+
+interface Built {
+  block: Block;
+  /** null for a block without surface */
+  mesh: Mesh | null;
+  /** how many craters it was built with */
+  craters: number;
+}
+
+/** whether a crater changes a block, with the margin that smoothing reads beyond its border */
+export const reaches = (crater: Crater, block: Block): boolean =>
+  block.step <= FINE_STEP && distanceTo(block, [crater.x, crater.y, crater.z]) <= crater.radius + BLAST.craterRoughness + block.step * 8;
 
 /**
  * Keeps the blocks around the viewer built. The shown set is only swapped once the next one is
- * complete, so there are never holes while detail changes.
+ * complete, so there are never holes while detail changes. Blasted blocks are built ahead of all others
+ * and swapped together.
  */
-export function createStreaming(material: Material) {
+export function createStreaming(material: Material, blasts: BlastLog) {
   const root = new Group();
-  /** null for a block without surface */
-  const built = new Map<string, Mesh | null>();
+  const built = new Map<string, Built>();
   let wanted: Block[] = [];
   let queue: Block[] = [];
   let missing = 0;
   let isFirst = true;
+  /** blasted blocks: waiting, in a worker, and built but not shown yet */
+  let urgent: Block[] = [];
+  const rebuilding = new Set<string>();
+  const rebuilt = new Map<string, Built>();
+  let seenBlasts = 0;
+  /** those shown since the last update */
+  const applied: Crater[] = [];
+  const shown = new Set<number>();
+
+  const cratersOf = (block: Block): Crater[] =>
+    blasts.all.filter((blast): blast is Crater => blast.kind === 'crater' && reaches(blast, block));
 
   const createMesh = (data: BlockMesh, block: Block): Mesh | null => {
     if (data.indices.length === 0) return null;
@@ -28,29 +55,70 @@ export function createStreaming(material: Material) {
     return mesh;
   };
 
+  const drop = (mesh: Mesh | null): void => {
+    if (!mesh) return;
+    root.remove(mesh);
+    mesh.geometry.dispose();
+  };
+
   const swap = (): void => {
     const keys = new Set(wanted.map(blockKey));
-    for (const [key, mesh] of built) {
+    for (const [key, { mesh }] of built) {
       if (keys.has(key)) {
         if (mesh) root.add(mesh);
         continue;
       }
-      if (mesh) {
-        root.remove(mesh);
-        mesh.geometry.dispose();
-      }
+      drop(mesh);
       built.delete(key);
+    }
+  };
+
+  /** puts all rebuilt blocks in place at once, so no seam opens between them */
+  const showRebuilt = (): void => {
+    for (const [key, next] of rebuilt) {
+      const old = built.get(key);
+      if (!old) {
+        next.mesh?.geometry.dispose();
+        continue;
+      }
+      const isShown = !old.mesh || old.mesh.parent === root;
+      drop(old.mesh);
+      if (next.mesh) {
+        // its ground has to be solid right away
+        next.mesh.userData.isBlasted = true;
+        if (isShown) root.add(next.mesh);
+      }
+      built.set(key, next);
+    }
+    rebuilt.clear();
+    for (const blast of blasts.all) {
+      if (blast.kind !== 'crater' || shown.has(blast.id!)) continue;
+      shown.add(blast.id!);
+      applied.push(blast);
+    }
+  };
+
+  /** orders every block that lacks a crater */
+  const rebuildStale = (): void => {
+    for (const [key, { block, craters }] of built) {
+      if (rebuilding.has(key) || cratersOf(block).length === (rebuilt.get(key)?.craters ?? craters)) continue;
+      rebuilding.add(key);
+      urgent.push(block);
     }
   };
 
   const workers = Array.from({ length: Math.max(1, Math.min(12, navigator.hardwareConcurrency - 1)) }, () => {
     const worker = new Worker(new URL('./planet-worker.ts', import.meta.url), { type: 'module' });
-    let current: Block | undefined;
+    let current: { block: Block; craters: number; isUrgent: boolean } | undefined;
     let isReady = false;
     const next = (): void => {
       if (!isReady || current) return;
-      current = queue.pop();
-      if (current) worker.postMessage(current);
+      const isUrgent = urgent.length > 0;
+      const block = isUrgent ? urgent.shift() : queue.pop();
+      if (!block) return;
+      const craters = cratersOf(block);
+      current = { block, craters: craters.length, isUrgent };
+      worker.postMessage({ ...block, craters } satisfies BlockJob);
     };
     worker.onmessage = ({ data }: MessageEvent<BlockMesh | null>) => {
       if (!data) {
@@ -58,14 +126,26 @@ export function createStreaming(material: Material) {
         next();
         return;
       }
-      const mesh = createMesh(data, current!);
-      built.set(blockKey(current!), mesh);
-      // while nothing is shown yet, every block appears as soon as it is ready
-      if (isFirst && mesh) root.add(mesh);
+      const { block, craters, isUrgent } = current!;
+      const key = blockKey(block);
+      const result = { block, craters, mesh: createMesh(data, block) };
       current = undefined;
-      if (--missing === 0) {
-        isFirst = false;
-        swap();
+      if (isUrgent) {
+        rebuilding.delete(key);
+        rebuilt.set(key, result);
+        // a further crater may have come in the meantime
+        rebuildStale();
+        if (rebuilding.size === 0) showRebuilt();
+      } else {
+        built.set(key, result);
+        // while nothing is shown yet, every block appears as soon as it is ready
+        if (isFirst && result.mesh) root.add(result.mesh);
+        if (--missing === 0) {
+          isFirst = false;
+          swap();
+        }
+        // a crater may have come while it was built
+        rebuildStale();
       }
       next();
     };
@@ -79,8 +159,17 @@ export function createStreaming(material: Material) {
     get progress(): number {
       return wanted.length === 0 ? 0 : 1 - missing / wanted.length;
     },
-    update(eye: Position, ahead: Position): void {
-      if (missing > 0) return;
+    /** returns the craters that have appeared in the ground */
+    update(eye: Position, ahead: Position): Crater[] {
+      if (blasts.all.length !== seenBlasts) {
+        seenBlasts = blasts.all.length;
+        rebuildStale();
+        // nothing to rebuild: the crater is in the air or out of sight
+        if (rebuilding.size === 0) showRebuilt();
+        workers.forEach((next) => next());
+      }
+      const fresh = applied.splice(0);
+      if (missing > 0) return fresh;
       wanted = planetBlocks(eye);
       queue = wanted.filter((block) => !built.has(blockKey(block)));
       // the queue is taken from its end: the most urgent last
@@ -89,6 +178,7 @@ export function createStreaming(material: Material) {
       missing = queue.length;
       if (missing === 0) swap();
       else workers.forEach((next) => next());
+      return fresh;
     },
   };
 }

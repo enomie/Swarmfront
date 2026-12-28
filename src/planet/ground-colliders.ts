@@ -51,14 +51,19 @@ export function createGroundColliders(rapier: typeof RAPIER, world: RAPIER.World
         next = mesh;
         nearest = away(mesh);
       }
-      if (!next) return;
-      const geometry: BufferGeometry = next.geometry;
-      // the vertices are already seen from the centre of the planet
-      const desc = rapier.ColliderDesc.trimesh(
-        geometry.getAttribute('position').array as Float32Array,
-        new Uint32Array(geometry.index!.array),
-      );
-      colliders.set(next, world.createCollider(desc));
+      // blasted ground replaces ground that was solid: all of it at once, so nothing falls through
+      for (const mesh of drawn) if (mesh.userData.isBlasted && !colliders.has(mesh) && away(mesh) <= REACH) solid(mesh);
+      if (next && !colliders.has(next)) solid(next);
     },
   };
+
+  function solid(mesh: Mesh): void {
+    const geometry: BufferGeometry = mesh.geometry;
+    // the vertices are already seen from the centre of the planet
+    const desc = rapier.ColliderDesc.trimesh(
+      geometry.getAttribute('position').array as Float32Array,
+      new Uint32Array(geometry.index!.array),
+    );
+    colliders.set(mesh, world.createCollider(desc));
+  }
 }
