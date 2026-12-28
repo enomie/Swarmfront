@@ -5,7 +5,7 @@ import { PLANT } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
 import type { ChunkMesh } from '../terrain/surface-nets';
 import { placePlants, type PlantSpot } from './plant-placement';
-import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from './plant-species';
+import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpecies, type PlantSpeciesName } from './plant-species';
 
 /** growing costs far more than copying, so a few forms of each species are grown once */
 function growVariants(name: PlantSpeciesName): GrownPlant[] {
@@ -37,8 +37,8 @@ export function createPlants() {
 
   const standing = ({ species, variant, position, turn }: PlantSpot): FieldPlant => {
     const { nodes, leaves, organs } = movePlant(variants[species][variant]!, position, turn);
-    const { settings, shape } = PLANT_SPECIES[species].definition;
-    return { nodes, organs: organs ?? [], bark: shape.bark, foliage: { leaves, shape: settings.leafShape, droop: settings.leafDroop } };
+    const { definition: { settings, shape }, footBall }: PlantSpecies = PLANT_SPECIES[species];
+    return { nodes, footBall, organs: organs ?? [], bark: shape.bark, foliage: { leaves, shape: settings.leafShape, droop: settings.leafDroop } };
   };
 
   const show = (next: PlantMesh | null): void => {

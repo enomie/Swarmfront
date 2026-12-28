@@ -7,6 +7,8 @@ export interface PlantSpecies {
   scale: number;
   /** trees stand alone and far apart, the others are low growth */
   isTree: boolean;
+  /** size of the ball at the foot of the stem, if it has one */
+  footBall?: number;
 }
 
 /** no alien kind has leaves or blossoms: bare wood and glowing fruits are what it shows */
@@ -25,17 +27,17 @@ function species(
 }
 
 /** size of the trees */
-const TREE_SCALE = 8.5;
+const TREE_SCALE = 5.7;
 
 /** the broadleaf tree of the plant system, withered like an old olive tree: slim, gnarled and finely branched */
 const olive = (settings: Partial<PlantSettings>, shape: Partial<PlantShape>): PlantSpecies => species(TREE_SCALE, true,
   { height: 0.6, branching: 0.52, gnarl: 0.5, growthDirection: 0.25, branchAngle: 55, thickness: 1.5, ballSize: 1,
     crownStart: 0.25, crownShape: 'round', lignification: 1, ...settings },
-  { irregularity: 0.8, isFruitAtTips: true, stemGirth: 4, bark: 'sand', ...shape });
+  { irregularity: 0.8, isFruitAtTips: true, stemGirth: 3.5, bark: 'sand', ...shape });
 
 export const PLANT_SPECIES = {
   /** carries a few large glowing balls */
-  orbTree: olive({ fruitShape: 'orb', fruitColor: '#e6d6a6', fruitDensity: 1 }, { fruitLength: 0.52 }),
+  orbTree: { footBall: 2, ...olive({ fruitShape: 'orb', fruitColor: '#e6d6a6', fruitDensity: 1 }, { fruitLength: 0.78 }) },
   /** a dry, crooked stick near the ground */
   drySprout: species(0.9, false,
     { height: 0.2, branching: 0.9, gnarl: 0.9, growthDirection: 0.5, branchAngle: 60, thickness: 1.4, crownShape: 'free',
