@@ -1,9 +1,9 @@
 import { Quaternion, Vector3 } from 'three/webgpu';
 import { BOULDER, CHUNK_SIZE, SEED } from '../shared/config';
-import { column } from '../terrain/density';
+import { column } from './density';
 import { random } from '../terrain/noise';
-import type { ChunkMesh } from '../terrain/surface-nets';
-import { LOOKS, type BoulderKind } from './boulder-shapes';
+import type { ChunkMesh } from './surface-nets';
+import { LOOKS, type BoulderKind } from '../world/boulder-shapes';
 import { isOpenGround } from './open-ground';
 
 /** A boulder standing in the world. */
@@ -106,6 +106,3 @@ export function placeBoulders(chunkX: number, chunkZ: number, { positions, norma
   return boulders;
 }
 
-/** blasted away: a crater reaches into it */
-export const isBlasted = ({ position, reach }: Pick<Boulder, 'position' | 'reach'>, craters: readonly (Point & { radius: number })[]): boolean =>
-  craters.some((c) => Math.hypot(position.x - c.x, position.y - c.y, position.z - c.z) < c.radius + reach * 0.7);

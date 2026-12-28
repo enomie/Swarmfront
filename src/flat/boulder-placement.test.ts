@@ -1,8 +1,9 @@
+import { isBlasted } from '../terrain/blasts';
 import { describe, expect, it } from 'vitest';
 import { SPAWN } from '../shared/config';
-import { column } from '../terrain/density';
-import { isBlasted, placeBoulders } from './boulder-placement';
-import { BOULDER_KINDS, boulderSurface, LOOKS } from './boulder-shapes';
+import { column } from './density';
+import { placeBoulders } from './boulder-placement';
+import { BOULDER_KINDS, boulderSurface, LOOKS } from '../world/boulder-shapes';
 
 /** flat ground of one chunk, at the height the columns report */
 function flatChunk(chunkX: number, chunkZ: number) {

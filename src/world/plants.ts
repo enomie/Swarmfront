@@ -10,10 +10,9 @@ import { createSplinters } from '../spider-vendor/plants/render/splinters';
 import { FALL_GRAVITY, PLANT } from '../shared/config';
 import { upAt } from '../shared/up';
 import type { Crater } from '../terrain/blasts';
-import type { ChunkMesh } from '../terrain/surface-nets';
-import { petrify } from './material';
+import { petrify, type RockColor } from './petrify';
 import { blastWreck, clearPieces, createWreck, fellWreck, strikeWreck, type LyingPiece, type Wreck } from './plant-damage';
-import { placePlants, type PlantSpot } from './plant-placement';
+import type { PlantSpot } from './plant-spot';
 import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from './plant-species';
 import { aimRay } from './rays';
 
@@ -89,7 +88,7 @@ export interface PlantStrike {
  * Plants grow, break and fall with +y as up, in plant space. On flat ground that is the world itself; on a planet it
  * is laid against the ground around the viewer and laid anew after a long way (`recenter`).
  */
-export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock?: Parameters<typeof petrify>[1]) {
+export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: RockColor) {
   const root = new Group();
   petrify(stemMaterials(), rock);
   /** from plant space to the world, and back */
@@ -373,14 +372,6 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock?: 
     isDamaged: (id: string): boolean => wrecks.has(id),
     /** every grown form, upright at the origin: species by species, variant by variant */
     portraits: (): FieldPlant[] => PLANT_SPECIES_NAMES.flatMap((name) => variants[name].map((plant) => fieldPlant(name, plant))),
-    /** (re)places the plants of a chunk */
-    set(
-      key: string, x: number, z: number, ground: ChunkMesh,
-      boulders: readonly { position: Vector3; reach: number }[], craters: readonly Crater[],
-    ): void {
-      add(key, x, z, placePlants(x, z, ground, boulders), craters);
-    },
-    /** (re)places the plants of a patch that stands at these spots */
     add,
     remove(key: string): void {
       const patch = patches.get(key);

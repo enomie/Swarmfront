@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { CHUNK_SIZE, PLANT } from '../shared/config';
-import type { PlantSpot } from '../world/plant-placement';
+import type { PlantSpot } from '../world/plant-spot';
 import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from '../world/plant-species';
 import { diceOf, type Cell } from './cells';
 import { surfacePlace } from './surface-place';

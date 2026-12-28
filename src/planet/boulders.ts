@@ -2,8 +2,7 @@ import {
   BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, InstancedMesh, Vector3, type Material,
 } from 'three/webgpu';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { Crater } from '../terrain/blasts';
-import { isBlasted } from '../world/boulder-placement';
+import { isBlasted, type Crater } from '../terrain/blasts';
 import { BOULDER_KINDS, boulderSurface, type BoulderKind } from '../world/boulder-shapes';
 import { BOULDER_CELL, boulderSpots, type BoulderSpot } from './boulder-spots';
 import { cellsAround, type Cell } from './cells';

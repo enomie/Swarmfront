@@ -1,7 +1,7 @@
 import { CHUNK_SIZE } from '../shared/config';
-import { carve, type ChunkBlasts } from './blasts';
+import { carve, type ChunkBlasts } from '../terrain/blasts';
 import { density } from './density';
-import { dentMesh } from './dents';
+import { dentMesh } from '../terrain/dents';
 import { settleRock } from './settle';
 import { bakeSky } from './sky-bake';
 import { meshSamples, sampleChunk, type ChunkMesh } from './surface-nets';

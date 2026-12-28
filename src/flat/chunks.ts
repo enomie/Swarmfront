@@ -1,13 +1,15 @@
+import { rockColor } from './material';
+import { placePlants } from './plant-placement';
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { BufferAttribute, BufferGeometry, Group, type Material } from 'three/webgpu';
 import { BLAST, CHUNK_SIZE, COLLIDER_RADIUS, FOOTPRINT, VIEW_RADIUS } from '../shared/config';
 import type { BlastLog, ChunkBlasts, Crater } from '../terrain/blasts';
-import type { ChunkBuild } from '../terrain/chunk-build';
+import type { ChunkBuild } from './chunk-build';
 import { createDenter } from '../terrain/dents';
-import type { MeshJob } from '../terrain/mesh-worker';
-import { printDent, type FootprintLog, type LoggedPrint } from './footprint-log';
-import { createChunkRegions } from './chunk-regions';
-import { createPlants } from './plants';
+import type { MeshJob } from './mesh-worker';
+import { printDent, type FootprintLog, type LoggedPrint } from '../world/footprint-log';
+import { createChunkRegions } from '../world/chunk-regions';
+import { createPlants } from '../world/plants';
 import { createProps } from './props';
 
 interface Chunk {
@@ -33,7 +35,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
   const root = new Group();
   const props = createProps(rapier, world, material);
   const regions = createChunkRegions(material);
-  const plants = createPlants(rapier, world);
+  const plants = createPlants(rapier, world, rockColor);
   root.add(props.root, regions.root, plants.root);
   const chunks = new Map<string, Chunk>();
   const pending = new Set<string>();
@@ -73,7 +75,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
     const geometry = createGeometry(build.mesh);
     regions.set(x, z, geometry);
     const boulders = props.set(`${x},${z}`, x, z, build.base, blasts.craters);
-    plants.set(`${x},${z}`, x, z, build.base, boulders, blasts.craters);
+    plants.add(`${x},${z}`, x, z, placePlants(x, z, build.base, boulders), blasts.craters);
     chunks.set(`${x},${z}`, {
       x, z, geometry, build, craterCount: built.craters.length, dentCount: built.dents.length, collider: null,
     });
@@ -202,7 +204,7 @@ export function createChunks(rapier: typeof RAPIER, world: RAPIER.World, materia
   };
 
   for (let n = 0; n < workerCount; n++) {
-    const worker = new Worker(new URL('../terrain/mesh-worker.ts', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('./mesh-worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (event: MessageEvent<{ x: number; z: number; blasts: ChunkBlasts; build: ChunkBuild }>) => {
       const { x, z, blasts: built, build } = event.data;
       const key = `${x},${z}`;

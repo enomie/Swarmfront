@@ -3,9 +3,11 @@ import { Vector3 } from 'three/webgpu';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { growPlant, movePlant, placeOrgans } from '../spider-vendor/plants/core';
 import { CHUNK_SIZE, PLANT } from '../shared/config';
-import { column } from '../terrain/density';
-import { placePlants, type PlantSpot } from './plant-placement';
+import { column } from '../flat/density';
+import { placePlants } from '../flat/plant-placement';
+import type { PlantSpot } from './plant-spot';
 import { PLANT_SPECIES } from './plant-species';
+import { rockColor } from '../flat/material';
 import { createPlants } from './plants';
 
 /** flat ground of one chunk, at the height the columns report */
@@ -38,10 +40,10 @@ describe('plants', () => {
 
   const create = () => {
     const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
-    const plants = createPlants(RAPIER, world);
+    const plants = createPlants(RAPIER, world, rockColor);
     const { x, z, spot } = found;
     const load = (): void => {
-      plants.set('tree', x, z, flatChunk(x, z), [], []);
+      plants.add('tree', x, z, placePlants(x, z, flatChunk(x, z), []), []);
       plants.setSolid('tree', true);
       world.step();
     };

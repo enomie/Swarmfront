@@ -96,3 +96,9 @@ export function carve(
   }
   return value;
 }
+
+/** a boulder that a crater reaches into is blasted away */
+export const isBlasted = (
+  { position, reach }: { position: { x: number; y: number; z: number }; reach: number },
+  craters: readonly { x: number; y: number; z: number; radius: number }[],
+): boolean => craters.some((c) => Math.hypot(position.x - c.x, position.y - c.y, position.z - c.z) < c.radius + reach * 0.7);

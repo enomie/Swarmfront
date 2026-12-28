@@ -1,0 +1,36 @@
+import { AdditiveBlending, BoxGeometry, Group, MeshBasicNodeMaterial, Object3D, Vector3 } from 'three/webgpu';
+import { createInstanceBatch } from '../world/instance-batch';
+import { ROUND_POOL, type Shots } from './shots';
+
+const TRACER_LENGTH = 6;
+/** the path starts at the eye; over this distance the tracer moves from the barrel onto it */
+const BLEND_DISTANCE = 8;
+
+/** The rounds in the air, drawn as tracers. */
+export function createShotView(shots: Pick<Shots, 'rounds'>) {
+  const root = new Group();
+  const geometry = new BoxGeometry(0.025, 0.025, 1);
+  const material = new MeshBasicNodeMaterial({ color: 0xffe2a0, transparent: true, blending: AdditiveBlending });
+  const tracers = createInstanceBatch(geometry, material, ROUND_POOL);
+  root.add(tracers.mesh);
+  const tracer = new Object3D(), head = new Vector3(), tail = new Vector3();
+
+  return {
+    root,
+    update(): void {
+      for (const { spec, position, direction, offset, travelled } of shots.rounds) {
+        // a round that has not moved yet has no tail
+        if (!spec || travelled === 0) continue;
+        const behind = Math.min(TRACER_LENGTH, travelled);
+        head.copy(position).addScaledVector(offset, Math.max(0, 1 - travelled / BLEND_DISTANCE));
+        tail.copy(position).addScaledVector(direction, -behind)
+          .addScaledVector(offset, Math.max(0, 1 - (travelled - behind) / BLEND_DISTANCE));
+        tracer.position.copy(tail).lerp(head, 0.5);
+        tracer.lookAt(head);
+        tracer.scale.z = tail.distanceTo(head);
+        tracers.add(tracer);
+      }
+      tracers.show();
+    },
+  };
+}

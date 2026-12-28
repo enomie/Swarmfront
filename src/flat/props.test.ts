@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three/webgpu';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { column } from '../terrain/density';
+import { column } from './density';
 import { createProps } from './props';
 
 /** flat ground of one chunk, at the height the columns report */

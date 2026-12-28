@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { frameAt, upAt } from '../shared/up';
 import type { Dent } from './blasts';
 import { shoeProfile } from './shoe';
-import type { ChunkMesh } from './surface-nets';
+import type { ChunkMesh } from './chunk-mesh';
 
 /** a dent only moves surfaces that face roughly the same way, never the far side of a thin wall */
 const MIN_FACING = 0.2;

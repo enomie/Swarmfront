@@ -1,6 +1,6 @@
 import { BEDROCK_HEIGHT, MAX_Y, MIN_Y, SEED } from '../shared/config';
 import { clamp, smoothstep } from '../shared/math';
-import { noise2, noise3 } from './noise';
+import { noise2, noise3 } from '../terrain/noise';
 
 export interface Column {
   /** ground height before cliffs details and caves */

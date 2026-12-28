@@ -1,0 +1,100 @@
+import RAPIER from '@dimforge/rapier3d-simd-compat';
+import { Vector3, type Camera } from 'three/webgpu';
+import type { Audio } from '../audio/game-audio';
+import { createAtmosphere } from '../clouds/vendor/atmosphere.js';
+import { createClouds } from '../clouds/vendor/clouds.js';
+import { createBlockDents } from '../planet/block-dents';
+import { createBlockRegions } from '../planet/block-regions';
+import { createBoulders } from '../planet/boulders';
+import { advanceTime } from '../planet/daytime';
+import { PLANET_RADIUS } from '../planet/density';
+import { createFarPlants } from '../planet/far-plants';
+import { createGroundColliders } from '../planet/ground-colliders';
+import { planetRock } from '../planet/material';
+import { createPlantCells } from '../planet/plant-cells';
+import { createSky } from '../planet/sky';
+import { createSkyLight } from '../planet/sky-light';
+import { BLAST, DAY_SECONDS, FOG_COLOR, SKY_COLOR } from '../shared/config';
+import type { Crater } from '../terrain/blasts';
+import { createDust } from '../world/dust';
+import { createFootprintLog } from '../world/footprint-log';
+import { createFootprints } from '../world/footprints';
+import { createImpacts } from '../world/impacts';
+import { createPlants } from '../world/plants';
+import type { Ground } from './ground';
+import type { Stage } from './stage';
+
+/** The planet with all that lies, grows and flies on it, apart from the soldier. */
+export async function createPlanetWorld({ renderer, scene }: Stage, ground: Ground, audio: Audio) {
+  const { material, blasts, streaming, link } = ground;
+  const atmosphere = createAtmosphere({
+    radius: PLANET_RADIUS, horizonColor: FOG_COLOR, zenithColor: SKY_COLOR,
+  });
+  const sky = createSky(scene, atmosphere);
+  const boulders = createBoulders(material);
+  const regions = createBlockRegions(material, streaming.root);
+  scene.add(streaming.root, regions.root, boulders.root);
+  await Promise.all([renderer.init(), RAPIER.init()]);
+  const clouds = createClouds(renderer, { radius: PLANET_RADIUS, atmosphere, groundColor: FOG_COLOR });
+  scene.add(clouds.mesh);
+  // no gravity of its own: down is different everywhere on a planet
+  const physics = new RAPIER.World({ x: 0, y: 0, z: 0 });
+  const colliders = createGroundColliders(RAPIER, physics, streaming.root);
+
+  const plants = createPlants(RAPIER, physics, planetRock);
+  const plantCells = createPlantCells(plants);
+  const farPlants = createFarPlants(renderer, plants, plantCells);
+  /** hard like rock: boulders and the petrified wood of plants */
+  const isHard = (collider: RAPIER.Collider): boolean => colliders.isBoulder(collider) || plants.isPlant(collider);
+
+  const footprintLog = createFootprintLog();
+  const dust = createDust();
+  const impacts = createImpacts(RAPIER, physics, dust, blasts, audio, isHard);
+  const footprints = createFootprints(RAPIER, physics, footprintLog, isHard, (x, y, z, nx, ny, nz) =>
+    createSkyLight(blasts.craters, [x, y, z])(x, y, z, nx, ny, nz));
+  const dents = createBlockDents(streaming.root, blasts, footprintLog);
+  scene.add(plants.root, farPlants.root, impacts.root, footprints.root, dust.root);
+
+  const clock = { timeOfDay: link?.timeOfDay ?? 0 };
+  const looking = new Vector3();
+  /** craters that appeared in the ground in the last frame */
+  let craters: Crater[] = [];
+
+  return {
+    physics, sky, clouds, clock, streaming, blasts, boulders, plants, plantCells, farPlants,
+    footprintLog, footprints, dust, impacts, isHard,
+    /** first of a frame: the collisions around the soldier, and what the last new craters do */
+    settle(walkerPosition: Vector3): void {
+      colliders.update(walkerPosition.toArray(), boulders.obstacles);
+      physics.step();
+      // what lies around a crater settles once its new ground is solid
+      impacts.reshape(craters);
+      for (const { position, reach } of boulders.blast(craters)) footprintLog.erase(position, reach * 1.3);
+      plantCells.blast(craters);
+      farPlants.blast(craters);
+      for (const crater of craters) footprintLog.erase(crater, crater.radius + BLAST.craterRoughness);
+    },
+    /** marks and effects, after the soldier has moved and fired */
+    update(seconds: number, eye: Vector3): void {
+      dents.update(eye);
+      regions.update(eye.toArray());
+      footprints.update(eye);
+      impacts.update(seconds);
+      dust.update(seconds);
+    },
+    /** last of a frame: what is seen from `view`, and the ground built for it */
+    show(seconds: number, view: Camera, walkerPosition: Vector3, isAbove: boolean): void {
+      if (!isAbove) boulders.update(walkerPosition, streaming.progress === 1);
+      plantCells.update(walkerPosition, streaming.progress === 1 && boulders.isComplete, seconds);
+      farPlants.update(walkerPosition);
+      boulders.root.visible = plants.root.visible = farPlants.root.visible = !isAbove;
+      clock.timeOfDay = advanceTime(clock.timeOfDay, seconds, DAY_SECONDS);
+      sky.update(view.position, clock.timeOfDay);
+      craters = streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray());
+      clouds.sunDirection.copy(sky.towardsSun);
+      clouds.render(view);
+    },
+  };
+}
+
+export type PlanetWorld = Awaited<ReturnType<typeof createPlanetWorld>>;

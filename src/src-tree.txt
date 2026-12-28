@@ -5,7 +5,6 @@ src/
 │   │   └── en.json
 │   ├── audio.test.ts
 │   ├── audio.ts
-│   ├── fly-camera.ts
 │   ├── i18n.test.ts
 │   ├── i18n.ts
 │   ├── input.ts
@@ -95,7 +94,39 @@ src/
 │       ├── clouds.js
 │       └── noise.js
 ├── flat/
-│   └── main.ts
+│   ├── boulder-placement.test.ts
+│   ├── boulder-placement.ts
+│   ├── chunk-build.test.ts
+│   ├── chunk-build.ts
+│   ├── chunks.ts
+│   ├── density.test.ts
+│   ├── density.ts
+│   ├── fly-camera.ts
+│   ├── footing.ts
+│   ├── footprint-sky.ts
+│   ├── main.ts
+│   ├── material.ts
+│   ├── mesh-worker.ts
+│   ├── open-ground.ts
+│   ├── plant-placement.test.ts
+│   ├── plant-placement.ts
+│   ├── props.test.ts
+│   ├── props.ts
+│   ├── sand.ts
+│   ├── settle.test.ts
+│   ├── settle.ts
+│   ├── sky-bake.ts
+│   ├── sky.ts
+│   ├── smooth-walls.test.ts
+│   ├── smooth-walls.ts
+│   ├── surface-nets.test.ts
+│   └── surface-nets.ts
+├── game/
+│   ├── ground.ts
+│   ├── menu.ts
+│   ├── planet-world.ts
+│   ├── soldier.ts
+│   └── stage.ts
 ├── hud/
 │   ├── dust-envelope.test.ts
 │   ├── dust-envelope.ts
@@ -232,24 +263,13 @@ src/
 ├── terrain/
 │   ├── blasts.test.ts
 │   ├── blasts.ts
-│   ├── chunk-build.test.ts
-│   ├── chunk-build.ts
-│   ├── density.test.ts
-│   ├── density.ts
+│   ├── chunk-mesh.ts
 │   ├── dents.ts
 │   ├── footprint-dent.test.ts
-│   ├── mesh-worker.ts
 │   ├── noise.ts
-│   ├── settle.test.ts
-│   ├── settle.ts
 │   ├── shoe.ts
-│   ├── sky-bake.ts
 │   ├── sky-view.test.ts
-│   ├── sky-view.ts
-│   ├── smooth-walls.test.ts
-│   ├── smooth-walls.ts
-│   ├── surface-nets.test.ts
-│   └── surface-nets.ts
+│   └── sky-view.ts
 ├── weapon/
 │   ├── arsenal.test.ts
 │   ├── arsenal.ts
@@ -257,16 +277,16 @@ src/
 │   ├── ballistics.ts
 │   ├── magazines.test.ts
 │   ├── magazines.ts
+│   ├── rocket-view.ts
 │   ├── rockets.ts
 │   ├── scope.ts
+│   ├── shot-view.ts
+│   ├── shots.test.ts
 │   └── shots.ts
 ├── world/
-│   ├── boulder-placement.test.ts
-│   ├── boulder-placement.ts
 │   ├── boulder-shapes.ts
 │   ├── chunk-regions.test.ts
 │   ├── chunk-regions.ts
-│   ├── chunks.ts
 │   ├── decals.ts
 │   ├── dust-texture.ts
 │   ├── dust.ts
@@ -282,25 +302,20 @@ src/
 │   ├── instance-batch.ts
 │   ├── mark-cover.test.ts
 │   ├── mark-cover.ts
-│   ├── material.ts
-│   ├── open-ground.ts
 │   ├── particles.ts
+│   ├── petrify.ts
 │   ├── plant-damage.ts
-│   ├── plant-placement.test.ts
-│   ├── plant-placement.ts
 │   ├── plant-species.ts
+│   ├── plant-spot.ts
 │   ├── plants.test.ts
 │   ├── plants.ts
-│   ├── props.test.ts
-│   ├── props.ts
 │   ├── rays.test.ts
 │   ├── rays.ts
 │   ├── sand-grain.test.ts
 │   ├── sand-grain.ts
-│   ├── sand.ts
-│   ├── sky.ts
 │   ├── sprite-batch.ts
 │   ├── surface.test.ts
 │   └── surface.ts
+├── architecture.test.ts
 ├── main.ts
 └── style.css

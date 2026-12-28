@@ -1,6 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { ACESFilmicToneMapping, PerspectiveCamera, PointLight, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
-import { createFlyCamera } from '../app/fly-camera';
+import { createFlyCamera } from './fly-camera';
 import { getLocale, onLocaleChange, t } from '../app/i18n';
 import { syncViewLink } from '../app/view-link-sync';
 import type { MenuContent } from '../app/menu';
@@ -19,11 +19,13 @@ import { createFootprintLog } from '../world/footprint-log';
 import { createFootprints } from '../world/footprints';
 import { LAMP_INTENSITY, VIEW_FOV } from '../shared/config';
 import '../style.css';
+import { flatFooting } from './footing';
+import { createFlatSky } from './footprint-sky';
 import { createRockCheck } from '../world/rays';
 import { createBlastLog } from '../terrain/blasts';
-import { createChunks } from '../world/chunks';
-import { createTerrainMaterial } from '../world/material';
-import { createSky } from '../world/sky';
+import { createChunks } from './chunks';
+import { createTerrainMaterial } from './material';
+import { createSky } from './sky';
 
 /** walking and looking only, so the menu lists nothing else */
 const MENU: MenuContent = {
@@ -87,11 +89,11 @@ async function start(): Promise<void> {
   scene.add(chunks.root);
   const sky = createSky(scene);
   const input = createInput(renderer.domElement);
-  const walker = createWalker(RAPIER, world, input, chunks.isHard);
+  const walker = createWalker(RAPIER, world, input, chunks.isHard, flatFooting);
   const flyCamera = createFlyCamera(camera, input);
   const footsteps = createFootsteps();
   const dust = createDust();
-  const footprints = createFootprints(RAPIER, world, footprintLog, chunks.isHard);
+  const footprints = createFootprints(RAPIER, world, footprintLog, chunks.isHard, createFlatSky());
   scene.add(footprints.root, dust.root);
   const screenDust = createScreenDust();
   const landingDust = createLandingDust(dust, screenDust);

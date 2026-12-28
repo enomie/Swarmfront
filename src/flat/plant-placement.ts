@@ -1,25 +1,13 @@
 import { Vector3 } from 'three/webgpu';
 import { CHUNK_SIZE, PLANT, SEED } from '../shared/config';
 import { random } from '../terrain/noise';
-import type { ChunkMesh } from '../terrain/surface-nets';
+import type { ChunkMesh } from './surface-nets';
 import { isOpenGround } from './open-ground';
-import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from './plant-species';
+import type { PlantSpot } from '../world/plant-spot';
+import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from '../world/plant-species';
 
 const TREES = PLANT_SPECIES_NAMES.filter((name) => PLANT_SPECIES[name].isTree);
 const SPROUTS = PLANT_SPECIES_NAMES.filter((name) => !PLANT_SPECIES[name].isTree);
-
-/** where a plant stands */
-export interface PlantSpot {
-  /** names it for the whole match, whatever its damage is filed under */
-  id: string;
-  species: PlantSpeciesName;
-  /** which of the grown variants of the species */
-  variant: number;
-  /** of its foot */
-  position: Vector3;
-  /** about the vertical, radians */
-  turn: number;
-}
 
 /**
  * The plants on the flat ground of a chunk, clear of its boulders. Always the same for the same chunk; positions are in

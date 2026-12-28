@@ -1,5 +1,5 @@
 import { SPAWN } from '../shared/config';
-import { column, START_TUNNEL } from '../terrain/density';
+import { column, START_TUNNEL } from './density';
 
 /**
  * Whether something that reaches `reach` around `point` may stand there: on the surface rather than in a cave, and

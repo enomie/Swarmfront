@@ -1,16 +1,10 @@
+import type { ChunkMesh } from '../terrain/chunk-mesh';
+export type { ChunkMesh };
 import { CHUNK_SIZE, MAX_Y, MIN_Y } from '../shared/config';
 import { column, density, type Column } from './density';
 import type { SampleGrid } from './settle';
 import { smoothedSamples } from './smooth-walls';
 
-export interface ChunkMesh {
-  /** relative to the chunk corner, y is world height */
-  positions: Float32Array;
-  normals: Float32Array;
-  indices: Uint32Array;
-  /** how much sky each vertex sees, see sky-view */
-  sky?: Float32Array;
-}
 
 /** one entry per smoothing pass: how far a vertex moves towards the middle of its neighbours */
 const SMOOTHING = [0.6, 0.6];

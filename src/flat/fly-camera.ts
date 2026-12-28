@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { FLY_BOOST, FLY_SPEED } from '../shared/config';
-import type { Input } from './input';
+import type { Input } from '../app/input';
 
 /** WASD to fly, Space/C up and down, Shift faster. */
 export function createFlyCamera(camera: PerspectiveCamera, input: Input) {

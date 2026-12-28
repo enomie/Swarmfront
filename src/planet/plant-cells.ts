@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { CHUNK_SIZE, COLLIDER_RADIUS } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
-import type { PlantSpot } from '../world/plant-placement';
+import type { PlantSpot } from '../world/plant-spot';
 import type { Plants } from '../world/plants';
 import { isBoulderNear } from './boulder-spots';
 import { cellsAround, type Cell } from './cells';

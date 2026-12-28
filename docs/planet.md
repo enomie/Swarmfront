@@ -32,6 +32,7 @@ The planet is built from cubic blocks around the viewer. A block has the same nu
 - `src/clouds/vendor/`: the clouds and the one air of sky, ground and clouds, a copy of the shared kit (`npm run sync:clouds`), never edited here
 - the soldier is the one of the flat demo, `src/player/walker.ts`, told where up is
 - weapons, effects, footprints, hud and sound are those of the game; `src/shared/up.ts` tells them which way is up
-- `src/flat/main.ts`: the flat demo
+- `src/game/`: the parts of the start page, joined in `src/main.ts`
+- `src/flat/`: the flat demo and its ground
 
 Cave light is baked into the finer blocks. The sun circles the planet; the address of the page keeps the time of day with the view.

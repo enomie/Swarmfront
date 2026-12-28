@@ -82,6 +82,8 @@ export const TERMS = {
   batch: 'Many copies of one look drawn in one draw call (instance batch, sprite batch).',
   lattice: 'Grid on which slowly changing parts of the density are computed, interpolated in between (planet only).',
   skirt: 'Strip hung below the rim of a coarse block, hiding the gap to its neighbour (planet only).',
+  simulation: 'The rules of the match: walking, flight of rounds, damage; runs without keyboard, camera or screen. Not: logic.',
+  view: 'What shows and sounds a part of the simulation, in files named `-view`. Not: renderer. The view from above and view links are something else.',
 } as const;
 
 export type Term = keyof typeof TERMS;

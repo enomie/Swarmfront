@@ -1,4 +1,4 @@
-import type { ChunkBlasts } from './blasts';
+import type { ChunkBlasts } from '../terrain/blasts';
 import { buildChunk, type SampleCache } from './chunk-build';
 import type { ChunkMesh } from './surface-nets';
 

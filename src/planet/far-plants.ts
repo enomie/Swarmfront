@@ -3,7 +3,7 @@ import { createImpostorAtlas } from '../spider-vendor/plants/render/impostor';
 import { PLANT, PLANT_FAR } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
 import { createInstanceBatch } from '../world/instance-batch';
-import type { PlantSpot } from '../world/plant-placement';
+import type { PlantSpot } from '../world/plant-spot';
 import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from '../world/plant-species';
 import { reaches, type Plants } from '../world/plants';
 import { cellsAround, type Cell } from './cells';

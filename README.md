@@ -10,7 +10,8 @@ npm run dev
 Port: see `vite.config.ts`. `npm test` runs the tests, `npm run build` writes `dist/`.
 
 - `src/planet/` – the planet: ground with levels of detail built in workers, its look, sky and time of day
-- `src/flat/` – the demo of the flat landscape
+- `src/flat/` – the demo of the flat landscape, with its ground; the game uses nothing of it
+- `src/game/` – puts the game together: stage, ground, planet world, soldier
 - `src/terrain/` – density field, meshing, blasts and dents
 - `src/world/` – material, boulders, trees and shrubs, footprints, dust and impacts; chunk streaming of the flat demo
 - `src/player/` – walking, jetpack, landing and the first person view of weapon and hands

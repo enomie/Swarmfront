@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PLANT_FAR } from '../shared/config';
-import type { PlantSpot } from '../world/plant-placement';
+import type { PlantSpot } from '../world/plant-spot';
 import { isSeenFar } from './far-plants';
 
 const spot = (species: PlantSpot['species'], away: number): PlantSpot =>

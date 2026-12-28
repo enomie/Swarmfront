@@ -1,8 +1,8 @@
-import type { Crater } from './blasts';
-import { carve } from './blasts';
+import type { Crater } from '../terrain/blasts';
+import { carve } from '../terrain/blasts';
 import { BLAST, CHUNK_SIZE, MAX_Y, MIN_Y } from '../shared/config';
 import { column, density, type Column } from './density';
-import { SKY_REACH, skyView } from './sky-view';
+import { SKY_REACH, skyView } from '../terrain/sky-view';
 import type { ChunkMesh } from './surface-nets';
 
 /** places whose answers are kept in a flat array, much faster than a map */

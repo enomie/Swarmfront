@@ -5,9 +5,10 @@ import {
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOULDER } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
-import type { ChunkMesh } from '../terrain/surface-nets';
-import { isBlasted, placeBoulders, type Boulder } from './boulder-placement';
-import { BOULDER_KINDS, boulderSurface, type BoulderKind } from './boulder-shapes';
+import type { ChunkMesh } from './surface-nets';
+import { isBlasted } from '../terrain/blasts';
+import { placeBoulders, type Boulder } from './boulder-placement';
+import { BOULDER_KINDS, boulderSurface, type BoulderKind } from '../world/boulder-shapes';
 
 function createGeometry(kind: BoulderKind, detail: number): BufferGeometry {
   const ball = new IcosahedronGeometry(1, detail);

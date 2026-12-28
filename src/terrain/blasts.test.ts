@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BEDROCK_HEIGHT, CHUNK_SIZE, MIN_Y } from '../shared/config';
 import { carve, createBlastLog, type Crater, type Dent } from './blasts';
-import { buildChunk } from './chunk-build';
+import { buildChunk } from '../flat/chunk-build';
 import { dentMesh, sinkIntoDents } from './dents';
-import { meshChunk, type ChunkMesh } from './surface-nets';
+import { meshChunk, type ChunkMesh } from '../flat/surface-nets';
 
 const crater = (x: number, y: number, z: number): Crater => ({ kind: 'crater', x, y, z, radius: 2.2 });
 /** flat ground at height 8 */

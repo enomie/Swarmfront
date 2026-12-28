@@ -1,9 +1,9 @@
 import { Vector3 } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { CHUNK_SIZE, SPAWN } from '../shared/config';
-import { column } from '../terrain/density';
+import { column } from './density';
 import { placePlants } from './plant-placement';
-import { PLANT_SPECIES } from './plant-species';
+import { PLANT_SPECIES } from '../world/plant-species';
 
 /** flat ground of one chunk, at the height the columns report */
 function flatChunk(chunkX: number, chunkZ: number, normalUp = 1) {

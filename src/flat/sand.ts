@@ -4,7 +4,7 @@ import {
   texture, vec2, vec3, vec4,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { buildGrain, GRAIN_SIZE } from './sand-grain';
+import { buildGrain, GRAIN_SIZE } from '../world/sand-grain';
 
 /** relief and grain fade out between these distances, in meters */
 const FADE = { start: 12, end: 45 } as const;

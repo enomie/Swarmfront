@@ -1,11 +1,10 @@
 import { Color, DoubleSide, MeshStandardNodeMaterial } from 'three/webgpu';
 import { CAVE_LIGHT } from '../shared/config';
 import { attribute, color, float, Fn, If, mix, mx_noise_float, normalWorldGeometry, positionWorld, sin, smoothstep, vec3 } from 'three/tsl';
-import { BARKS } from '../spider-vendor/plants/render/bark';
 import { sandGrain, sandNormal } from './sand';
 
 /** the layered rock of this world at a place */
-function rockColor(at: typeof positionWorld) {
+export function rockColor(at: typeof positionWorld) {
   // wider than several vertices are apart, so computing it per vertex looks the same
   const warp = mx_noise_float(at.mul(0.08)).toVarying().mul(1.6);
   const height = at.y.add(warp);
@@ -19,19 +18,6 @@ function rockColor(at: typeof positionWorld) {
 function sandColor(at: typeof positionWorld) {
   const tone = mx_noise_float(at.mul(0.03)).toVarying().mul(0.5).add(0.5);
   return mix(color(new Color(0xc98f5c)), color(new Color(0xe2bd85)), tone).mul(sandGrain.x.sub(0.5).mul(0.14).add(1));
-}
-
-/** wood that has turned to the stone around it: stems of plants take the look of the rock */
-export function petrify(materials: readonly MeshStandardNodeMaterial[], rock: typeof rockColor = rockColor): void {
-  // with a touch of the sand around it
-  const stone = mix(rock(positionWorld), color(new Color(0xe2bd85)), 0.5);
-  for (const material of materials) {
-    material.roughness = 0.95;
-    // the darker the bark of a plant, the darker its stone
-    material.colorNode = stone.mul(attribute<'vec3'>('barkLight', 'vec3').div(vec3(...BARKS.sand.light.toArray())).toVarying());
-    // smooth like stone, without the furrows of bark
-    material.normalNode = (material.userData.plainNormal as typeof material.normalNode | undefined) ?? null;
-  }
 }
 
 /** Sand on flat ground, layered rock on walls and ceilings, darker under ground. */

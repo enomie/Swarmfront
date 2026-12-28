@@ -1,9 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three/webgpu';
-import type { Input } from '../app/input';
 import type { VoiceEvent } from '../audio/vendor/kit/player-voice.js';
-import { JETPACK, LANDING, MIN_Y, SOLDIER, SPAWN } from '../shared/config';
-import { column } from '../terrain/density';
+import { JETPACK, LANDING, SOLDIER } from '../shared/config';
 import { surfaceKind, type SurfaceKind } from '../world/surface';
 import { createJetpack, updateJetpack } from './jetpack';
 import { createLanding, land, updateLanding } from './landing';
@@ -22,19 +20,18 @@ export interface Footing {
   respawn: (position: Vector3) => Vector3;
 }
 
-const above = (x: number, z: number): Vector3 => new Vector3(x, column(x, z).height + 2, z);
-
-const FLAT: Footing = {
-  upAt: (_, out) => out.set(0, 1, 0),
-  start: () => above(SPAWN.x, SPAWN.z),
-  isLost: (position) => position.y < MIN_Y,
-  respawn: (position) => above(position.x, position.z),
-};
+/** what the walker is told to do; the keyboard in the game, anyone else for a comrade */
+export interface WalkerControls {
+  look: { yaw: number };
+  isDown: (code: string) => boolean;
+  isShift: () => boolean;
+  axis: (positive: string, negative: string) => number;
+}
 
 const UPRIGHT = new Vector3(0, 1, 0);
 
 /** A soldier on foot: a capsule moved by Rapier's character controller. */
-export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: Input, isBoulder: (collider: RAPIER.Collider) => boolean, footing = FLAT) {
+export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: WalkerControls, isBoulder: (collider: RAPIER.Collider) => boolean, footing: Footing) {
   const { radius, halfHeight, eye } = SOLDIER;
   const controller = world.createCharacterController(0.02);
   controller.setMaxSlopeClimbAngle((52 * Math.PI) / 180);

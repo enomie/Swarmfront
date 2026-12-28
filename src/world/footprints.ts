@@ -5,8 +5,6 @@ import {
 } from 'three/webgpu';
 import { CAVE_LIGHT, FOOTPRINT, SOLDIER } from '../shared/config';
 import { shoeProfile } from '../terrain/shoe';
-import { createRockLookup } from '../terrain/sky-bake';
-import { skyView } from '../terrain/sky-view';
 import type { FootprintLog } from './footprint-log';
 import { surfaceKind } from './surface';
 import { frameAt, upAt } from '../shared/up';
@@ -27,11 +25,6 @@ export function footPlacements(x: number, z: number, yaw: number, footfall: 'ste
     const side = (left ? -1 : 1) * (isLanding ? FOOTPRINT.landingSpread : FOOTPRINT.spread);
     return { x: x + Math.cos(yaw) * side, z: z - Math.sin(yaw) * side, isLeft: left, scale: isLanding ? FOOTPRINT.landingScale : 1 };
   });
-}
-
-function flatSky(): (x: number, y: number, z: number, nx: number, ny: number, nz: number) => number {
-  const isRock = createRockLookup();
-  return (x, y, z, nx, ny, nz) => skyView(x, y, z, nx, ny, nz, isRock);
 }
 
 const WIDTH = 64;
@@ -86,8 +79,8 @@ function createSoles(color: DataTexture, relief: DataTexture, depth: number): In
 export function createFootprints(
   rapier: typeof RAPIER, world: RAPIER.World,
   log: FootprintLog, isBoulder: (collider: RAPIER.Collider) => boolean,
-  /** how much sky a spot sees; that of the flat terrain unless told otherwise */
-  skyAt = flatSky(),
+  /** how much sky a spot sees */
+  skyAt: (x: number, y: number, z: number, nx: number, ny: number, nz: number) => number,
 ) {
   const root = new Group();
   const color = createTexture((u, v) => [255, 255, 255, sole(u, v) * 255]);
