@@ -46,10 +46,11 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - At most 100 draw calls per frame.
 - Real caves; a spider can crawl on walls and ceilings.
 - Caves are darker than the open ground.
-- Cooperative play with up to 12 soldiers; single player with 11 NPC comrades.
+- Cooperative play with up to 12 soldiers; NPC comrades fill every open slot, so single player has 11.
 - One player hosts, the others connect directly (WebRTC).
 - Creatures keep spawning, never visibly.
-- Several kinds of spiders, fast to slow and large to small.
+- Three kinds of hostile spiders: a sci-fi fighter, a tank and a harvestman; fast to slow and large to small.
+- Animals live in the world, some of them attack the soldiers.
 - Spiders and animals come from the separate `spider` project.
 - Futuristic ballistic weapons: rifle, pistol, rocket launcher.
 - Right mouse button: the rifle gets a better scope to look through, the pistol cooler sights to aim over, the launcher a guided missile.
@@ -134,7 +135,6 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 ## Open questions
 
-- Are open coop slots filled with NPCs?
 - What is the goal of a match?
 - How do damage, death and revival work?
 - Where are the supply points?

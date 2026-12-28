@@ -5,7 +5,7 @@ A first person shooter on a round planet of canyons and caves: futuristic human 
 ## Players
 
 - Cooperative play with up to 12 human soldiers.
-- Single player: the player plus 11 NPC comrades.
+- NPC comrades fill every open slot, so single player is the player plus NPCs only.
 
 ## Networking
 
@@ -18,8 +18,8 @@ A first person shooter on a round planet of canyons and caves: futuristic human 
 
 - Creatures keep spawning all the time.
 - Spawning is never visible to any player.
-- Several kinds of spiders: speed (fast to slow) and size (large to small) depend on the kind.
-- Other creatures of this world besides spiders.
+- Three kinds of spiders (sci-fi fighter, tank, harvestman): speed (fast to slow) and size (large to small) depend on the kind.
+- Animals of this world besides spiders, some of them attacking.
 - Spiders come from the separate `spider` project (not integrated yet).
 
 ## Trees and spiders
@@ -80,7 +80,6 @@ A first person shooter on a round planet of canyons and caves: futuristic human 
 
 ## Open questions
 
-- Do open slots in coop get filled with NPCs? Proposal: yes, always 12 soldiers.
 - Goal of a match? Proposal: hold and supply a base, survive growing waves.
 - Damage and death? Proposal: wounded soldiers can be revived by comrades, otherwise they return at the base.
 - Supply points: proposal: one at the base, a few outposts further out.
