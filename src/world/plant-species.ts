@@ -52,7 +52,7 @@ export const PLANT_SPECIES = {
     ...olive(TREE_SCALE * 0.35,
       { fruitShape: 'squat', fruitColor: '#5b86d6', fruitDensity: 1, crownStart: 0.65, crownShape: 'umbrella',
         branching: 0.85, branchAngle: 80, growthDirection: 0.05 },
-      { fruitLength: 0.6, branchLength: 0.95, bark: 'umber' }),
+      { fruitLength: 0.6, branchLength: 0.95, bark: 'umber', stemGirth: 2.4 }),
   },
   /** a dry, crooked stick near the ground */
   drySprout: species(0.9, false,
