@@ -28,7 +28,7 @@ A first person shooter on a round planet of canyons and caves: futuristic human 
 - The larger the spider, the larger its tree: the great tree with the pale fruits belongs to the largest spider.
 - As many kinds of trees as kinds of hostile spiders (three, if there are three).
 - The trees, each with its own fruits, stand in the landscape (kinds: `src/world/plant-species.ts`); they can be destroyed, their thick wood is solid, and the fruits of the great tree carry a soldier.
-- Between the trees grow shrubs with red fruit pairs; they belong to no spider.
+- Between the trees grow scattered, bushy shrubs with red fruit pairs; they belong to no spider.
 - What the fruits do in the game is open. The spiders are not integrated yet.
 
 ## Weapons and ammunition

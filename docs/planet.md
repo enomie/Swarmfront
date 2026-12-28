@@ -29,7 +29,7 @@ The planet is built from cubic blocks around the viewer. A block has the same nu
 - `src/planet/plant-cells.ts`: which plants stand in full; the plants themselves are those of `src/world/plants.ts`
 - `src/planet/ground-colliders.ts`: the drawn ground, and the boulders near by, solid for the physics
 - `src/main.ts`, `src/planet/start-place.ts`, `controls.ts`: scene, where one starts and which way is down, the view from above
-- `src/clouds/vendor/`: the clouds and the one air of sky, ground and clouds, a copy of the shared kit (`npm run sync:clouds`), never edited here
+- `src/clouds/vendor/`: the clouds and the one air of sky, ground and clouds, a copy of the shared kit (`npm run sync:clouds`), never edited here; how this game sets its flat, soft cloud layer: `src/shared/config.ts`
 - the soldier is the one of the flat demo, `src/player/walker.ts`, told where up is
 - weapons, effects, footprints, hud and sound are those of the game; `src/shared/up.ts` tells them which way is up
 - `src/game/`: the parts of the start page, joined in `src/main.ts`
