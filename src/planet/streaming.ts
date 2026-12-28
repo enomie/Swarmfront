@@ -31,7 +31,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
   let queue: Block[] = [];
   let missing = 0;
   let isFirst = true;
-  let grading: LodGrading = 'fine';
+  let grading: LodGrading = 'coarse';
   /** blasted blocks: waiting, in a worker, and built but not shown yet */
   let urgent: Block[] = [];
   const rebuilding = new Set<string>();

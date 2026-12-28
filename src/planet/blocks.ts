@@ -35,7 +35,7 @@ export function urgency(block: Block, eye: Position, ahead: Position): number {
 }
 
 /** the blocks that show the whole planet to a viewer at `eye`: fine near by, coarse far away */
-export function planetBlocks(eye: Position, grading: LodGrading = 'fine'): Block[] {
+export function planetBlocks(eye: Position, grading: LodGrading = 'coarse'): Block[] {
   const outer = PLANET_RADIUS + MAX_HEIGHT;
   const inner = PLANET_RADIUS - MAX_DEPTH;
   const blocks: Block[] = [];

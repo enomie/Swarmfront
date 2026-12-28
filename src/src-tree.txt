@@ -124,6 +124,8 @@ src/
 │   ├── block-dents.ts
 │   ├── block-mesh.test.ts
 │   ├── block-mesh.ts
+│   ├── block-regions.test.ts
+│   ├── block-regions.ts
 │   ├── blocks.ts
 │   ├── boulders.ts
 │   ├── controls.ts

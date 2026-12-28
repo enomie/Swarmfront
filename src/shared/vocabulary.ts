@@ -75,6 +75,7 @@ export const TERMS = {
   block: 'A cube of the planet, meshed as one unit (planet only; the flat demo has chunks).',
   step: 'Edge of a cell of a block in meters; coarser far away (planet only).',
   lodGrading: 'Which distances get which cell size: fine or coarse, switched to compare them (planet only).',
+  blockRegion: 'Neighbouring blocks away from the viewer drawn as one mesh (planet only; chunk regions in the flat demo).',
   plantSpace: 'Where plants grow, break and fall with +y as up; laid against the ground around the viewer (planet only).',
   lattice: 'Grid on which slowly changing parts of the density are computed, interpolated in between (planet only).',
   skirt: 'Strip hung below the rim of a coarse block, hiding the gap to its neighbour (planet only).',
