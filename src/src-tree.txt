@@ -117,6 +117,8 @@ src/
 │   ├── lattice.ts
 │   ├── material.ts
 │   ├── planet-worker.ts
+│   ├── plant-cells.test.ts
+│   ├── plant-cells.ts
 │   ├── remove-floating.test.ts
 │   ├── remove-floating.ts
 │   ├── sample-block.ts

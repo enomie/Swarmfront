@@ -22,9 +22,9 @@ function sandColor(at: typeof positionWorld) {
 }
 
 /** wood that has turned to the stone around it: stems of plants take the look of the rock */
-export function petrify(materials: readonly MeshStandardNodeMaterial[]): void {
+export function petrify(materials: readonly MeshStandardNodeMaterial[], rock: typeof rockColor = rockColor): void {
   // with a touch of the sand around it
-  const stone = mix(rockColor(positionWorld), color(new Color(0xe2bd85)), 0.5);
+  const stone = mix(rock(positionWorld), color(new Color(0xe2bd85)), 0.5);
   for (const material of materials) {
     material.roughness = 0.95;
     // the darker the bark of a plant, the darker its stone

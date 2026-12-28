@@ -107,5 +107,5 @@ export function placeBoulders(chunkX: number, chunkZ: number, { positions, norma
 }
 
 /** blasted away: a crater reaches into it */
-export const isBlasted = ({ position, reach }: Boulder, craters: readonly (Point & { radius: number })[]): boolean =>
+export const isBlasted = ({ position, reach }: Pick<Boulder, 'position' | 'reach'>, craters: readonly (Point & { radius: number })[]): boolean =>
   craters.some((c) => Math.hypot(position.x - c.x, position.y - c.y, position.z - c.z) < c.radius + reach * 0.7);

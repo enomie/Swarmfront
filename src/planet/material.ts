@@ -38,6 +38,9 @@ function rockColor(at: Node<'vec3'>, radius: Node<'float'>): Node<'vec3'> {
     .mul(mx_noise_float(at.mul(0.9)).mul(0.12).add(1));
 }
 
+/** the rock as it looks wherever on the planet `at` is */
+export const planetRock = (at: Node<'vec3'>): Node<'vec3'> => rockColor(at, at.length());
+
 /** the sand of the game; `shade` is that of the grain */
 function sandColor(at: Node<'vec3'>, shade: Node<'float'>): Node<'vec3'> {
   return mix(color(new Color(0xc98f5c)), color(new Color(0xe2bd85)), mx_noise_float(at.mul(0.03)).mul(0.5).add(0.5))

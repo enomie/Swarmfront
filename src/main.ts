@@ -21,6 +21,7 @@ import { createShots } from './weapon/shots';
 import { createDust, DUST_CAVE, DUST_SAND } from './world/dust';
 import { createFootprintLog } from './world/footprint-log';
 import { createFootprints } from './world/footprints';
+import { createPlants } from './world/plants';
 import { createImpacts } from './world/impacts';
 import { aimRay, createSight } from './world/rays';
 import { createInput } from './app/input';
@@ -32,9 +33,10 @@ import { BLAST, VIEW_FOV, WEAPONS } from './shared/config';
 import { makeWorldRound } from './shared/up';
 import { createBlockDents } from './planet/block-dents';
 import { createViewAbove } from './planet/controls';
+import { createPlantCells } from './planet/plant-cells';
 import { createGroundColliders } from './planet/ground-colliders';
 import { PLANET_RADIUS } from './planet/density';
-import { createPlanetMaterial } from './planet/material';
+import { createPlanetMaterial, planetRock } from './planet/material';
 import { createBoulders } from './planet/boulders';
 import { createSky } from './planet/sky';
 import { openYaw, planetFooting, startPlace } from './planet/start-place';
@@ -59,9 +61,6 @@ const MENU: MenuContent = {
   }],
   tips: ['tip.mouse', 'tip.jetpack', 'tip.fall'],
 };
-
-/** the planet has no plants yet */
-const NO_PLANTS = { hit: () => null, isNotPlant: () => true };
 
 async function start(): Promise<void> {
   makeWorldRound();
@@ -102,6 +101,12 @@ async function start(): Promise<void> {
   const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
   const colliders = createGroundColliders(RAPIER, world, streaming.root);
 
+  const plants = createPlants(RAPIER, world, planetRock);
+  const plantCells = createPlantCells(plants, streaming.root, (position, room) => boulders.near(position, room));
+  scene.add(plants.root);
+  /** hard like rock: boulders and the petrified wood of plants */
+  const isHard = (collider: RAPIER.Collider): boolean => colliders.isBoulder(collider) || plants.isPlant(collider);
+
   let viewCamera: PerspectiveCamera | undefined;
   const resize = (): void => {
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -119,7 +124,7 @@ async function start(): Promise<void> {
   input.look.yaw = yaw;
   input.look.pitch = link?.pitch ?? -0.08;
   const footprintLog = createFootprintLog();
-  const walker = createWalker(RAPIER, world, input, colliders.isBoulder, planetFooting(start));
+  const walker = createWalker(RAPIER, world, input, isHard, planetFooting(start));
   syncViewLink({ input, camera, walker, isFlying: () => false, setFlying: () => {} });
 
   const viewModel = createViewModel();
@@ -129,15 +134,15 @@ async function start(): Promise<void> {
   const arsenal = createArsenal();
   const footsteps = createFootsteps();
   const dust = createDust();
-  const impacts = createImpacts(RAPIER, world, dust, blasts, audio, colliders.isBoulder);
+  const impacts = createImpacts(RAPIER, world, dust, blasts, audio, isHard);
   // the planet bakes no sky light yet
-  const footprints = createFootprints(RAPIER, world, footprintLog, colliders.isBoulder, () => 1);
-  const shots = createShots(RAPIER, world, impacts, NO_PLANTS);
+  const footprints = createFootprints(RAPIER, world, footprintLog, isHard, () => 1);
+  const shots = createShots(RAPIER, world, impacts, plants);
   const shake = createShake();
   const dents = createBlockDents(streaming.root, blasts, footprintLog);
   /** craters that appeared in the ground in the last frame */
   let craters: Crater[] = [];
-  const rockets = createRockets(RAPIER, world, dust, impacts, audio, NO_PLANTS);
+  const rockets = createRockets(RAPIER, world, dust, impacts, audio, plants);
   scene.add(shots.root, rockets.root, impacts.root, footprints.root, dust.root);
   const screenDust = createScreenDust();
   const landingDust = createLandingDust(dust, screenDust);
@@ -162,7 +167,7 @@ async function start(): Promise<void> {
   const upward = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
   let last = performance.now();
   // lets the console and automated checks look at the physics
-  if (import.meta.env.DEV) Object.assign(window, { debug: { walker, input, world, RAPIER, blasts, streaming, arsenal, footprintLog, camera } });
+  if (import.meta.env.DEV) Object.assign(window, { debug: { walker, input, world, RAPIER, blasts, streaming, plants, boulders, arsenal, footprintLog, camera } });
 
   renderer.setAnimationLoop((now: number) => {
     const seconds = Math.min(0.05, (now - last) / 1000);
@@ -171,6 +176,8 @@ async function start(): Promise<void> {
     world.step();
     // what lies around a crater settles once its new ground is solid
     impacts.reshape(craters);
+    for (const { position, reach } of boulders.blast(craters)) footprintLog.erase(position, reach * 1.3);
+    plantCells.blast(craters);
     for (const crater of craters) footprintLog.erase(crater, crater.radius + BLAST.craterRoughness);
     const isOnFoot = !above.isOn;
     if (isOnFoot) walker.update(seconds);
@@ -249,7 +256,8 @@ async function start(): Promise<void> {
     } else {
       boulders.update(walker.position, streaming.progress === 1);
     }
-    boulders.root.visible = !above.isOn;
+    plantCells.update(walker.position, streaming.progress === 1 && boulders.isComplete, seconds);
+    boulders.root.visible = plants.root.visible = !above.isOn;
     sky.update(view.position);
     craters = streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray());
     hint.hidden = streaming.progress >= 1;

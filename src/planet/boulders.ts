@@ -3,15 +3,17 @@ import {
 } from 'three/webgpu';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SEED } from '../shared/config';
+import type { Crater } from '../terrain/blasts';
+import { isBlasted } from '../world/boulder-placement';
 import { random } from '../terrain/noise';
 import { BOULDER_KINDS, boulderSurface, LOOKS, type BoulderKind } from '../world/boulder-shapes';
 import { ground, PLANET_RADIUS } from './density';
 import { groundBelow } from './ground-query';
 
-type Cell = [number, number, number];
+export type Cell = [number, number, number];
 
 /** the dice of a cell: the same number for the same `salt` every time */
-const diceOf = ([i, j, k]: Cell) => (salt: number): number => random(i, j, k, SEED + 100 + salt);
+export const diceOf = ([i, j, k]: Cell) => (salt: number): number => random(i, j, k, SEED + 100 + salt);
 
 /** edge of the cells that hold at most one group of boulders */
 const CELL = 14;
@@ -37,6 +39,29 @@ function createGeometry(kind: BoulderKind): BufferGeometry {
 
 /** how long placing boulders may take per frame, in milliseconds */
 const BUDGET = 3;
+
+/**
+ * The cells of edge `size` around the viewer that the sand level runs through, so the spread is even; nearest last.
+ * `diceOf` a cell places its middle.
+ */
+export function cellsAround(viewer: Vector3, size: number, reach: number): Cell[] {
+  const center = viewer.clone().setLength(PLANET_RADIUS);
+  const low = (v: number): number => Math.floor((v - reach) / size);
+  const high = (v: number): number => Math.ceil((v + reach) / size);
+  const found: { cell: Cell; away: number }[] = [];
+  const point = new Vector3();
+  for (let i = low(center.x); i < high(center.x); i++) {
+    for (let j = low(center.y); j < high(center.y); j++) {
+      for (let k = low(center.z); k < high(center.z); k++) {
+        const roll = diceOf([i, j, k]);
+        point.set(i + roll(0), j + roll(1), k + roll(2)).multiplyScalar(size);
+        const away = point.distanceTo(center);
+        if (Math.abs(point.length() - PLANET_RADIUS) <= size / 2 && away <= reach) found.push({ cell: [i, j, k], away });
+      }
+    }
+  }
+  return found.sort((a, b) => b.away - a.away).map(({ cell }) => cell);
+}
 
 /**
  * Where a boulder of this width rests on the drawn ground: on the lowest of the ground under its middle
@@ -72,6 +97,9 @@ export interface Obstacle {
 interface Boulder {
   kind: BoulderKind;
   matrix: Matrix4;
+  position: Vector3;
+  /** roughly the farthest it reaches from its middle */
+  reach: number;
   obstacle?: Obstacle;
 }
 
@@ -98,6 +126,8 @@ export function createBoulders(material: Material, terrain: Object3D) {
   const drawnAt = new Vector3();
   let wasComplete = false;
   const turn = new Quaternion(), twist = new Quaternion();
+  /** all craters so far: boulders placed later must not stand in one */
+  const craters: Crater[] = [];
 
   /** false if the ground for it is not drawn */
   const put = (group: Boulder[], kind: BoulderKind, direction: Vector3, size: number, angle: number): boolean => {
@@ -106,7 +136,10 @@ export function createBoulders(material: Material, terrain: Object3D) {
     if (!at) return at === null;
     turn.setFromUnitVectors(UP, direction).multiply(twist.setFromAxisAngle(UP, angle));
     at.addScaledVector(direction, half[1] * 0.4);
-    const boulder: Boulder = { kind, matrix: new Matrix4().compose(at, turn, new Vector3(size, size, size)) };
+    const boulder: Boulder = {
+      kind, position: at, reach: Math.max(...half), matrix: new Matrix4().compose(at, turn, new Vector3(size, size, size)),
+    };
+    if (isBlasted(boulder, craters)) return true;
     if (kind !== 'rubble') {
       const shape = meshes[kind].geometry.getAttribute('position').clone().applyMatrix4(boulder.matrix);
       boulder.obstacle = { center: at, points: shape.array as Float32Array };
@@ -133,27 +166,6 @@ export function createBoulders(material: Material, terrain: Object3D) {
     placed.set(cell.join(), group);
   };
 
-  /** the cells around the viewer, nearest last */
-  const cellsAround = (viewer: Vector3): Cell[] => {
-    const center = viewer.clone().setLength(PLANET_RADIUS);
-    const low = (v: number): number => Math.floor((v - REACH) / CELL);
-    const high = (v: number): number => Math.ceil((v + REACH) / CELL);
-    const found: { cell: Cell; away: number }[] = [];
-    const point = new Vector3();
-    for (let i = low(center.x); i < high(center.x); i++) {
-      for (let j = low(center.y); j < high(center.y); j++) {
-        for (let k = low(center.z); k < high(center.z); k++) {
-          const roll = diceOf([i, j, k]);
-          point.set(i + roll(0), j + roll(1), k + roll(2)).multiplyScalar(CELL);
-          // only the cells the sand level runs through, so the spread is even
-          const away = point.distanceTo(center);
-          if (Math.abs(point.length() - PLANET_RADIUS) <= CELL / 2 && away <= REACH) found.push({ cell: [i, j, k], away });
-        }
-      }
-    }
-    return found.sort((a, b) => b.away - a.away).map(({ cell }) => cell);
-  };
-
   const draw = (): void => {
     obstacles = [];
     for (const kind of BOULDER_KINDS) meshes[kind].count = 0;
@@ -173,13 +185,35 @@ export function createBoulders(material: Material, terrain: Object3D) {
     get obstacles(): readonly Obstacle[] {
       return obstacles;
     },
+    /** all boulders around the viewer are placed */
+    get isComplete(): boolean {
+      return wasComplete && open.length === 0;
+    },
+    /** what of the placed boulders reaches into this, for what grows between them */
+    near(position: Vector3, range: number): boolean {
+      return wanted.some((cell) => placed.get(cell.join())?.some((b) => b.obstacle && b.position.distanceTo(position) < b.reach + range));
+    },
+    /** takes away what the craters reach; returns it */
+    blast(fresh: readonly Crater[]): readonly { position: Vector3; reach: number }[] {
+      if (fresh.length === 0) return [];
+      craters.push(...fresh);
+      const gone: Boulder[] = [];
+      for (const [cell, group] of placed) {
+        const hit = group.filter((b) => isBlasted(b, fresh));
+        if (hit.length === 0) continue;
+        gone.push(...hit);
+        placed.set(cell, group.filter((b) => !hit.includes(b)));
+      }
+      if (gone.length > 0) draw();
+      return gone;
+    },
     /** `isComplete`: all ground that is wanted is drawn */
     update(viewer: Vector3, isComplete: boolean): void {
       const isNew = drawnAt.distanceTo(viewer) >= 25;
       if (isNew || (isComplete && !wasComplete)) {
         if (isNew) {
           drawnAt.copy(viewer);
-          wanted = cellsAround(viewer);
+          wanted = cellsAround(viewer, CELL, REACH);
         }
         open = wanted.filter((cell) => !placed.has(cell.join()));
         draw();

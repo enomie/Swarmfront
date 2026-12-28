@@ -1,5 +1,5 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Box3, Color, Group, Line3, Sphere, Vector3 } from 'three/webgpu';
+import { Box3, Color, Group, Line3, Matrix4, Quaternion, Sphere, Vector3 } from 'three/webgpu';
 import {
   capsulePose, createFall, growPlant, hitOrgan, hitPlant, movePlant, organCenter, organsWithin, placeLeaves, placeOrgans, removeOrgans,
   turnPlant, woodCapsules, type Fall, type GrownPlant, type PlantOrgan,
@@ -8,6 +8,7 @@ import { createJuice } from '../spider-vendor/plants/render/juice';
 import { createPlantField, plantFieldSteps, stemMaterials, type FieldPlant, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
 import { createSplinters } from '../spider-vendor/plants/render/splinters';
 import { FALL_GRAVITY, PLANT } from '../shared/config';
+import { upAt } from '../shared/up';
 import type { Crater } from '../terrain/blasts';
 import type { ChunkMesh } from '../terrain/surface-nets';
 import { petrify } from './material';
@@ -38,12 +39,16 @@ function growVariants(name: PlantSpeciesName): GrownPlant[] {
   });
 }
 
+const ORIGIN = new Vector3(), UP = new Vector3(0, 1, 0);
+
 const reaches = (position: Vector3, crater: Crater): boolean =>
   Math.hypot(position.x - crater.x, position.y - crater.y, position.z - crater.z) < crater.radius + PLANT.room / 2;
 
 /** a plant of a chunk */
 interface Tree {
   spot: PlantSpot;
+  /** of its foot, in plant space */
+  foot: Vector3;
   wreck: Wreck;
   /** around all its wood, for quick misses */
   bounds: Sphere;
@@ -79,10 +84,17 @@ export interface PlantStrike {
  * The plants of all chunks. Those near the viewer share one plant field, so their number costs no draw calls. A change
  * builds the next field over several frames while the old one stays; meanwhile the changed plant is drawn on its own.
  * Damage is kept for the whole match, so it survives the reloading of chunks.
+ *
+ * Plants grow, break and fall with +y as up, in plant space. On flat ground that is the world itself; on a planet it
+ * is laid against the ground around the viewer and laid anew after a long way (`recenter`).
  */
-export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
+export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock?: Parameters<typeof petrify>[1]) {
   const root = new Group();
-  petrify(stemMaterials());
+  petrify(stemMaterials(), rock);
+  /** from plant space to the world, and back */
+  const space = new Matrix4(), inverse = new Matrix4(), spaceTurn = new Quaternion(), spaceBack = new Quaternion();
+  const toWorld = (point: { x: number; y: number; z: number }, out = new Vector3()): Vector3 => out.copy(point).applyMatrix4(space);
+  const toLocal = (point: { x: number; y: number; z: number }, out = new Vector3()): Vector3 => out.copy(point).applyMatrix4(inverse);
   const variants = Object.fromEntries(PLANT_SPECIES_NAMES.map((name) => [name, growVariants(name)])) as
     Record<PlantSpeciesName, GrownPlant[]>;
   const patches = new Map<string, Patch>();
@@ -103,12 +115,16 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
   let falling: Falling[] = [];
 
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+  const from = new Vector3(), down = new Vector3();
+  /** the ray downwards from a point of plant space */
+  const downFrom = (x: number, y: number, z: number): RAPIER.Ray =>
+    aimRay(ray, toWorld({ x, y, z }, from), down.set(0, -1, 0).applyQuaternion(spaceTurn));
   const isPlant = (collider: RAPIER.Collider): boolean => handles.has(collider.handle);
   const isNotPlant = (collider: RAPIER.Collider): boolean => !handles.has(collider.handle);
   /** the ground below a height, plants not counted; `rest` where there is no collision */
   const groundBelow = (x: number, y: number, z: number, rest: number): number => {
     const hit = world.castRay(
-      aimRay(ray, { x, y, z }), REACH, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, undefined, isNotPlant,
+      downFrom(x, y, z), REACH, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, undefined, isNotPlant,
     );
     return hit ? y - hit.timeOfImpact : rest;
   };
@@ -119,9 +135,9 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
 
   const juice = createJuice((x, y, z) => {
     const hit = world.castRayAndGetNormal(
-      aimRay(ray, { x, y: y + 0.2, z }), REACH, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, undefined, isNotPlant,
+      downFrom(x, y + 0.2, z), REACH, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, undefined, isNotPlant,
     );
-    return hit && { height: y + 0.2 - hit.timeOfImpact, normal: new Vector3(hit.normal.x, hit.normal.y, hit.normal.z) };
+    return hit && { height: y + 0.2 - hit.timeOfImpact, normal: new Vector3(hit.normal.x, hit.normal.y, hit.normal.z).applyQuaternion(spaceBack) };
   }, { gravity: FALL_GRAVITY });
   root.add(juice.root);
   /** fruits burst since the drawn field was begun, hidden again in the field of this build */
@@ -159,16 +175,17 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
     for (const { nodes } of [...(plant ? [plant] : []), ...pieces.map((piece) => piece.plant)]) {
       for (const capsule of woodCapsules(nodes, PLANT.solidRadius)) {
         const { center, rotation, halfLength, radius } = capsulePose(capsule);
-        const collider = world.createCollider(
-          rapier.ColliderDesc.capsule(halfLength, radius).setTranslation(center.x, center.y, center.z).setRotation(rotation),
-        );
+        const at = toWorld(center);
+        const collider = world.createCollider(rapier.ColliderDesc.capsule(halfLength, radius)
+          .setTranslation(at.x, at.y, at.z).setRotation(spaceTurn.clone().multiply(new Quaternion().copy(rotation))));
         handles.add(collider.handle);
         tree.colliders.push(collider);
       }
     }
     if (!PLANT_SPECIES[tree.spot.species].hasSolidFruits) return;
     for (const { position, size } of plant?.organs ?? []) {
-      const collider = world.createCollider(rapier.ColliderDesc.ball(size / 2).setTranslation(position.x, position.y, position.z));
+      const at = toWorld(position);
+      const collider = world.createCollider(rapier.ColliderDesc.ball(size / 2).setTranslation(at.x, at.y, at.z));
       handles.add(collider.handle);
       tree.colliders.push(collider);
     }
@@ -250,7 +267,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
     }
     const top = nodes[0]!.position.y + 1;
     const fall = createFall(nodes, {
-      groundAt: (x, z) => groundBelow(x, top, z, tree.spot.position.y),
+      groundAt: (x, z) => groundBelow(x, top, z, tree.foot.y),
       push, gravity: FALL_GRAVITY,
       // only the heavy wood carries it, or it would stand on its branches as on stilts
       minRadius: Math.max(PLANT.solidRadius, nodes[0]!.radius * PLANT.bearing),
@@ -332,6 +349,23 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
 
   const axis = new Line3(), onAxis = new Vector3(), end = new Vector3();
 
+  /** `x` and `z` are those of a chunk; only flat ground is drawn by their distance */
+  function add(key: string, x: number, z: number, spots: readonly PlantSpot[], craters: readonly Crater[]): void {
+    const trees = spots.flatMap((spot): Tree[] => {
+      const foot = toLocal(spot.position);
+      let wreck = wrecks.get(keyOf(spot));
+      if (!wreck) {
+        if (craters.some((crater) => reaches(spot.position, crater))) return [];
+        const upright = movePlant(variants[spot.species][spot.variant]!, ORIGIN, spot.turn);
+        const lean = new Quaternion().setFromUnitVectors(UP, upAt(spot.position, new Vector3()).applyQuaternion(spaceBack));
+        wreck = createWreck(turnPlant(upright, ORIGIN, lean, foot));
+      }
+      return [{ spot, foot, wreck, bounds: boundsOf(wreck), colliders: [] }];
+    });
+    patches.set(key, { x, z, trees, isSolid: false });
+    isDirty = true;
+  }
+
   return {
     root,
     isPlant,
@@ -341,17 +375,10 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
       key: string, x: number, z: number, ground: ChunkMesh,
       boulders: readonly { position: Vector3; reach: number }[], craters: readonly Crater[],
     ): void {
-      const trees = placePlants(x, z, ground, boulders).flatMap((spot): Tree[] => {
-        let wreck = wrecks.get(keyOf(spot));
-        if (!wreck) {
-          if (craters.some((crater) => reaches(spot.position, crater))) return [];
-          wreck = createWreck(movePlant(variants[spot.species][spot.variant]!, spot.position, spot.turn));
-        }
-        return [{ spot, wreck, bounds: boundsOf(wreck), colliders: [] }];
-      });
-      patches.set(key, { x, z, trees, isSolid: false });
-      isDirty = true;
+      add(key, x, z, placePlants(x, z, ground, boulders), craters);
     },
+    /** (re)places the plants of a patch that stands at these spots */
+    add,
     remove(key: string): void {
       const patch = patches.get(key);
       if (!patch) return;
@@ -378,19 +405,19 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
     blast(craters: readonly Crater[]): void {
       const point = new Vector3(), push = new Vector3();
       for (const crater of craters) {
-        point.set(crater.x, crater.y, crater.z);
+        toLocal(crater, point);
         juice.clear(point, crater.radius);
         for (const patch of patches.values()) {
           for (const tree of patch.trees) {
             if (tree.bounds.distanceToPoint(point) > crater.radius + FRUIT_REACH) continue;
-            push.copy(tree.spot.position).sub(point).setY(0).normalize();
+            push.copy(tree.foot).sub(point).setY(0).normalize();
             burst(tree, organsWithin(tree.wreck.plant?.organs ?? [], point, crater.radius), push);
             for (const piece of clearPieces(tree.wreck, point, crater.radius)) {
               hide(piece);
               wrecks.set(keyOf(tree.spot), tree.wreck);
               refresh(tree);
             }
-            const isLoose = reaches(tree.spot.position, crater);
+            const isLoose = reaches(tree.foot, { ...crater, ...point });
             damage(tree, push, (wreck) => {
               if (PLANT_SPECIES[tree.spot.species].isTree) {
                 return isLoose ? fellWreck(wreck) : blastWreck(wreck, point, crater.radius, PLANT.rocketHits);
@@ -410,36 +437,63 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World) {
     /** the first wood a shot meets within `length`; lying pieces only take the hit */
     hit(origin: Vector3, direction: Vector3, length: number): PlantStrike | null {
       let best: PlantStrike | null = null;
-      axis.set(origin, end.copy(origin).addScaledVector(direction, length));
+      const way = direction.clone().applyQuaternion(spaceBack);
+      const start = toLocal(origin);
+      axis.set(start, end.copy(start).addScaledVector(way, length));
       for (const { trees } of patches.values()) {
         for (const tree of trees) {
           const { center, radius } = tree.bounds;
           if (axis.closestPointToPoint(center, true, onAxis).distanceTo(center) > radius + FRUIT_REACH) continue;
           const { plant, pieces } = tree.wreck;
-          const fruit = plant && hitOrgan(plant.organs ?? [], origin, direction, MARGIN);
+          const fruit = plant && hitOrgan(plant.organs ?? [], start, way, MARGIN);
           if (fruit && fruit.distance <= length && (!best || fruit.distance < best.distance)) {
-            const along = direction.clone();
-            best = { distance: fruit.distance, point: fruit.point, isFruit: true, strike: () => burst(tree, [fruit.organ], along) };
+            best = { distance: fruit.distance, point: toWorld(fruit.point), isFruit: true, strike: () => burst(tree, [fruit.organ], way) };
           }
           for (const part of [plant, ...pieces.map((piece) => piece.plant)]) {
-            const hit = part && hitPlant(part.nodes, origin, direction, MARGIN);
+            const hit = part && hitPlant(part.nodes, start, way, MARGIN);
             if (!part || !hit || hit.distance > length || (best && hit.distance >= best.distance)) continue;
-            const along = direction.clone();
             best = {
               distance: hit.distance,
-              point: hit.point,
+              point: toWorld(hit.point),
               isFruit: false,
               strike: () => {
                 const thickness = part.nodes[hit.node]!.baseRadius;
                 floorFrom = hit.point.y + 1;
-                splinters.burst(hit.point, along, thickness, CHIPS.hit);
-                if (tree.wreck.plant === part) damage(tree, along, (wreck) => strikeWreck(wreck, hit.node, 1));
+                splinters.burst(hit.point, way, thickness, CHIPS.hit);
+                if (tree.wreck.plant === part) damage(tree, way, (wreck) => strikeWreck(wreck, hit.node, 1));
               },
             };
           }
         }
       }
       return best;
+    },
+    /** lays plant space against the ground at `at`; all patches are dropped and have to be added again */
+    recenter(at: Vector3): void {
+      for (const key of [...patches.keys()]) this.remove(key);
+      const turn = new Quaternion().setFromUnitVectors(UP, upAt(at, new Vector3()));
+      const next = new Matrix4().compose(at, turn, new Vector3(1, 1, 1));
+      // what was damaged keeps its place in the world
+      const shift = new Matrix4().copy(next).invert().multiply(space);
+      const move = new Vector3(), about = new Quaternion();
+      shift.decompose(move, about, new Vector3());
+      const moved = (plant: GrownPlant): GrownPlant => turnPlant(plant, ORIGIN, about, move);
+      for (const wreck of wrecks.values()) {
+        if (wreck.plant) wreck.plant = moved(wreck.plant);
+        for (const piece of wreck.pieces) piece.plant = moved(piece.plant);
+      }
+      space.copy(next);
+      inverse.copy(next).invert();
+      spaceTurn.copy(turn);
+      spaceBack.copy(turn).invert();
+      root.position.copy(at);
+      root.quaternion.copy(turn);
+      dropStandIns(() => true);
+      juice.clear(ORIGIN, Infinity);
+      building = null;
+      hidden.clear();
+      burstOrgans = [];
+      show(null, []);
     },
     update(centerX: number, centerZ: number, seconds: number): void {
       for (const one of falling) {
