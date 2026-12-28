@@ -229,6 +229,8 @@ src/
 ├── shared/
 │   ├── config.ts
 │   ├── math.ts
+│   ├── tick.test.ts
+│   ├── tick.ts
 │   ├── up.test.ts
 │   ├── up.ts
 │   └── vocabulary.ts

@@ -15,6 +15,10 @@ The planet is built from cubic blocks around the viewer. A block has the same nu
 - Blocks away from the viewer are drawn joined; physics and searches still use the single blocks.
 - The ground is solid as far as the rifle shoots. Boulders reach less far than the ground is seen; beyond the full plants, flat pictures stand in for them.
 
+## Tick
+
+The rules of the match (walking, weapons, rounds and rockets, what a crater does) run in ticks of one length (`src/shared/tick.ts`, `src/shared/config.ts`). What is seen and heard runs every frame and is interpolated between the last two ticks. The tick stands still while the page is hidden; a coop host will need its own clock for that.
+
 ## Files
 
 - `src/planet/density.ts`, `lattice.ts`: landscape and caves around a centre; what changes slowly is computed on a grid

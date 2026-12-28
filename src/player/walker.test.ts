@@ -56,6 +56,16 @@ describe('walker on a planet', () => {
     expect(walker.position.length()).toBeCloseTo(RADIUS + FEET, 0);
   });
 
+  it('shows the eyes on the way from the last place to this one', () => {
+    const { walker, keys, run } = setUp();
+    run(2);
+    keys.ahead = 1;
+    run(1);
+    const before = walker.eyePosition(new Vector3(), 0), now = walker.eyePosition(new Vector3());
+    expect(now.distanceTo(before)).toBeGreaterThan(0.01);
+    expect(walker.eyePosition(new Vector3(), 0.5).distanceTo(before)).toBeCloseTo(now.distanceTo(before) / 2);
+  });
+
   it('gives a view angle that means the same after arriving there anew', () => {
     const { walker, keys, run } = setUp();
     run(2);

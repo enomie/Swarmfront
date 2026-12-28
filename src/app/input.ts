@@ -3,6 +3,9 @@ import { LOOK_SPEED } from '../shared/config';
 /** Keyboard state and mouse look. Click locks the mouse; dragging looks around without a lock. */
 export function createInput(canvas: HTMLElement, isLooking: () => boolean = () => true) {
   const keys = new Set<string>();
+  /** pressed since the last tick, so a short tap between two ticks is not lost */
+  const taps = new Set<string>();
+  let isClicked = false;
   const presses: ((code: string) => void)[] = [];
   const wheels: ((step: number) => void)[] = [];
   let lastWheel = 0;
@@ -18,10 +21,14 @@ export function createInput(canvas: HTMLElement, isLooking: () => boolean = () =
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Space') event.preventDefault();
     keys.add(event.code);
+    taps.add(event.code);
     if (!event.repeat) for (const listener of presses) listener(event.code);
   });
   window.addEventListener('keyup', (event) => keys.delete(event.code));
-  window.addEventListener('blur', () => keys.clear());
+  window.addEventListener('blur', () => {
+    keys.clear();
+    taps.clear();
+  });
   const refuse = (): void => void (isLockRefused = true);
   document.addEventListener('pointerlockerror', refuse);
   // mouse events: a second button held at the same time sends no pointerdown
@@ -29,7 +36,7 @@ export function createInput(canvas: HTMLElement, isLooking: () => boolean = () =
     if (!isLooking()) return;
     isDragging = true;
     if (document.pointerLockElement === canvas || isLockRefused) {
-      if (event.button === 0) isButtonDown = true;
+      if (event.button === 0) isButtonDown = isClicked = true;
       if (event.button === 2) isAimButtonDown = true;
       return;
     }
@@ -62,10 +69,15 @@ export function createInput(canvas: HTMLElement, isLooking: () => boolean = () =
 
   return {
     look,
-    isFiring: (): boolean => isButtonDown,
+    isFiring: (): boolean => isButtonDown || isClicked,
     isAiming: (): boolean => isAimButtonDown,
     setSensitivity: (share: number): void => void (sensitivity = share),
-    isDown: (code: string): boolean => keys.has(code),
+    isDown: (code: string): boolean => keys.has(code) || taps.has(code),
+    /** the simulation has seen the taps */
+    endTick(): void {
+      taps.clear();
+      isClicked = false;
+    },
     isShift: (): boolean => keys.has('ShiftLeft') || keys.has('ShiftRight'),
     /** 1, 0 or -1 from two opposing keys */
     axis: (positive: string, negative: string): number => Number(keys.has(positive)) - Number(keys.has(negative)),

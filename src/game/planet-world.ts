@@ -14,7 +14,7 @@ import { planetRock } from '../planet/material';
 import { createPlantCells } from '../planet/plant-cells';
 import { createSky } from '../planet/sky';
 import { createSkyLight } from '../planet/sky-light';
-import { BLAST, CLOUD_LAYER, DAY_SECONDS, FOG_COLOR, SKY_COLOR } from '../shared/config';
+import { BLAST, CLOUD_LAYER, DAY_SECONDS, FOG_COLOR, SKY_COLOR, TICK_SECONDS } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
 import { createDust } from '../world/dust';
 import { createFootprintLog } from '../world/footprint-log';
@@ -39,6 +39,7 @@ export async function createPlanetWorld({ renderer, scene }: Stage, ground: Grou
   scene.add(clouds.mesh);
   // no gravity of its own: down is different everywhere on a planet
   const physics = new RAPIER.World({ x: 0, y: 0, z: 0 });
+  physics.timestep = TICK_SECONDS;
   const colliders = createGroundColliders(RAPIER, physics, streaming.root);
 
   const plants = createPlants(RAPIER, physics, planetRock);
@@ -61,24 +62,26 @@ export async function createPlanetWorld({ renderer, scene }: Stage, ground: Grou
 
   const clock = { timeOfDay: link?.timeOfDay ?? 0 };
   const looking = new Vector3();
-  /** craters that appeared in the ground in the last frame */
+  /** craters that appeared in the ground since the last tick */
   let craters: Crater[] = [];
 
   return {
     physics, sky, clouds, clock, streaming, blasts, boulders, plants, plantCells, farPlants,
     footprintLog, footprints, dust, impacts, isHard,
-    /** first of a frame: the collisions around the soldier, and what the last new craters do */
-    settle(walkerPosition: Vector3): void {
+    /** first of a tick: the collisions around the soldier, and what the last new craters do */
+    tick(walkerPosition: Vector3): void {
+      const fresh = craters;
+      craters = [];
       // first, so that nothing settles onto a boulder that is gone
-      const gone = boulders.blast(craters);
+      const gone = boulders.blast(fresh);
       colliders.update(walkerPosition.toArray(), boulders.obstacles);
       physics.step();
       // what lies around a crater settles once its new ground is solid
-      impacts.reshape(craters, gone);
+      impacts.reshape(fresh, gone);
       for (const { position, reach } of gone) footprintLog.erase(position, reach * 1.3);
-      plantCells.blast(craters);
-      farPlants.blast(craters);
-      for (const crater of craters) footprintLog.erase(crater, crater.radius + BLAST.craterRoughness);
+      plantCells.blast(fresh);
+      farPlants.blast(fresh);
+      for (const crater of fresh) footprintLog.erase(crater, crater.radius + BLAST.craterRoughness);
     },
     /** marks and effects, after the soldier has moved and fired */
     update(seconds: number, eye: Vector3): void {
@@ -96,7 +99,7 @@ export async function createPlanetWorld({ renderer, scene }: Stage, ground: Grou
       boulders.root.visible = plants.root.visible = farPlants.root.visible = !isAbove;
       clock.timeOfDay = advanceTime(clock.timeOfDay, seconds, DAY_SECONDS);
       sky.update(view.position, clock.timeOfDay);
-      craters = streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray());
+      craters.push(...streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray()));
       clouds.sunDirection.copy(sky.towardsSun);
       clouds.render(view);
     },

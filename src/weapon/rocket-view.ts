@@ -15,7 +15,7 @@ export function createRocketView(dust: Dust, audio: Audio) {
     const mesh = new Mesh(body, paint);
     mesh.visible = false;
     root.add(mesh);
-    return { mesh, engine: null as ReturnType<Audio['playAt']> };
+    return { mesh, engine: null as ReturnType<Audio['playAt']>, previous: new Vector3(), position: new Vector3() };
   });
   const light = new PointLight(0xff8a2c, 0, 55, 1.5);
   root.add(light);
@@ -26,6 +26,8 @@ export function createRocketView(dust: Dust, audio: Audio) {
     launched(index, position, target) {
       const rocket = rockets[index]!;
       rocket.mesh.position.copy(position);
+      rocket.previous.copy(position);
+      rocket.position.copy(position);
       rocket.mesh.lookAt(target);
       // the cone points to -z, `lookAt` turns +z towards the target
       rocket.mesh.rotateY(Math.PI);
@@ -36,11 +38,10 @@ export function createRocketView(dust: Dust, audio: Audio) {
     },
     flew(index, position, direction) {
       const rocket = rockets[index]!;
-      rocket.mesh.position.copy(position);
+      rocket.previous.copy(rocket.position);
+      rocket.position.copy(position);
       // the nose follows the arc; the cone points to -z, `lookAt` turns +z towards the target
-      rocket.mesh.lookAt(behind.copy(position).sub(direction));
-      rocket.engine?.setPosition(position.toArray());
-      dust.puff({ at: position, size: [0.15, 0.8], life: 0.6, opacity: 0.5, color: SMOKE });
+      rocket.mesh.lookAt(behind.copy(rocket.mesh.position).sub(direction));
     },
     exploded(index, point, normal) {
       const rocket = rockets[index]!;
@@ -56,7 +57,14 @@ export function createRocketView(dust: Dust, audio: Audio) {
   return {
     root,
     witness,
-    update(seconds: number): void {
+    update(seconds: number, blend: number): void {
+      for (const rocket of rockets) {
+        const { mesh } = rocket;
+        if (!mesh.visible) continue;
+        mesh.position.lerpVectors(rocket.previous, rocket.position, blend);
+        rocket.engine?.setPosition(mesh.position.toArray());
+        dust.puff({ at: mesh.position, size: [0.15, 0.8], life: 0.6, opacity: 0.5, color: SMOKE });
+      }
       blast += seconds;
       light.intensity = 700 * blastGlow(blast);
     },

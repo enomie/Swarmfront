@@ -17,13 +17,16 @@ export function createShotView(shots: Pick<Shots, 'rounds'>) {
 
   return {
     root,
-    update(): void {
-      for (const { spec, position, direction, offset, travelled } of shots.rounds) {
+    update(blend: number): void {
+      for (const { spec, position, direction, offset, covered, ...round } of shots.rounds) {
+        // the round is seen on its way through the last tick
+        const back = covered * (1 - blend);
+        const travelled = round.travelled - back;
         // a round that has not moved yet has no tail
         if (!spec || travelled === 0) continue;
         const behind = Math.min(TRACER_LENGTH, travelled);
-        head.copy(position).addScaledVector(offset, Math.max(0, 1 - travelled / BLEND_DISTANCE));
-        tail.copy(position).addScaledVector(direction, -behind)
+        head.copy(position).addScaledVector(direction, -back).addScaledVector(offset, Math.max(0, 1 - travelled / BLEND_DISTANCE));
+        tail.copy(position).addScaledVector(direction, -behind - back)
           .addScaledVector(offset, Math.max(0, 1 - (travelled - behind) / BLEND_DISTANCE));
         tracer.position.copy(tail).lerp(head, 0.5);
         tracer.lookAt(head);

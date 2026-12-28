@@ -8,6 +8,8 @@ import { createPlanetWorld } from './game/planet-world';
 import { createSoldier } from './game/soldier';
 import { createStage } from './game/stage';
 import { createViewAbove } from './planet/controls';
+import { MAX_TICKS, TICK_SECONDS } from './shared/config';
+import { createTicker } from './shared/tick';
 import { makeWorldRound } from './shared/up';
 import './style.css';
 
@@ -42,12 +44,18 @@ async function start(): Promise<void> {
     Object.assign(window, { debug: { walker, input, world: physics, RAPIER, blasts, streaming, plants, plantCells, farPlants, boulders, arsenal, footprintLog, camera, clouds, renderer } });
   }
 
+  const ticker = createTicker();
+  const tick = (): void => {
+    world.tick(walker.position);
+    soldier.tick(TICK_SECONDS);
+  };
   let last = performance.now();
   renderer.setAnimationLoop((now: number) => {
-    const seconds = Math.min(0.05, (now - last) / 1000);
+    // no more than the ticks can follow
+    const seconds = Math.min(MAX_TICKS * TICK_SECONDS, (now - last) / 1000);
     last = now;
-    world.settle(walker.position);
-    soldier.update(seconds);
+    const blend = ticker.advance(seconds, tick);
+    soldier.frame(seconds, blend);
     world.update(seconds, camera.position);
     const view = above.isOn ? above.camera : camera;
     if (above.isOn) above.update();

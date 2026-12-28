@@ -15,8 +15,8 @@ import { createShake, startShake, updateShake } from '../player/shake';
 import { createSoldierSounds } from '../player/soldier-sounds';
 import { createViewModel } from '../player/view-model';
 import { createWalker } from '../player/walker';
-import { LAMP_INTENSITY, WEAPONS } from '../shared/config';
-import { createArsenal, cycleWeapon, reloadWeapon, selectWeapon, switchLower, updateArsenal, WEAPON_IDS } from '../weapon/arsenal';
+import { LAMP_INTENSITY, TICK_SECONDS, WEAPONS } from '../shared/config';
+import { createArsenal, cycleWeapon, reloadWeapon, selectWeapon, switchLower, SWITCH_SECONDS, updateArsenal, WEAPON_IDS } from '../weapon/arsenal';
 import { createRocketView } from '../weapon/rocket-view';
 import { createRockets } from '../weapon/rockets';
 import { createScope } from '../weapon/scope';
@@ -78,12 +78,47 @@ export function createSoldier(
   const look = new Euler(0, 0, 0, 'YXZ'), turn = new Quaternion();
   const eye = new Vector3(), tip = new Vector3(), muzzle = new Vector3(), guide = new Vector3();
 
+  const isAimingNow = (): boolean => !isAbove() && !walker.landing.isDown && input.isAiming()
+    && arsenal.switching === 0 && arsenal.magazines[arsenal.current].reloading === 0;
+
   return {
     input, walker, arsenal,
-    update(seconds: number): void {
+    /** the rules: walking, weapons and what flies */
+    tick(seconds: number): void {
       const isOnFoot = !isAbove();
       if (isOnFoot) walker.update(seconds);
-      const stance = landingPose(walker.landing);
+
+      const canAct = isOnFoot && !walker.landing.isDown;
+      const fired = updateArsenal(arsenal, canAct && input.isFiring(), seconds);
+      // from where the soldier is now, not from the eye that is seen, which lags behind
+      walker.eyePosition(eye).addScaledVector(walker.up, -landingPose(walker.landing).drop);
+      if (fired > 0) {
+        viewModel.muzzle(camera, tip);
+        // the barrel tip as seen from the eye, turned into the world
+        muzzle.copy(tip).applyQuaternion(camera.quaternion);
+        for (let i = 0; i < fired; i++) {
+          if (arsenal.current === 'launcher') rockets.fire(eye, aiming.direction, walker.collider, muzzle, isAimingNow());
+          else shots.fire(WEAPONS[arsenal.current], eye, aiming.direction, walker.collider, muzzle);
+        }
+        viewModel.shoot(arsenal.current);
+        sounds.shot(arsenal.current);
+      }
+      shots.update(seconds);
+      // a guided rocket flies to what the eyes look at
+      const isGuiding = isAimingNow() && arsenal.current === 'launcher';
+      if (isGuiding) sight(eye, camera.quaternion, WEAPONS.launcher.range, walker.collider, guide);
+      rockets.update(seconds, walker.collider, isGuiding ? guide : null);
+      const detonation = rockets.takeDetonation();
+      if (detonation) startShake(shake, detonation.distanceTo(eye));
+      input.endTick();
+    },
+    /** what is seen and heard, `blend` of the way from the tick before to the latest one */
+    frame(seconds: number, blend: number): void {
+      const isOnFoot = !isAbove();
+      // timers are shown as far behind the latest tick as the places are
+      const behind = (1 - blend) * TICK_SECONDS;
+      const { landing } = walker;
+      const stance = landingPose({ ...landing, time: Math.max(0, landing.time - behind) });
       const footfall = isOnFoot ? updateFootsteps(footsteps, walker.speed(), walker.isGrounded(), seconds) : null;
       if (footfall) {
         footprints.add(walker.position, walker.heading(input.look.yaw), footfall, footsteps.isLeft, walker.collider);
@@ -91,41 +126,19 @@ export function createSoldier(
       }
       sounds.grunt(walker.takeVoiceEvent());
       const jolt = updateShake(shake, seconds);
-      walker.eyePosition(camera.position).addScaledVector(walker.up, -stance.drop);
+      walker.eyePosition(camera.position, blend).addScaledVector(walker.up, -stance.drop);
       look.set(input.look.pitch + stance.pitch + jolt.pitch, input.look.yaw + jolt.yaw, stance.roll + jolt.roll);
       camera.quaternion.copy(walker.frame).multiply(turn.setFromEuler(look));
       audio.follow(camera);
       jetpackSound.update(walker.jetpack, isOnFoot);
 
-      const canAct = isOnFoot && !walker.landing.isDown;
-      const fired = updateArsenal(arsenal, canAct && input.isFiring(), seconds);
-      const isAiming = canAct && input.isAiming()
-        && arsenal.switching === 0 && arsenal.magazines[arsenal.current].reloading === 0;
       aiming.update({
-        isAiming, weapon: arsenal.shown, speed: walker.speed(), gait: footsteps.gait, isGrounded: walker.isGrounded(),
+        isAiming: isAimingNow(), weapon: arsenal.shown, speed: walker.speed(), gait: footsteps.gait, isGrounded: walker.isGrounded(),
       }, seconds);
-      const { amount, mark, direction } = aiming;
+      const { amount, mark } = aiming;
       hud.aim((mark.x * window.innerWidth) / 2, (-mark.y * window.innerHeight) / 2, arsenal.shown, amount);
-      if (fired > 0) {
-        viewModel.muzzle(camera, tip);
-        // the barrel tip as seen from the eye, turned into the world
-        muzzle.copy(tip).applyQuaternion(camera.quaternion);
-        for (let i = 0; i < fired; i++) {
-          if (arsenal.current === 'launcher') rockets.fire(camera.position, direction, walker.collider, muzzle, isAiming);
-          else shots.fire(WEAPONS[arsenal.current], camera.position, direction, walker.collider, muzzle);
-        }
-        viewModel.shoot(arsenal.current);
-        sounds.shot(arsenal.current);
-      }
-      shots.update(seconds);
-      shotView.update();
-      // a guided rocket flies to what the eyes look at
-      const isGuiding = isAiming && arsenal.current === 'launcher';
-      if (isGuiding) sight(camera.position, camera.quaternion, WEAPONS.launcher.range, walker.collider, guide);
-      rockets.update(seconds, walker.collider, isGuiding ? guide : null);
-      rocketView.update(seconds);
-      const detonation = rockets.takeDetonation();
-      if (detonation) startShake(shake, detonation.distanceTo(camera.position));
+      shotView.update(blend);
+      rocketView.update(seconds, blend);
       hud.update(arsenal, walker.jetpack, isOnFoot);
 
       const isUnderRock = checkRock(walker.eyePosition(eye), walker.up, walker.collider);
@@ -133,6 +146,8 @@ export function createSoldier(
       screenDust.update(seconds);
       const magazines = arsenal.magazines[arsenal.shown];
       sounds.reload(magazines.reloading > 0 ? arsenal.shown : null);
+      const reloading = magazines.reloading > 0 ? magazines.reloading + behind : 0;
+      const switching = arsenal.switching > 0 ? Math.min(SWITCH_SECONDS, arsenal.switching + behind) : 0;
       viewModel.update(
         seconds,
         {
@@ -145,8 +160,8 @@ export function createSoldier(
           daylight: sky.daylight,
           weapon: arsenal.shown,
           loaded: magazines.loaded,
-          lower: Math.min(1, stance.lower + switchLower(arsenal)),
-          reload: magazines.reloading > 0 ? 1 - magazines.reloading / WEAPONS[arsenal.shown].reloadSeconds : 0,
+          lower: Math.min(1, stance.lower + switchLower({ ...arsenal, switching })),
+          reload: reloading > 0 ? Math.max(0, 1 - reloading / WEAPONS[arsenal.shown].reloadSeconds) : 0,
           aim: amount,
           sway: aiming.turn,
         },

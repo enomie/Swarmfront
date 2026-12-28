@@ -110,6 +110,11 @@ export const RUN_SPEED = 8.5;
 export const JUMP_SPEED = 6;
 export const FALL_GRAVITY = 16;
 /** capsule of a soldier and the height of the eyes above its centre */
+/** the rules of the match run in steps of one length, however fast the screen draws */
+export const TICK_SECONDS = 1 / 30;
+/** ticks one frame may run to catch up */
+export const MAX_TICKS = 3;
+
 export const SOLDIER = { radius: 0.35, halfHeight: 0.55, eye: 0.7 } as const;
 
 export const JETPACK = {

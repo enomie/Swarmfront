@@ -41,6 +41,8 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
   const body = world.createRigidBody(rapier.RigidBodyDesc.kinematicPositionBased());
   const collider = world.createCollider(rapier.ColliderDesc.capsule(halfHeight, radius), body);
   const position = new Vector3();
+  /** where the soldier was before the last update */
+  const previous = new Vector3();
   const down = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   const up = new Vector3(0, 1, 0), nextUp = new Vector3(), fallLine = new Vector3();
   /** turns the soldier's own directions (y up, -z ahead at yaw 0) into those of the world */
@@ -66,6 +68,7 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
   /** places the soldier; it hangs there until the ground below has a collider */
   const teleport = (x: number, y: number, z: number): void => {
     position.set(x, y, z);
+    previous.copy(position);
     body.setTranslation(position, false);
     // the frame a place has on arrival, so a view link means the same every time
     footing.upAt(position, up);
@@ -108,8 +111,10 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
       const level = hit ? moved.copy(hit.normal).dot(up) : 1;
       return surfaceKind(level, hit !== null && isBoulder(hit.collider));
     },
-    eyePosition: (out: Vector3): Vector3 => out.copy(position).addScaledVector(up, eye),
+    /** `blend` leads from the place before the last update (0) to the one now (1) */
+    eyePosition: (out: Vector3, blend = 1): Vector3 => out.lerpVectors(previous, position, blend).addScaledVector(up, eye),
     update(seconds: number): void {
+      previous.copy(position);
       if (isWaiting) {
         isWaiting = !world.castRay(aimRay(down, position, fallLine), 100, true, solidOnly, undefined, collider);
         speed = 0;

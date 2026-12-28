@@ -19,7 +19,7 @@ export function createShots(
     position: new Vector3(), direction: new Vector3(), velocity: new Vector3(),
     /** from the eye to the barrel tip, where the round is seen to start */
     offset: new Vector3(),
-    travelled: 0, spec: null as WeaponSpec | null, shooter: null as RAPIER.Collider | null,
+    travelled: 0, covered: 0, spec: null as WeaponSpec | null, shooter: null as RAPIER.Collider | null,
   }));
   let next = 0;
 
@@ -36,7 +36,7 @@ export function createShots(
       round.position.copy(eye);
       round.velocity.set(jitter(), jitter(), -1).normalize().applyQuaternion(aim).multiplyScalar(spec.muzzleSpeed);
       round.offset.copy(muzzle);
-      round.travelled = 0;
+      round.travelled = round.covered = 0;
       round.spec = spec;
       round.shooter = shooter;
     },
@@ -55,6 +55,7 @@ export function createShots(
         const covered = wood?.distance ?? hit?.timeOfImpact ?? length;
         position.addScaledVector(direction, covered);
         round.travelled += covered;
+        round.covered = covered;
         if (wood) {
           round.spec = null;
           // a fruit only bursts into its juice

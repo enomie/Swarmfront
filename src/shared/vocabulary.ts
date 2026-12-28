@@ -83,6 +83,8 @@ export const TERMS = {
   lattice: 'Grid on which slowly changing parts of the density are computed, interpolated in between (planet only).',
   skirt: 'Strip hung below the rim of a coarse block, hiding the gap to its neighbour (planet only).',
   simulation: 'The rules of the match: walking, flight of rounds, damage; runs without keyboard, camera or screen. Not: logic.',
+  tick: 'One step of the simulation, always of the same length. Not: frame (one picture), step (that is the lattice).',
+  blend: 'How far a frame lies between the last two ticks; what is seen is interpolated by it.',
   view: 'What shows and sounds a part of the simulation, in files named `-view`. Not: renderer. The view from above and view links are something else.',
 } as const;
 

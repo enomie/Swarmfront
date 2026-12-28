@@ -127,6 +127,8 @@ async function start(): Promise<void> {
     if (isFlying) flyCamera.update(seconds);
     else {
       walker.update(seconds);
+      // the demo has no ticks; each frame sees its taps once
+      input.endTick();
       walker.eyePosition(camera.position);
     }
     const stance = landingPose(walker.landing);
