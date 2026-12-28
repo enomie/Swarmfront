@@ -25,7 +25,7 @@ function species(
 }
 
 /** size of the trees */
-const TREE_SCALE = 13;
+const TREE_SCALE = 22;
 
 /** an old, withered olive tree: short twisted trunk, a few heavy crooked limbs */
 const olive = (settings: Partial<PlantSettings>, shape: Partial<PlantShape>): PlantSpecies => species(TREE_SCALE, true,
@@ -36,13 +36,13 @@ const olive = (settings: Partial<PlantSettings>, shape: Partial<PlantShape>): Pl
 
 export const PLANT_SPECIES = {
   /** a few large glowing balls */
-  orbTree: olive({ branching: 0.8, fruitShape: 'orb', fruitColor: '#e8ad5c', fruitSize: 1 }, { fruitLength: 0.14 }),
+  orbTree: olive({ branching: 0.8, fruitShape: 'orb', fruitColor: '#e8ad5c', fruitSize: 1 }, { fruitLength: 0.12 }),
   /** many small ones */
   beadTree: olive({ branching: 0.95, fruitShape: 'orb', fruitColor: '#e6d392', fruitSize: 1 },
-    { maxOrder: 3, fruitLength: 0.03, isFruitAtTips: false, leafReach: 1.6 }),
+    { maxOrder: 3, fruitLength: 0.05, isFruitAtTips: false, leafReach: 4 }),
   /** thin pointed thorns that glow */
   thornTree: olive({ branching: 0.85, growthDirection: 0.45, fruitShape: 'spike', fruitColor: '#e08a55', fruitSize: 1 },
-    { fruitLength: 0.2, isFruitAtTips: false }),
+    { fruitLength: 0.14, isFruitAtTips: false }),
   /** a dry, crooked stick near the ground */
   drySprout: species(0.9, false,
     { height: 0.2, branching: 0.9, gnarl: 0.9, growthDirection: 0.5, branchAngle: 60, thickness: 1.4, crownShape: 'free',
