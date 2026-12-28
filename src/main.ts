@@ -4,6 +4,7 @@ import { getLocale, onLocaleChange, t } from './app/i18n';
 import type { MenuContent } from './app/menu';
 import { createToolbar } from './app/toolbar';
 import { createAudio } from './audio/game-audio';
+import { createClouds } from './clouds/vendor/clouds.js';
 import { createHud } from './hud/hud';
 import { createScreenDust } from './hud/screen-dust';
 import { createAiming } from './player/aiming';
@@ -100,6 +101,8 @@ async function start(): Promise<void> {
   const boulders = createBoulders(material, streaming.root);
   scene.add(streaming.root, boulders.root);
   await Promise.all([renderer.init(), RAPIER.init()]);
+  const clouds = createClouds(renderer, { radius: PLANET_RADIUS });
+  scene.add(clouds.mesh);
   // no gravity of its own: down is different everywhere on a planet
   const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
   const colliders = createGroundColliders(RAPIER, world, streaming.root);
@@ -177,7 +180,7 @@ async function start(): Promise<void> {
   const upward = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
   let last = performance.now();
   // lets the console and automated checks look at the physics
-  if (import.meta.env.DEV) Object.assign(window, { debug: { walker, input, world, RAPIER, blasts, streaming, plants, boulders, arsenal, footprintLog, camera } });
+  if (import.meta.env.DEV) Object.assign(window, { debug: { walker, input, world, RAPIER, blasts, streaming, plants, boulders, arsenal, footprintLog, camera, clouds, renderer } });
 
   renderer.setAnimationLoop((now: number) => {
     const seconds = Math.min(0.05, (now - last) / 1000);
@@ -277,6 +280,8 @@ async function start(): Promise<void> {
     craters = streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray());
     hint.hidden = streaming.progress >= 1;
     hint.textContent = `${loading} ${Math.round(streaming.progress * 100)} %`;
+    clouds.sunDirection.copy(sky.towardsSun);
+    clouds.render(view);
     renderer.clear();
     renderer.render(scene, view);
     if (above.isOn) return;

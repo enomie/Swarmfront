@@ -74,6 +74,12 @@ src/
 │   │   └── versions.json
 │   ├── game-audio.ts
 │   └── sounds.ts
+├── clouds/
+│   └── vendor/
+│       ├── bake.js
+│       ├── clouds.d.ts
+│       ├── clouds.js
+│       └── noise.js
 ├── flat/
 │   └── main.ts
 ├── hud/
