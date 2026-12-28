@@ -23,6 +23,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Rocks are solid, so soldiers can walk on them.
 - Rocket explosions blow rocks away.
 - Rocks must be cheap on frame rate.
+- At most 100 draw calls per frame.
 - Real caves; a spider can crawl on walls and ceilings.
 - Caves are darker than the open ground.
 - Cooperative play with up to 12 soldiers; single player with 11 NPC comrades.
