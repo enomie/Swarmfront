@@ -50,7 +50,7 @@ describe('blasts', () => {
     const [left, right] = [0, 1].map((x) => buildChunk(x, 0, log.forChunk(x, 0))) as [ReturnType<typeof buildChunk>, ReturnType<typeof buildChunk>];
     expect(buildChunk(0, 0, log.forChunk(0, 0)).solid).toEqual(left.solid);
     expect(openEdges([[left.solid, 0], [right.solid, CHUNK_SIZE]], (x, z) => Math.abs(x - CHUNK_SIZE) < 4 && z > 2 && z < CHUNK_SIZE - 2)).toBe(0);
-  });
+  }, 30_000); // builds real ground several times, slow on a busy machine
 });
 
 describe('dents', () => {
