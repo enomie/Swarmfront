@@ -1,14 +1,16 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import {
-  AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, TetrahedronGeometry, Vector3,
+  AdditiveBlending, BoxGeometry, Group, MeshBasicNodeMaterial, MeshStandardNodeMaterial, Object3D, TetrahedronGeometry, Vector3,
 } from 'three/webgpu';
 import { upAt } from '../shared/up';
+import { createInstanceBatch } from './instance-batch';
 import { aimRay } from './rays';
 
 export type ParticleKind = 'spark' | 'chip' | 'grain';
 
 interface Particle {
-  mesh: Mesh;
+  /** where and how large it is */
+  body: Object3D;
   velocity: Vector3;
   age: number;
   life: number;
@@ -34,14 +36,15 @@ export function createParticles(rapier: typeof RAPIER, world: RAPIER.World) {
   const pools = Object.fromEntries(
     Object.entries(looks).map(([kind, { pool, geometry, material }]) => {
       const items = Array.from({ length: pool }, () => {
-        const mesh = new Mesh(geometry, material);
-        mesh.visible = false;
-        root.add(mesh);
-        return { mesh, velocity: new Vector3(), age: 0, life: 0, size: 0, isResting: false };
+        const body = new Object3D();
+        body.visible = false;
+        return { body, velocity: new Vector3(), age: 0, life: 0, size: 0, isResting: false };
       });
-      return [kind, { items, next: 0 }];
+      const batch = createInstanceBatch(geometry, material, pool);
+      root.add(batch.mesh);
+      return [kind, { items, batch, next: 0 }];
     }),
-  ) as unknown as Record<ParticleKind, { items: Particle[]; next: number }>;
+  ) as unknown as Record<ParticleKind, { items: Particle[]; batch: ReturnType<typeof createInstanceBatch>; next: number }>;
 
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   const direction = new Vector3(), up = new Vector3();
@@ -51,10 +54,10 @@ export function createParticles(rapier: typeof RAPIER, world: RAPIER.World) {
     emit(kind: ParticleKind, at: Vector3, velocity: Vector3, size: number, life: number): void {
       const pool = pools[kind];
       const particle = pool.items[pool.next++ % pool.items.length]!;
-      particle.mesh.position.copy(at);
-      particle.mesh.rotation.set(Math.random() * 6, Math.random() * 6, 0);
-      particle.mesh.scale.setScalar(size);
-      particle.mesh.visible = true;
+      particle.body.position.copy(at);
+      particle.body.rotation.set(Math.random() * 6, Math.random() * 6, 0);
+      particle.body.scale.setScalar(size);
+      particle.body.visible = true;
       particle.velocity.copy(velocity);
       particle.age = 0;
       particle.life = life;
@@ -65,7 +68,7 @@ export function createParticles(rapier: typeof RAPIER, world: RAPIER.World) {
     wake(center: { x: number; y: number; z: number }, radius: number): void {
       for (const { items } of Object.values(pools)) {
         for (const particle of items) {
-          const { x, y, z } = particle.mesh.position;
+          const { x, y, z } = particle.body.position;
           if (!particle.isResting || Math.hypot(x - center.x, y - center.y, z - center.z) > radius) continue;
           particle.isResting = false;
           particle.velocity.set(0, 0, 0);
@@ -73,42 +76,44 @@ export function createParticles(rapier: typeof RAPIER, world: RAPIER.World) {
       }
     },
     update(seconds: number): void {
-      for (const [kind, { items }] of Object.entries(pools) as [ParticleKind, (typeof pools)[ParticleKind]][]) {
+      for (const [kind, { items, batch }] of Object.entries(pools) as [ParticleKind, (typeof pools)[ParticleKind]][]) {
         for (const particle of items) {
-          const { mesh, velocity } = particle;
-          if (!mesh.visible) continue;
+          const { body, velocity } = particle;
+          if (!body.visible) continue;
           particle.age += seconds;
           const left = 1 - particle.age / particle.life;
           if (left <= 0) {
-            mesh.visible = false;
+            body.visible = false;
             continue;
           }
           if (particle.isResting) {
-            mesh.scale.setScalar(particle.size * Math.min(1, left * 4));
+            body.scale.setScalar(particle.size * Math.min(1, left * 4));
             continue;
           }
-          velocity.addScaledVector(upAt(mesh.position, up), -GRAVITY * seconds);
+          velocity.addScaledVector(upAt(body.position, up), -GRAVITY * seconds);
           const length = velocity.length() * seconds;
           if (kind === 'chip' && length > 0) {
             direction.copy(velocity).normalize();
-            const hit = world.castRay(aimRay(ray, mesh.position, direction), length, true);
+            const hit = world.castRay(aimRay(ray, body.position, direction), length, true);
             if (hit) {
-              mesh.position.addScaledVector(direction, hit.timeOfImpact);
+              body.position.addScaledVector(direction, hit.timeOfImpact);
               particle.isResting = true;
               continue;
             }
           }
-          mesh.position.addScaledVector(velocity, seconds);
+          body.position.addScaledVector(velocity, seconds);
           if (kind === 'spark') {
             // a streak along the flight
             direction.copy(velocity).normalize();
-            mesh.quaternion.setFromUnitVectors(FORWARD, direction);
-            mesh.scale.set(1, 1, Math.min(0.5, velocity.length() * 0.025) * left);
+            body.quaternion.setFromUnitVectors(FORWARD, direction);
+            body.scale.set(1, 1, Math.min(0.5, velocity.length() * 0.025) * left);
           } else {
-            mesh.rotation.x += seconds * 9;
-            mesh.scale.setScalar(particle.size * Math.min(1, left * 3));
+            body.rotation.x += seconds * 9;
+            body.scale.setScalar(particle.size * Math.min(1, left * 3));
           }
         }
+        for (const { body } of items) if (body.visible) batch.add(body);
+        batch.show();
       }
     },
   };

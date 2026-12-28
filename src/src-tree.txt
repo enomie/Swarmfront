@@ -264,6 +264,7 @@ src/
 │   ├── decals.ts
 │   ├── dust-texture.ts
 │   ├── dust.ts
+│   ├── effects.test.ts
 │   ├── fire-timing.test.ts
 │   ├── fire-timing.ts
 │   ├── fire.ts
@@ -272,6 +273,7 @@ src/
 │   ├── footprints.test.ts
 │   ├── footprints.ts
 │   ├── impacts.ts
+│   ├── instance-batch.ts
 │   ├── mark-cover.test.ts
 │   ├── mark-cover.ts
 │   ├── material.ts
@@ -291,6 +293,7 @@ src/
 │   ├── sand-grain.ts
 │   ├── sand.ts
 │   ├── sky.ts
+│   ├── sprite-batch.ts
 │   ├── surface.test.ts
 │   └── surface.ts
 ├── main.ts

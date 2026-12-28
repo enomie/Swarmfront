@@ -195,6 +195,15 @@ async function start(): Promise<void> {
   // lets the console and automated checks look at the physics
   if (import.meta.env.DEV) Object.assign(window, { debug: { walker, input, world, RAPIER, blasts, streaming, plants, boulders, arsenal, footprintLog, camera, clouds, renderer } });
 
+  /** the weapon and hands, drawn over the world */
+  const renderViewModel = (): void => {
+    const optic = viewModel.optic();
+    if (optic) scope.render(renderer, scene, camera, viewModel.camera, optic, aiming.amount, aiming.direction);
+    renderer.clearDepth();
+    renderer.render(viewModel.scene, viewModel.camera);
+    screenDust.render(renderer);
+  };
+
   renderer.setAnimationLoop((now: number) => {
     const seconds = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -296,18 +305,15 @@ async function start(): Promise<void> {
     const isBuilt = streaming.progress >= 1;
     // while developing, the other grading is named so the two are not mixed up
     const grading = import.meta.env.DEV && streaming.grading === 'fine' ? 'LOD fine' : '';
-    hint.hidden = isBuilt && !grading;
-    hint.textContent = [isBuilt ? '' : `${loading} ${Math.round(streaming.progress * 100)} %`, grading].join(' ').trim();
     clouds.sunDirection.copy(sky.towardsSun);
     clouds.render(view);
     renderer.clear();
     renderer.render(scene, view);
-    if (above.isOn) return;
-    const optic = viewModel.optic();
-    if (optic) scope.render(renderer, scene, camera, viewModel.camera, optic, amount, direction);
-    renderer.clearDepth();
-    renderer.render(viewModel.scene, viewModel.camera);
-    screenDust.render(renderer);
+    if (!above.isOn) renderViewModel();
+    // while developing, the draw calls of the whole frame are shown against the budget
+    const draws = import.meta.env.DEV ? `${renderer.info.render.drawCalls} draws` : '';
+    hint.hidden = isBuilt && !grading && !draws;
+    hint.textContent = [isBuilt ? '' : `${loading} ${Math.round(streaming.progress * 100)} %`, grading, draws].join(' ').trim();
   });
 }
 

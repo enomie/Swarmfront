@@ -1,6 +1,5 @@
-import { Color, Group, Sprite, SpriteNodeMaterial, Vector3 } from 'three/webgpu';
-import { materialOpacity, texture, uv } from 'three/tsl';
-import { dustTexture } from './dust-texture';
+import { Color, Group, Vector3 } from 'three/webgpu';
+import { createSpriteBatch } from './sprite-batch';
 
 const POOL = 96;
 export const DUST_SAND = new Color(0xcfa977);
@@ -19,49 +18,40 @@ interface Puff {
 /** Dust clouds standing in the world, used by shot impacts and landings. */
 export function createDust() {
   const root = new Group();
-  const shape = texture(dustTexture, uv()).a;
-  const puffs = Array.from({ length: POOL }, () => {
-    const material = new SpriteNodeMaterial({ transparent: true, depthWrite: false });
-    // multiplied with the opacity of the material, which fades each puff
-    material.opacityNode = shape.mul(materialOpacity);
-    const sprite = new Sprite(material);
-    sprite.visible = false;
-    root.add(sprite);
-    return { sprite, material, velocity: new Vector3(), age: 0, life: 0, from: 0, to: 0, opacity: 0 };
-  });
+  const batch = createSpriteBatch(POOL);
+  root.add(batch.sprite);
+  const puffs = Array.from({ length: POOL }, () => ({
+    at: new Vector3(), velocity: new Vector3(), color: new Color(), rotation: 0, age: 0, life: 0, from: 0, to: 0, opacity: 0,
+  }));
   let next = 0;
 
   return {
     root,
     puff({ at, velocity, size, life, opacity, color }: Puff): void {
       const puff = puffs[next++ % POOL]!;
-      puff.sprite.position.copy(at);
+      puff.at.copy(at);
       puff.velocity.set(0, 0, 0);
       if (velocity) puff.velocity.copy(velocity);
       [puff.from, puff.to] = size;
       puff.age = 0;
       puff.life = life;
       puff.opacity = opacity;
-      puff.material.color.copy(color);
-      puff.material.rotation = Math.random() * Math.PI * 2;
-      puff.sprite.visible = true;
+      puff.color.copy(color);
+      puff.rotation = Math.random() * Math.PI * 2;
     },
     update(seconds: number): void {
       // dust is slowed by the air
       const drag = Math.exp(-3 * seconds);
       for (const puff of puffs) {
-        if (!puff.sprite.visible) continue;
+        if (puff.age >= puff.life) continue;
         puff.age += seconds;
         const t = puff.age / puff.life;
-        if (t >= 1) {
-          puff.sprite.visible = false;
-          continue;
-        }
+        if (t >= 1) continue;
         puff.velocity.multiplyScalar(drag);
-        puff.sprite.position.addScaledVector(puff.velocity, seconds);
-        puff.sprite.scale.setScalar(puff.from + (puff.to - puff.from) * Math.sqrt(t));
-        puff.material.opacity = puff.opacity * (1 - t);
+        puff.at.addScaledVector(puff.velocity, seconds);
+        batch.add(puff.at, puff.from + (puff.to - puff.from) * Math.sqrt(t), puff.rotation, puff.color, puff.opacity * (1 - t));
       }
+      batch.show();
     },
   };
 }

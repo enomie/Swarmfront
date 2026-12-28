@@ -1,12 +1,13 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import {
-  AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Quaternion, Vector3,
+  AdditiveBlending, BoxGeometry, Group, MeshBasicNodeMaterial, Object3D, PerspectiveCamera, Quaternion, Vector3,
 } from 'three/webgpu';
 import type { WeaponSpec } from '../shared/config';
 import type { Impacts } from '../world/impacts';
 import type { Plants } from '../world/plants';
 import { upAt } from '../shared/up';
 import { advance } from './ballistics';
+import { createInstanceBatch } from '../world/instance-batch';
 import { aimRay } from '../world/rays';
 
 /** enough for all rounds that are in the air at once */
@@ -20,10 +21,11 @@ export function createShots(rapier: typeof RAPIER, world: RAPIER.World, impacts:
   const root = new Group();
   const tracerGeometry = new BoxGeometry(0.025, 0.025, 1);
   const tracerMaterial = new MeshBasicNodeMaterial({ color: 0xffe2a0, transparent: true, blending: AdditiveBlending });
+  const tracers = createInstanceBatch(tracerGeometry, tracerMaterial, POOL);
+  root.add(tracers.mesh);
   const rounds = Array.from({ length: POOL }, () => {
-    const tracer = new Mesh(tracerGeometry, tracerMaterial);
+    const tracer = new Object3D();
     tracer.visible = false;
-    root.add(tracer);
     return {
       tracer, position: new Vector3(), velocity: new Vector3(), offset: new Vector3(),
       travelled: 0, spec: null as WeaponSpec | null, shooter: null as RAPIER.Collider | null,
@@ -94,6 +96,8 @@ export function createShots(rapier: typeof RAPIER, world: RAPIER.World, impacts:
         tracer.scale.z = tail.distanceTo(head);
         tracer.visible = true;
       }
+      for (const { tracer } of rounds) if (tracer.visible) tracers.add(tracer);
+      tracers.show();
     },
   };
 }

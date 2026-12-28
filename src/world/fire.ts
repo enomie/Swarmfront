@@ -1,37 +1,51 @@
 import {
-  AdditiveBlending, Group, IcosahedronGeometry, Mesh, MeshBasicNodeMaterial, Sprite, SpriteNodeMaterial, Vector3,
+  AdditiveBlending, Color, Group, IcosahedronGeometry, MeshBasicNodeMaterial, Object3D, Vector3, type Node,
 } from 'three/webgpu';
 import {
-  dot, float, materialOpacity, mix, mx_fractal_noise_float, normalView, positionLocal, positionViewDirection,
-  smoothstep, texture, uniform, vec3,
+  attribute, dot, float, mix, mx_fractal_noise_float, normalView, positionGeometry, positionLocal, positionViewDirection,
+  smoothstep, varying, vec3,
 } from 'three/tsl';
 import { BEDROCK_HEIGHT, MIN_Y } from '../shared/config';
 import { isWorldRound, upAt } from '../shared/up';
-import { dustTexture } from './dust-texture';
 import { FIREBALL_SECONDS, swell } from './fire-timing';
+import { createInstanceBatch } from './instance-batch';
+import { createSpriteBatch } from './sprite-batch';
 
 /** billow: the rolling fireball, tongue: a jet of flame shooting out, lick: a small flame left burning,
  *  core: the solid ball of fire in the middle */
 type FlameKind = 'billow' | 'tongue' | 'lick' | 'core';
 
 const UP = new Vector3(0, 1, 0);
+/** how many flames and flashes can burn at once */
+const FLAMES = 90;
+const FLASHES = 10;
+
+/** what each flame hands to its material: progress, seed and pattern size */
+const flameLook = attribute<'vec3'>('look', 'vec3');
+/** where the flame stands; the vertices are already placed there */
+const flameCenter = attribute<'vec3'>('center', 'vec3');
 
 /**
  * Burning gas as noisy shells. The noise swells the surface, picks the temperature per pixel
  * and eats the shell away while it cools down.
  */
 function createFlameMaterial(): MeshBasicNodeMaterial {
-  const progress = uniform(0).onObjectUpdate(({ object }) => object!.userData.progress as number);
-  const seed = uniform(0).onObjectUpdate(({ object }) => object!.userData.seed as number);
+  const progress = flameLook.x, seed = flameLook.y;
   // small flames need a coarser pattern, or they turn grainy
-  const detail = uniform(1).onObjectUpdate(({ object }) => object!.userData.detail as number);
-  // the pattern streams downwards, so the gas seems to roll upwards
-  const flow = positionLocal.mul(detail).add(vec3(seed, seed.sub(progress.mul(2.2)), seed));
-  const lumps = mx_fractal_noise_float(flow.mul(1.4), 3, 2, 0.5);
-  const fine = mx_fractal_noise_float(flow.mul(2.8).add(lumps.mul(1.5)), 3, 2, 0.55);
+  const detail = flameLook.z;
+  const noise = (shape: Node<'vec3'>) => {
+    // the pattern streams downwards, so the gas seems to roll upwards
+    const flow = shape.mul(detail).add(vec3(seed, seed.sub(progress.mul(2.2)), seed));
+    const lumps = mx_fractal_noise_float(flow.mul(1.4), 3, 2, 0.5);
+    return { lumps, fine: mx_fractal_noise_float(flow.mul(2.8).add(lumps.mul(1.5)), 3, 2, 0.55) };
+  };
+  const swelling = noise(positionGeometry);
+  const stretch = float(1).add(swelling.lumps.abs().mul(0.7)).add(swelling.fine.mul(0.05));
+  // per pixel the pattern is read on the swollen shell
+  const { lumps, fine } = noise(varying(positionGeometry.mul(stretch)));
 
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-  material.positionNode = positionLocal.mul(float(1).add(lumps.abs().mul(0.7)).add(fine.mul(0.05)));
+  material.positionNode = flameCenter.add(positionLocal.sub(flameCenter).mul(stretch));
 
   const facing = dot(normalView, positionViewDirection).abs();
   const heat = float(0.82).sub(progress.mul(0.95)).add(fine.mul(1.1)).add(lumps.mul(0.45))
@@ -53,12 +67,13 @@ function createFlameMaterial(): MeshBasicNodeMaterial {
 
 /** A solid ball that turns from white over yellow to red while it lives. */
 function createCoreMaterial(): MeshBasicNodeMaterial {
-  const progress = uniform(0).onObjectUpdate(({ object }) => object!.userData.progress as number);
-  const seed = uniform(0).onObjectUpdate(({ object }) => object!.userData.seed as number);
-  const lumps = mx_fractal_noise_float(positionLocal.mul(2.2).add(vec3(seed, seed.sub(progress), seed)), 3, 2, 0.5);
+  const progress = flameLook.x, seed = flameLook.y;
+  const noise = (shape: Node<'vec3'>) => mx_fractal_noise_float(shape.mul(2.2).add(vec3(seed, seed.sub(progress), seed)), 3, 2, 0.5);
+  const stretch = float(1).add(noise(positionGeometry).mul(0.22));
+  const lumps = noise(varying(positionGeometry.mul(stretch)));
 
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-  material.positionNode = positionLocal.mul(float(1).add(lumps.mul(0.22)));
+  material.positionNode = flameCenter.add(positionLocal.sub(flameCenter).mul(stretch));
   // the lumps run a little ahead or behind, so the surface is not one flat color
   const age = progress.add(lumps.mul(0.18)).clamp(0, 1);
   let color = mix(vec3(10, 9.5, 8), vec3(6, 3.4, 0.3), smoothstep(0.08, 0.38, age));
@@ -76,24 +91,26 @@ export function createFire() {
   const coarseGeometry = new IcosahedronGeometry(1, 5);
   const material = createFlameMaterial();
   const coreMaterial = createCoreMaterial();
-  const flames = Array.from({ length: 90 }, () => {
-    const mesh = new Mesh(geometry, material);
-    mesh.visible = false;
-    mesh.frustumCulled = false;
-    root.add(mesh);
-    return { mesh, kind: 'billow' as FlameKind, velocity: new Vector3(), from: 0, to: 0, age: 0, life: 1 };
-  });
+  const createBatch = (of: IcosahedronGeometry, surface: MeshBasicNodeMaterial) => {
+    const batch = createInstanceBatch(of, surface, FLAMES, { look: 3, center: 3 });
+    root.add(batch.mesh);
+    return batch;
+  };
+  const flameBatches = { fine: createBatch(geometry, material), coarse: createBatch(coarseGeometry, material) };
+  const coreBatches = { fine: createBatch(geometry, coreMaterial), coarse: createBatch(coarseGeometry, coreMaterial) };
+  // the flames are drawn over the core
+  coreBatches.fine.mesh.renderOrder = coreBatches.coarse.mesh.renderOrder = -1;
+  const batches = [...Object.values(coreBatches), ...Object.values(flameBatches)];
+  const flames = Array.from({ length: FLAMES }, () => ({
+    body: new Object3D(), batch: flameBatches.fine, kind: 'billow' as FlameKind, velocity: new Vector3(),
+    from: 0, to: 0, age: 1, life: 1, progress: 0, seed: 0, detail: 1,
+  }));
   let next = 0;
 
-  const flashes = Array.from({ length: 10 }, () => {
-    const flashMaterial = new SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending });
-    flashMaterial.opacityNode = texture(dustTexture).a.mul(materialOpacity);
-    flashMaterial.color.setRGB(6, 3.6, 1.4);
-    const sprite = new Sprite(flashMaterial);
-    sprite.visible = false;
-    root.add(sprite);
-    return { sprite, material: flashMaterial, age: 0, size: 1 };
-  });
+  const flashBatch = createSpriteBatch(FLASHES, AdditiveBlending);
+  root.add(flashBatch.sprite);
+  const flashColor = new Color().setRGB(6, 3.6, 1.4);
+  const flashes = Array.from({ length: FLASHES }, () => ({ at: new Vector3(), age: 1, size: 1 }));
   let nextFlash = 0;
 
   const start = (
@@ -102,22 +119,18 @@ export function createFire() {
   ): void => {
     const flame = flames[next++ % flames.length]!;
     flame.kind = kind;
-    flame.mesh.geometry = isSmall ? coarseGeometry : geometry;
-    flame.mesh.material = kind === 'core' ? coreMaterial : material;
-    // the flames are drawn over the core
-    flame.mesh.renderOrder = kind === 'core' ? -1 : 0;
+    flame.batch = (kind === 'core' ? coreBatches : flameBatches)[isSmall ? 'coarse' : 'fine'];
     flame.velocity.copy(velocity);
     flame.from = from;
     flame.to = to;
     flame.age = -delay;
     flame.life = life;
-    flame.mesh.position.copy(at);
-    flame.mesh.userData.seed = Math.random() * 40;
-    flame.mesh.userData.progress = 0;
-    flame.mesh.userData.detail = kind === 'lick' ? 0.4 : 1;
-    flame.mesh.quaternion.identity();
-    if (kind === 'tongue' || kind === 'lick') flame.mesh.quaternion.setFromUnitVectors(UP, velocity.clone().normalize());
-    flame.mesh.visible = false;
+    flame.body.position.copy(at);
+    flame.seed = Math.random() * 40;
+    flame.progress = 0;
+    flame.detail = kind === 'lick' ? 0.4 : 1;
+    flame.body.quaternion.identity();
+    if (kind === 'tongue' || kind === 'lick') flame.body.quaternion.setFromUnitVectors(UP, velocity.clone().normalize());
   };
 
   const at = new Vector3(), velocity = new Vector3(), up = new Vector3();
@@ -128,7 +141,7 @@ export function createFire() {
     /** `hollow` is the radius of the crater under the explosion, 0 without one */
     explode(point: Vector3, normal: Vector3, hollow: number): void {
       const flash = flashes[nextFlash++ % flashes.length]!;
-      flash.sprite.position.copy(point).addScaledVector(normal, 1.5);
+      flash.at.copy(point).addScaledVector(normal, 1.5);
       flash.age = 0;
       flash.size = 1;
       at.copy(point).addScaledVector(normal, 1);
@@ -162,7 +175,7 @@ export function createFire() {
     /** the little explosion of a shot */
     burst(point: Vector3, normal: Vector3, power: number): void {
       const flash = flashes[nextFlash++ % flashes.length]!;
-      flash.sprite.position.copy(point).addScaledVector(normal, 0.2);
+      flash.at.copy(point).addScaledVector(normal, 0.2);
       flash.age = 0;
       flash.size = 0.13 * power;
       at.copy(point).addScaledVector(normal, 0.1);
@@ -176,43 +189,44 @@ export function createFire() {
     },
     update(seconds: number): void {
       for (const flame of flames) {
-        const { mesh, velocity: speed, kind } = flame;
+        const { body, velocity: speed, kind } = flame;
         if (flame.age >= flame.life) continue;
         flame.age += seconds;
-        mesh.visible = flame.age >= 0 && flame.age < flame.life;
-        if (!mesh.visible) continue;
+        if (flame.age < 0 || flame.age >= flame.life) continue;
         const t = flame.age / flame.life;
         const size = flame.from + (flame.to - flame.from) * swell(t);
         if (kind === 'lick') {
           // flickers in place and dies down
-          const height = 2.4 + Math.sin(flame.age * 23 + mesh.userData.seed) * 0.8;
-          mesh.scale.set(size, size * height, size).multiplyScalar(1 - t * t);
-          mesh.userData.seed += seconds * 1.5;
-          mesh.userData.progress = 0.2 + t * 0.35;
-          continue;
-        }
-        mesh.userData.progress = t;
-        if (kind === 'core') {
-          mesh.scale.setScalar(size);
-          continue;
-        }
-        mesh.position.addScaledVector(speed, seconds);
-        speed.multiplyScalar(Math.exp(-seconds * (kind === 'tongue' ? 7 : 3.5)));
-        if (kind === 'billow') {
-          speed.addScaledVector(upAt(mesh.position, up), seconds * 12); // hot gas rises
-          mesh.scale.setScalar(size);
+          const height = 2.4 + Math.sin(flame.age * 23 + flame.seed) * 0.8;
+          body.scale.set(size, size * height, size).multiplyScalar(1 - t * t);
+          flame.seed += seconds * 1.5;
+          flame.progress = 0.2 + t * 0.35;
         } else {
-          mesh.scale.set(size, size * (2 + 5 * swell(t)), size);
+          flame.progress = t;
+          if (kind === 'core') body.scale.setScalar(size);
+          else {
+            body.position.addScaledVector(speed, seconds);
+            speed.multiplyScalar(Math.exp(-seconds * (kind === 'tongue' ? 7 : 3.5)));
+            if (kind === 'billow') {
+              speed.addScaledVector(upAt(body.position, up), seconds * 12); // hot gas rises
+              body.scale.setScalar(size);
+            } else {
+              body.scale.set(size, size * (2 + 5 * swell(t)), size);
+            }
+          }
         }
+        const { values } = flame.batch;
+        const slot = flame.batch.add(body);
+        values.look.setXYZ(slot, flame.progress, flame.seed, flame.detail);
+        values.center.setXYZ(slot, body.position.x, body.position.y, body.position.z);
       }
+      for (const batch of batches) batch.show();
       for (const flash of flashes) {
         flash.age += seconds;
         const left = 1 - flash.age / 0.14;
-        flash.sprite.visible = left > 0;
-        if (left <= 0) continue;
-        flash.sprite.scale.setScalar((9 + (1 - left) * 8) * flash.size);
-        flash.material.opacity = left;
+        if (left > 0) flashBatch.add(flash.at, (9 + (1 - left) * 8) * flash.size, 0, flashColor, left);
       }
+      flashBatch.show();
     },
   };
 }
