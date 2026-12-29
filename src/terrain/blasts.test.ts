@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { carve, createBlastLog, isBlasted, type Crater, type Dent } from './blasts';
-import { createDenter, sinkIntoDents } from './dents';
+import { createDenter } from './dents';
+import { sinkIntoDents } from './dent-shape';
 import type { BlockMesh } from './block-mesh-data';
 import { netSurface, PAD } from './surface-nets';
 

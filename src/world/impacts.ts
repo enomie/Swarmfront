@@ -4,7 +4,7 @@ import type { Audio } from '../audio/game-audio';
 import { BLAST, PLANT } from '../shared/config';
 import { upAt } from '../shared/up';
 import type { BlastLog, Crater } from '../terrain/blasts';
-import { sinkIntoDents } from '../terrain/dents';
+import { sinkIntoDents } from '../terrain/dent-shape';
 import { createCraterCover } from './crater-cover';
 import { createDecals } from './decals';
 import { DUST_BEIGE, DUST_SAND, type Dust } from './dust';
