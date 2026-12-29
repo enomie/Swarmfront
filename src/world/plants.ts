@@ -1,10 +1,9 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Box3, Color, Group, Line3, Matrix4, Quaternion, Sphere, Vector3 } from 'three/webgpu';
+import { Box3, Group, Line3, Quaternion, Sphere, Vector3 } from 'three/webgpu';
 import {
-  createFall, growPlant, hitOrgan, hitPlant, movePlant, organCenter, organsWithin, placeLeaves, placeOrgans, removeOrgans,
+  createFall, hitOrgan, hitPlant, movePlant, organCenter, organsWithin, removeOrgans,
   turnPlant, type Fall, type GrownPlant, type PlantOrgan,
 } from '../spider-vendor/plants/core';
-import { createJuice } from '../spider-vendor/plants/render/juice';
 import { createPlantField, plantFieldSteps, stemMaterials, type FieldPlant, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
 import { createSplinters } from '../spider-vendor/plants/render/splinters';
 import { FALL_GRAVITY, PLANT, TICK_SECONDS } from '../shared/config';
@@ -13,8 +12,11 @@ import type { Crater } from '../terrain/blasts';
 import { petrify, type RockColor } from './petrify';
 import { createPlantColliders } from './plant-colliders';
 import { blastWreck, clearPieces, createWreck, fellWreck, strikeWreck, woodOf, type LyingPiece, type Wreck } from './plant-damage';
+import { boundsOf, fieldPlant, growForms } from './plant-forms';
+import { createPlantFruits } from './plant-fruits';
+import { createPlantSpace } from './plant-space';
 import type { PlantSpot } from './plant-spot';
-import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName, type PlantSpecies } from './plant-species';
+import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpecies } from './plant-species';
 import { createGroundCast } from './rays';
 
 /** how much wider than grown the wood can be hit */
@@ -27,17 +29,6 @@ const UNDERMINED = 0.7;
 const REACH = 60;
 /** how far a fruit can hang beyond the wood */
 const FRUIT_REACH = 1;
-
-/** growing costs far more than copying, so a few forms of each species are grown once */
-function growVariants(name: PlantSpeciesName): GrownPlant[] {
-  const { definition, scale } = PLANT_SPECIES[name];
-  const mount = { point: new Vector3(), up: new Vector3(0, 1, 0), scale };
-  return Array.from({ length: PLANT.variants }, (_, i) => {
-    const seed = i + 1;
-    const nodes = growPlant(definition, seed, mount);
-    return { nodes, leaves: placeLeaves(nodes, definition, seed), organs: placeOrgans(nodes, definition, seed) };
-  });
-}
 
 const ORIGIN = new Vector3();
 
@@ -88,8 +79,7 @@ interface PlantStrike {
  * builds the next field over several frames while the old one stays; meanwhile the changed plant is drawn on its own.
  * Damage is kept for the whole match, so it survives the reloading of patches.
  *
- * Plants grow, break and fall with +y as up, in plant space. On flat ground that is the world itself; on a planet it
- * is laid against the ground around the viewer and laid anew after a long way (`recenter`).
+ * Plants live in plant space (plant-space.ts), which `recenter` lays anew.
  */
 export function createPlants(
   rapier: typeof RAPIER, world: RAPIER.World, rock: RockColor,
@@ -98,12 +88,9 @@ export function createPlants(
 ) {
   const root = new Group();
   petrify(stemMaterials(), rock);
-  /** from plant space to the world, and back */
-  const space = new Matrix4(), inverse = new Matrix4(), spaceTurn = new Quaternion(), spaceBack = new Quaternion();
-  const toWorld = (point: { x: number; y: number; z: number }, out = new Vector3()): Vector3 => out.copy(point).applyMatrix4(space);
-  const toLocal = (point: { x: number; y: number; z: number }, out = new Vector3()): Vector3 => out.copy(point).applyMatrix4(inverse);
-  const variants = Object.fromEntries(PLANT_SPECIES_NAMES.map((name) => [name, growVariants(name)])) as
-    Record<PlantSpeciesName, GrownPlant[]>;
+  const plantSpace = createPlantSpace();
+  const { turn: spaceTurn, back: spaceBack, toWorld, toLocal } = plantSpace;
+  const variants = growForms();
   const patches = new Map<string, Patch>();
   const wrecks = new Map<string, Wreck>();
 
@@ -139,54 +126,14 @@ export function createPlants(
   let floorFrom = 0;
   root.add(splinters.root);
 
-  const juice = createJuice((x, y, z) => {
-    const hit = castDown(x, y + 0.2, z);
-    return hit && { height: y + 0.2 - hit.timeOfImpact, normal: new Vector3(hit.normal.x, hit.normal.y, hit.normal.z).applyQuaternion(spaceBack) };
-  }, { gravity: FALL_GRAVITY });
-  root.add(juice.root);
+  const fruits = createPlantFruits(castDown, groundBelow, spaceBack, toWorld, hear);
+  root.add(fruits.root);
   /** fruits burst since the drawn field was begun, hidden again in the field of this build */
   let burstOrgans: { key: object; organ: PlantOrgan; until: number }[] = [];
-  const burstAt = new Vector3(), juiceColor = new Color();
-  /** shots the fruits have taken, by tree and node, so they count on when its patch comes back */
-  const fruitShots = new Map<string, number>();
-
-  /** bursts that may still be heard at once, so that a felled tree does not roar */
-  let burstVoices: number = PLANT.burstVoices;
-  const splash = (organs: readonly PlantOrgan[], along?: Vector3): void => {
-    const drops = Math.max(1, Math.floor(juice.capacity / Math.max(1, organs.length)));
-    for (const organ of organs) {
-      const { size, color } = organ;
-      const position = organCenter(organ);
-      // a fruit lying on the ground may reach into it; its juice starts above
-      const floor = groundBelow(position.x, position.y + 2, position.z, -Infinity);
-      burstAt.copy(position).setY(Math.max(position.y, floor + size / 2));
-      juice.burst(burstAt, size, juiceColor.set(color), along, drops);
-      if (burstVoices >= 1) {
-        burstVoices--;
-        hear('fruitBurst', toWorld(burstAt), size);
-      }
-    }
-  };
-
-  const fieldPlant = (species: PlantSpeciesName, { nodes, leaves, organs }: GrownPlant): FieldPlant => {
-    const { definition: { settings, shape } } = PLANT_SPECIES[species];
-    return {
-      nodes, organs: organs ?? [], bark: shape.bark,
-      foliage: { leaves, shape: settings.leafShape, droop: settings.leafDroop },
-    };
-  };
 
   const solidify = (tree: Tree, isSolid: boolean): void => {
     colliders.remove(tree.colliders);
     tree.colliders = isSolid ? colliders.solidify(tree.wreck, PLANT_SPECIES[tree.spot.species].hasSolidFruits ?? false) : [];
-  };
-
-  const boundsOf = (wreck: Wreck): Sphere => {
-    const box = new Box3();
-    for (const { nodes } of woodOf(wreck)) {
-      for (const node of nodes) box.expandByPoint(node.position);
-    }
-    return box.getBoundingSphere(new Sphere());
   };
 
   const dropStandIns = (test: (standIn: (typeof standIns)[number]) => boolean): void => {
@@ -210,7 +157,7 @@ export function createPlants(
   const burst = (tree: Tree, organs: readonly PlantOrgan[], along: Vector3): void => {
     const { plant } = tree.wreck;
     if (!plant || organs.length === 0) return;
-    splash(organs, along);
+    fruits.splash(organs, along);
     tree.wreck.plant = removeOrgans(plant, organs);
     wrecks.set(tree.spot.id, tree.wreck);
     // no standing on what has burst
@@ -224,11 +171,8 @@ export function createPlants(
 
   /** one shot into a fruit, which bursts once it has had enough */
   const shootFruit = (tree: Tree, organ: PlantOrgan, along: Vector3): void => {
-    const key = `${tree.spot.id}:${organ.node}`;
-    const shots = (fruitShots.get(key) ?? 0) + 1;
-    fruitShots.set(key, shots);
     const species: PlantSpecies = PLANT_SPECIES[tree.spot.species];
-    if (shots >= (species.fruitHits ?? 1)) burst(tree, [organ], along);
+    if (fruits.shoot(`${tree.spot.id}:${organ.node}`, species.fruitHits ?? 1)) burst(tree, [organ], along);
     else hear('fruitHit', toWorld(organCenter(organ)), organ.size);
   };
 
@@ -264,7 +208,7 @@ export function createPlants(
   const lay = ({ tree, piece, fall, pivot, mesh }: Falling): void => {
     // its fruits burst as it comes down
     const turned = turnPlant(piece.plant, fall.about, fall.turn, fall.position);
-    splash(turned.organs ?? []);
+    fruits.splash(turned.organs ?? []);
     for (const organ of piece.plant.organs ?? []) mesh.hideOrgan(0, organ);
     const lying = { plant: removeOrgans(turned, turned.organs ?? []), isRooted: piece.isRooted };
     tree.wreck.pieces.push(lying);
@@ -288,7 +232,7 @@ export function createPlants(
     const { nodes } = piece.plant;
     splinters.burst(nodes[0]!.position, push, nodes[0]!.radius, CHIPS.break);
     if (nodes.length < PLANT.pieceNodes) {
-      splash(piece.plant.organs ?? [], push);
+      fruits.splash(piece.plant.organs ?? [], push);
       return;
     }
     const top = nodes[0]!.position.y + 1;
@@ -439,7 +383,7 @@ export function createPlants(
       const point = new Vector3(), push = new Vector3();
       for (const crater of craters) {
         toLocal(crater, point);
-        juice.clear(point, crater.radius);
+        fruits.clear(point, crater.radius);
         for (const patch of patches.values()) {
           for (const tree of patch.trees) {
             if (tree.bounds.distanceToPoint(point) > crater.radius + FRUIT_REACH) continue;
@@ -508,33 +452,24 @@ export function createPlants(
     /** lays plant space against the ground at `at`; all patches are dropped and have to be added again */
     recenter(at: Vector3): void {
       for (const key of [...patches.keys()]) this.remove(key);
-      const turn = new Quaternion().setFromUnitVectors(Y_AXIS, upAt(at, new Vector3()));
-      const next = new Matrix4().compose(at, turn, new Vector3(1, 1, 1));
       // what was damaged keeps its place in the world
-      const shift = new Matrix4().copy(next).invert().multiply(space);
-      const move = new Vector3(), about = new Quaternion();
-      shift.decompose(move, about, new Vector3());
+      const { move, about } = plantSpace.layAt(at);
       const moved = (plant: GrownPlant): GrownPlant => turnPlant(plant, ORIGIN, about, move);
       for (const wreck of wrecks.values()) {
         if (wreck.plant) wreck.plant = moved(wreck.plant);
         for (const piece of wreck.pieces) piece.plant = moved(piece.plant);
       }
-      space.copy(next);
-      inverse.copy(next).invert();
-      spaceTurn.copy(turn);
-      spaceBack.copy(turn).invert();
       root.position.copy(at);
-      root.quaternion.copy(turn);
+      root.quaternion.copy(spaceTurn);
       dropStandIns(() => true);
-      juice.clear(ORIGIN, Infinity);
-      fruitShots.clear();
+      fruits.reset();
       building = null;
       hidden.clear();
       burstOrgans = [];
       show(null, [], new Set());
     },
     update(seconds: number): void {
-      burstVoices = Math.min(PLANT.burstVoices, burstVoices + seconds * PLANT.burstVoicesPerSecond);
+      fruits.quieten(seconds);
       for (const one of falling) {
         one.wait -= seconds;
         if (one.wait > 0) continue;
@@ -545,7 +480,7 @@ export function createPlants(
         pose(one);
       }
       splinters.update(seconds);
-      juice.update(seconds);
+      fruits.update(seconds);
       if (!building && isDirty) rebuild();
       const step = building?.next();
       if (!step?.done) return;
