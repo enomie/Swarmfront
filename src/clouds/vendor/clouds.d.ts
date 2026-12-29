@@ -5,6 +5,7 @@ export interface CloudOptions {
   shape?: 'planet' | 'flat';
   radius?: number;
   centre?: [number, number, number];
+  solidRadius?: number;
   base?: number;
   top?: number;
   holeSize?: number;

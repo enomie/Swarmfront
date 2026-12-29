@@ -1,12 +1,12 @@
-// Volumetric clouds for Three.js WebGPU games, on a round planet or over a flat world: marched at half resolution
-// and laid over the scene by a mesh whose depth is where the view enters the layer, so ground in front hides them.
+// Volumetric clouds for Three.js WebGPU games, on a round planet or over a flat world: marched at half resolution,
+// a quarter of its pixels each frame, the rest taken over from the frames before, and laid over the scene by a mesh whose depth is where the view enters the layer, so ground in front hides them.
 import {
   BackSide, Color, CustomBlending, HalfFloatType, IcosahedronGeometry, Matrix4, Mesh, NodeMaterial,
   OneFactor, OneMinusSrcAlphaFactor, QuadMesh, RenderTarget, Vector2, Vector3,
 } from 'three/webgpu';
 import {
-  Break, Fn, If, Loop, abs, asin, atan, cameraFar, cameraNear, cameraPosition, cameraViewMatrix, clamp, dot, exp,
-  float, int, length, log2, max, min, mix, normalize, positionWorld, pow, saturate, screenUV, smoothstep, sqrt,
+  Break, Fn, If, Loop, abs, asin, atan, bool, cameraFar, cameraNear, cameraPosition, cameraViewMatrix, clamp, dot, exp,
+  float, floor, int, length, log2, max, min, mix, normalize, mod, positionWorld, pow, saturate, screenCoordinate, screenUV, smoothstep, sqrt,
   texture, uniform, vec2, vec3, vec4, viewZToPerspectiveDepth,
 } from 'three/tsl';
 import { bakeWeather, roundNoise } from './bake.js';
@@ -17,6 +17,8 @@ export const CLOUD_DEFAULTS = {
   shape: 'planet',
   radius: 1900,
   centre: [0, 0, 0],
+  /** radius of the solid core: rays that hit it are not marched, as nothing behind it is seen; 0: none */
+  solidRadius: 0,
   base: 120,
   top: 160,
   /** size of the large holes; the whole cloud pattern scales with it */
@@ -63,6 +65,8 @@ const TINT_HEIGHT = 0.75;
 const THICKNESS = 11;
 /** looks towards the sun: distance and the length each stands for, in layer thicknesses */
 const SUN_LOOKS = [[0.055, 0.09], [0.17, 0.15], [0.4, 0.33], [0.96, 0.74]];
+/** the pixel of each block of 2 × 2 that is marched, frame after frame */
+const PHASES = [[0, 0], [1, 1], [1, 0], [0, 1]];
 
 export function createClouds(renderer, options = {}) {
   const set = { ...CLOUD_DEFAULTS, ...options };
@@ -87,6 +91,13 @@ export function createClouds(renderer, options = {}) {
   const luminance = ground.r * 0.2126 + ground.g * 0.7152 + ground.b * 0.0722;
   const tint = uniform(new Vector3(ground.r, ground.g, ground.b).divideScalar(luminance).subScalar(1)
     .multiplyScalar(set.groundTint).addScalar(1));
+  const full = uniform(new Vector2(1, 1));
+  const freshSize = uniform(new Vector2(1, 1));
+  const phase = uniform(new Vector2());
+  /** the way of the eye since the frame before, and that frame's projection */
+  const moved = uniform(new Vector3());
+  const previousProject = uniform(new Matrix4());
+  const hasHistory = uniform(0);
   /** meters a pixel of the march covers per meter of distance */
   const pixel = uniform(0.002);
 
@@ -121,11 +132,13 @@ export function createClouds(renderer, options = {}) {
     const h = layerHeight(p);
     If(h.greaterThan(0).and(h.lessThan(1)), () => {
       const w = weatherAt(mapAt(p), wide).toVar();
-      const billow = billowAt(p).toVar();
       const c = w.x.toVar();
       // the fine level works only at the rim, the coarse one only on the dense core
       const rim = c.mul(float(1).sub(c)).mul(4)
         .mul(float(1).sub(smoothstep(set.detailSize * 0.24, set.detailSize * 0.5, wide)));
+      // most the noise can add is at the rim, and no cloud is taller than the layer: else it is empty, unasked
+      If(c.add(rim.mul(FRAY * 0.5)).add(w.y.mul(Math.sqrt(3))).greaterThan(h), () => {
+      const billow = billowAt(p).toVar();
       const core = smoothstep(0.5, 1, c).toVar();
       If(rim.greaterThan(0.01), () => {
         c.addAssign(roundNoise(round, p, set.detailSize).mul(FRAY).mul(rim));
@@ -137,6 +150,7 @@ export function createClouds(renderer, options = {}) {
       });
       const own = h.div(heightShare(billow)).toVar();
       result.assign(shaped(c, own, w.y).mul(own.lessThan(1).select(1, 0)));
+      });
     });
     return result;
   });
@@ -178,14 +192,20 @@ export function createClouds(renderer, options = {}) {
   };
   const hg = (mu, g) => float(1 - g * g).div(pow(float(1 + g * g).sub(mu.mul(2 * g)), 1.5));
 
+  const directionAt = (at) => {
+    const far = unproject.mul(vec4(at.x.mul(2).sub(1), float(1).sub(at.y.mul(2)), 0.5, 1));
+    return normalize(far.xyz.div(far.w));
+  };
+  const isHidden = (from, direction) => (isFlat || set.solidRadius <= 0
+    ? bool(false) : shell(from, direction, set.solidRadius - set.radius).x.greaterThan(0));
+
   const march = Fn(() => {
-    const clip = vec4(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2)), 0.5, 1);
-    const far = unproject.mul(clip);
-    const direction = normalize(far.xyz.div(far.w)).toVar();
+    const at = floor(screenCoordinate.xy).mul(2).add(phase).add(0.5).div(full);
+    const direction = directionAt(at).toVar();
     const from = eye.sub(centre).toVar();
     const range = span(from, direction).toVar();
     const result = vec4(0).toVar();
-    If(range.y.greaterThan(range.x), () => {
+    If(range.y.greaterThan(range.x).and(isHidden(from, direction).not()), () => {
       const mu = dot(direction, sunDirection);
       const forward = hg(mu, 0.6).mul(0.8).add(hg(mu, -0.3).mul(0.2)).toVar();
       const wider = hg(mu, 0.3).toVar();
@@ -241,9 +261,29 @@ export function createClouds(renderer, options = {}) {
     return result;
   });
 
-  const target = new RenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
+  const createTarget = () => new RenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
+  const fresh = createTarget(), target = createTarget(), history = createTarget();
   const marchMaterial = new NodeMaterial();
   marchMaterial.fragmentNode = march();
+
+  // the whole picture: this frame's pixels as marched, the others from where they were seen the frame before
+  const resolve = Fn(() => {
+    const at = floor(screenCoordinate.xy);
+    const direction = directionAt(at.add(0.5).div(full)).toVar();
+    // the clouds are far, so where the layer begins is near enough to follow the eye's way
+    const distance = max(span(eye.sub(centre), direction).x, thickness * 2);
+    const point = previousProject.mul(vec4(direction.mul(distance).add(moved), 1)).toVar();
+    const ndc = point.xy.div(point.w);
+    const before = vec2(ndc.x.mul(0.5).add(0.5), float(0.5).sub(ndc.y.mul(0.5))).toVar();
+    const isMarched = mod(at, 2).equal(phase).all();
+    const isKnown = hasHistory.greaterThan(0).and(point.w.greaterThan(0))
+      .and(before.greaterThanEqual(0).all()).and(before.lessThanEqual(1).all());
+    // where nothing is known, the neighbours marched just now stand in
+    const near = texture(fresh.texture, at.sub(phase).mul(0.5).add(0.5).div(freshSize)).level(0);
+    return isMarched.not().and(isKnown).select(texture(history.texture, before).level(0), near);
+  });
+  const resolveMaterial = new NodeMaterial();
+  resolveMaterial.fragmentNode = resolve();
   const quad = new QuadMesh(marchMaterial);
 
   // the layer as it is drawn into the scene: for any camera at the eye, so also through a scope
@@ -279,7 +319,8 @@ export function createClouds(renderer, options = {}) {
   mesh.matrixAutoUpdate = false;
   mesh.matrixWorldAutoUpdate = false;
 
-  const size = new Vector2(), rotation = new Matrix4();
+  const size = new Vector2(), rotation = new Matrix4(), last = new Vector3();
+  let frame = 0, isFresh = true;
   return {
     /** add this to the scene */
     mesh,
@@ -294,20 +335,39 @@ export function createClouds(renderer, options = {}) {
     render(camera) {
       camera.updateMatrixWorld();
       renderer.getDrawingBufferSize(size).multiplyScalar(set.resolution).ceil();
-      if (size.x !== target.width || size.y !== target.height) target.setSize(size.x, size.y);
+      if (size.x !== target.width || size.y !== target.height) {
+        target.setSize(size.x, size.y);
+        history.setSize(size.x, size.y);
+        fresh.setSize(Math.ceil(size.x / 2), Math.ceil(size.y / 2));
+        isFresh = true;
+      }
+      full.value.copy(size);
+      freshSize.value.set(fresh.width, fresh.height);
+      phase.value.fromArray(PHASES[frame++ % PHASES.length]);
       eye.value.setFromMatrixPosition(camera.matrixWorld);
+      moved.value.subVectors(eye.value, last);
+      // after a jump the frames before show another place
+      hasHistory.value = isFresh || moved.value.length() > thickness ? 0 : 1;
+      previousProject.value.copy(project.value);
+      last.copy(eye.value);
+      isFresh = false;
       // turned but not moved: with the eye's place in them, single precision on the GPU shakes the rays by pixels
       rotation.extractRotation(camera.matrixWorld);
       project.value.copy(rotation).transpose().premultiply(camera.projectionMatrix);
       unproject.value.multiplyMatrices(rotation, camera.projectionMatrixInverse);
       pixel.value = 2 / (camera.projectionMatrix.elements[5] * size.y);
       const previous = renderer.getRenderTarget();
+      renderer.setRenderTarget(fresh);
+      quad.material = marchMaterial;
+      quad.render(renderer);
       renderer.setRenderTarget(target);
+      quad.material = resolveMaterial;
       quad.render(renderer);
       renderer.setRenderTarget(previous);
+      renderer.copyTextureToTexture(target.texture, history.texture);
     },
     dispose() {
-      for (const item of [map, target, round, marchMaterial, material, mesh.geometry]) item.dispose();
+      for (const item of [map, fresh, target, history, round, marchMaterial, resolveMaterial, material, mesh.geometry]) item.dispose();
     },
   };
 }

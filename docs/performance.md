@@ -69,7 +69,7 @@ Times are in milliseconds, with average, 95th percentile and worst.
 | `givenUp` | time dropped after stalls |
 | `job.*` | a worker job as seen from the main thread, waiting included |
 
-GPU times need the WebGPU renderer and the timestamp feature of the GPU. Passes may overlap on the GPU, so their sum need not equal `gpu`. `gpu.clouds` is the marching of the clouds; laying them over the scene is part of `gpu.world`. For their whole cost compare a run with `clouds: false`. The sky, shadows and god rays are not passes of their own here and count in `world`.
+GPU times need the WebGPU renderer and the timestamp feature of the GPU. Passes may overlap on the GPU, so their sum need not equal `gpu`. `gpu.clouds` is the marching of the clouds (spread over several frames) and putting the picture together; laying them over the scene is part of `gpu.world`. For their whole cost compare a run with `clouds: false`. The sky, shadows and god rays are not passes of their own here and count in `world`.
 
 ## A new system
 
