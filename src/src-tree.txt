@@ -311,6 +311,7 @@ src/
 │   ├── dust-texture.ts
 │   ├── dust.ts
 │   ├── effects.test.ts
+│   ├── fire-flash.test.ts
 │   ├── fire-timing.test.ts
 │   ├── fire-timing.ts
 │   ├── fire.ts

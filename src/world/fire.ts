@@ -84,6 +84,13 @@ function createCoreMaterial(): MeshBasicNodeMaterial {
   return material;
 }
 
+/** brightest channel of a colored flash; more would wash its color out to white */
+const TINTED_GLOW = 3;
+
+/** the flash in the color of what was hit */
+export const flashColorFor = (tint: Color): Color =>
+  tint.clone().multiplyScalar(TINTED_GLOW / Math.max(tint.r, tint.g, tint.b, 1e-3));
+
 export function createFire() {
   const root = new Group();
   const geometry = new IcosahedronGeometry(1, 12);
@@ -110,7 +117,7 @@ export function createFire() {
   const flashBatch = createSpriteBatch(FLASHES, AdditiveBlending);
   root.add(flashBatch.sprite);
   const flashColor = new Color().setRGB(6, 3.6, 1.4);
-  const flashes = Array.from({ length: FLASHES }, () => ({ at: new Vector3(), age: 1, size: 1 }));
+  const flashes = Array.from({ length: FLASHES }, () => ({ at: new Vector3(), age: 1, size: 1, color: flashColor }));
   let nextFlash = 0;
 
   const start = (
@@ -144,6 +151,7 @@ export function createFire() {
       flash.at.copy(point).addScaledVector(normal, 1.5);
       flash.age = 0;
       flash.size = 1;
+      flash.color = flashColor;
       at.copy(point).addScaledVector(normal, 1);
       start('core', at, velocity.set(0, 0, 0), 0.6, 2.3, FIREBALL_SECONDS);
       // heart of the flames, then lobes bursting around it, slightly one after another
@@ -173,11 +181,12 @@ export function createFire() {
       }
     },
     /** the little explosion of a shot */
-    burst(point: Vector3, normal: Vector3, power: number): void {
+    burst(point: Vector3, normal: Vector3, power: number, tint?: Color): void {
       const flash = flashes[nextFlash++ % flashes.length]!;
       flash.at.copy(point).addScaledVector(normal, 0.2);
       flash.age = 0;
       flash.size = 0.13 * power;
+      flash.color = tint ? flashColorFor(tint) : flashColor;
       at.copy(point).addScaledVector(normal, 0.1);
       start('core', at, velocity.set(0, 0, 0), 0.08 * power, 0.24 * power, 0.12, 0, true);
       for (let i = 0; i < 3; i++) {
@@ -224,7 +233,7 @@ export function createFire() {
       for (const flash of flashes) {
         flash.age += seconds;
         const left = 1 - flash.age / 0.14;
-        if (left > 0) flashBatch.add(flash.at, (9 + (1 - left) * 8) * flash.size, 0, flashColor, left);
+        if (left > 0) flashBatch.add(flash.at, (9 + (1 - left) * 8) * flash.size, 0, flash.color, left);
       }
       flashBatch.show();
     },

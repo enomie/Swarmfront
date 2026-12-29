@@ -51,11 +51,11 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
     at.copy(point).addScaledVector(normal, 0.1);
     dust.puff({ at, size: [0.2, 1 * power], life: 0.6, opacity, color });
   };
-  /** wood and fruit: a little explosion and a cloud in their color */
-  const plantHit = (point: Vector3, normal: Vector3, power: number, color: Color): void => {
-    fire.burst(point, normal, power);
+  /** wood, fruit and bodies: a little explosion and a cloud in their color; `tint` colors the flash too */
+  const softHit = (point: Vector3, normal: Vector3, power: number, color: Color, opacity: number, tint?: Color): void => {
+    fire.burst(point, normal, power, tint);
     audio.playAt('impactRock', point);
-    cloud(point, normal, power, color, 0.4);
+    cloud(point, normal, power, color, opacity);
   };
   const bounce = new Vector3(), upward = new Vector3(), up = new Vector3();
 
@@ -99,15 +99,15 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
     },
     /** a shot into the wood of a plant; its splinters are the plant's own */
     wood(point: Vector3, normal: Vector3, power: number): void {
-      plantHit(point, normal, power, WOOD_CLOUD);
+      softHit(point, normal, power, WOOD_CLOUD, 0.4);
     },
     /** a shot into a fruit, whose `color` the cloud takes; its juice is the plant's own */
     fruit(point: Vector3, normal: Vector3, power: number, color: Color): void {
-      plantHit(point, normal, power, color);
+      softHit(point, normal, power, color, 0.4, color);
     },
     /** a shot into a body; nothing in the game can be shot like that yet */
     blood(point: Vector3, normal: Vector3, power: number, body: keyof typeof BLOOD_CLOUD): void {
-      cloud(point, normal, power, BLOOD_CLOUD[body], 0.5);
+      softHit(point, normal, power, BLOOD_CLOUD[body], 0.5, BLOOD_CLOUD[body]);
     },
     /** `target` is null for a rocket that burst in the air */
     explosion(point: Vector3, normal: Vector3, target: RAPIER.Collider | 'wood' | null): void {
