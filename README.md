@@ -21,6 +21,6 @@ Port: see `vite.config.ts`. `npm test` runs the tests, `npm run build` writes `d
 - `src/clouds/` – generated copy of the shared clouds and atmosphere
 - `src/app/` – input, toolbar, menu, view link, audio switch and texts
 - `src/shared/` – settings, vocabulary, the tick of the match
-- `src/spider-vendor/` – generated copy of the plant system of `spider`
+- `src/spider-vendor/` – generated copy of the plant system and the sun of `spider`
 
 Generated copies are never edited here; `npm run sync:audio`, `sync:clouds` and `sync:spider` renew them.

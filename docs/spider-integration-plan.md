@@ -1,6 +1,6 @@
 # Plan: creatures and plants from `spider`
 
-Status: plants are in the game, creatures are not started. Wishes are recorded in [REQUIREMENTS.md](../REQUIREMENTS.md).
+Status: plants and the sun are in the game, creatures are not started. Wishes are recorded in [REQUIREMENTS.md](../REQUIREMENTS.md).
 
 ## Goal
 
@@ -14,6 +14,7 @@ Spiders, animals and destructible plants in Swarmfront. All of it comes from the
 | Creature drawing | `spider`, `src/render/`, separated from the demo scenery |
 | Animals | `spider`, `src/animals/` |
 | Plant system, new plant shapes | `spider`, `src/plants/` |
+| Sun disc, sun rays, god rays | `spider`, `src/sky/` |
 | Common building blocks of both | `spider`, one new module |
 | Alien plant species, where things spawn and grow, AI, damage, sounds | Swarmfront |
 | Copy of the shared parts | Swarmfront, `src/spider-vendor/`, generated, never edited |

@@ -15,6 +15,10 @@ The planet is built from cubic blocks around the viewer. A block has the same nu
 - Blocks away from the viewer are drawn joined; physics and searches still use the single blocks.
 - The ground is solid as far as the rifle shoots. Boulders reach less far than the ground is seen; beyond the full plants, flat pictures stand in for them.
 
+## Sky
+
+The sun circles the planet, so there is day and night; at night and from space the stars show. The sun disc with its rays comes from `spider`; god rays are drawn in the view of the soldier only. Its settings: `src/shared/config.ts`.
+
 ## Tick
 
 The rules of the match (walking, weapons, rounds and rockets, what a crater does) run in ticks of one length (`src/shared/tick.ts`, `src/shared/config.ts`). What is seen and heard runs every frame and is interpolated between the last two ticks. The tick stands still while the page is hidden; a coop host will need its own clock for that.
@@ -33,10 +37,11 @@ The rules of the match (walking, weapons, rounds and rockets, what a crater does
 - `src/planet/plant-cells.ts`: which plants stand in full; the plants themselves are those of `src/world/plants.ts`
 - `src/planet/ground-colliders.ts`: the drawn ground, and the boulders near by, solid for the physics
 - `src/main.ts`, `src/planet/start-place.ts`, `controls.ts`: scene, where one starts and which way is down, the view from above
+- `src/spider-vendor/sky/`: sun disc, sun rays and god rays, a copy from `spider` (`npm run sync:spider`), never edited here
 - `src/clouds/vendor/`: the clouds and the one air of sky, ground and clouds, a copy of the shared kit (`npm run sync:clouds`), never edited here; how this game sets its flat, soft cloud layer: `src/shared/config.ts`
 - the soldier is the one of the flat demo, `src/player/walker.ts`, told where up is
 - weapons, effects, footprints, hud and sound are those of the game; `src/shared/up.ts` tells them which way is up
 - `src/game/`: the parts of the start page, joined in `src/main.ts`; the soldier there is split into the rules of a tick and what a frame shows
 - `src/flat/`: the flat demo and its ground
 
-Cave light is baked into the finer blocks. The sun circles the planet; the address of the page keeps the time of day with the view.
+Cave light is baked into the finer blocks. The address of the page keeps the time of day with the view.

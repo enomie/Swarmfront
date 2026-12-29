@@ -21,6 +21,6 @@ Port: siehe `vite.config.ts`. `npm test` startet die Tests, `npm run build` erze
 - `src/clouds/` – erzeugte Kopie der gemeinsamen Wolken und Atmosphäre
 - `src/app/` – Eingabe, Werkzeugleiste, Menü, Ansichtslink, Tonschalter und Texte
 - `src/shared/` – Einstellungen, Vokabular, der Takt des Spiels
-- `src/spider-vendor/` – erzeugte Kopie des Pflanzensystems aus `spider`
+- `src/spider-vendor/` – erzeugte Kopie des Pflanzensystems und der Sonne aus `spider`
 
 Erzeugte Kopien werden hier nie bearbeitet; `npm run sync:audio`, `sync:clouds` und `sync:spider` erneuern sie.
