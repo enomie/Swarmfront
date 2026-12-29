@@ -159,8 +159,9 @@ export function createSoldier(
         eye: camera.position, up: walker.up, isUnderRock, isOnFoot, daylight: sky.daylight,
       });
       const magazines = arsenal.magazines[arsenal.shown];
-      sounds.reload(magazines.reloading > 0 ? arsenal.shown : null);
       const reloading = magazines.reloading > 0 ? magazines.reloading + behind : 0;
+      const reloadShare = reloading > 0 ? Math.max(0, 1 - reloading / WEAPONS[arsenal.shown].reloadSeconds) : 0;
+      sounds.reload(reloading > 0 ? arsenal.shown : null, reloadShare);
       const switching = arsenal.switching > 0 ? Math.min(SWITCH_SECONDS, arsenal.switching + behind) : 0;
       viewModel.update(
         seconds,
@@ -175,7 +176,7 @@ export function createSoldier(
           weapon: arsenal.shown,
           loaded: magazines.loaded,
           lower: Math.min(1, stance.lower + switchLower({ ...arsenal, switching })),
-          reload: reloading > 0 ? Math.max(0, 1 - reloading / WEAPONS[arsenal.shown].reloadSeconds) : 0,
+          reload: reloadShare,
           aim: amount,
           sway: aiming.turn,
         },

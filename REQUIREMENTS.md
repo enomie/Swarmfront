@@ -166,6 +166,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Footsteps and landings sound like the ground underfoot (sand, stone, metal, glass and so on), after Ragdoll Fun; the bank lives in Beat Studio.
 - The machine gun sounds deep and full, not flat or high.
 - Steps on sand sound like a boot on crunching sand, not like soft padding.
+- Reloading sounds like an arm moving in a synthetic suit, plastic scraping on plastic and a magazine clacking into place, never like a computer beep.
 - The soldier grunts on jumping off and landing (harder when the landing is hard); the player may be a man or a woman, with several voices of each.
 - Every sound respects mute; audio starts only after a user gesture.
 

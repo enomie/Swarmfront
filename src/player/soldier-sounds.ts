@@ -3,10 +3,12 @@ import { EVENT_GRUNTS } from '../audio/grunts.js';
 import { createPlayerVoice, type VoiceEvent } from '../audio/vendor/kit/player-voice.js';
 import { SOLDIER_VOICE, type WeaponId } from '../shared/config';
 import type { SurfaceKind } from '../world/surface';
+import { reloadCues } from './reload-motion';
 
 /** What the own soldier makes heard: footfalls, shots and the change of a magazine. */
 export function createSoldierSounds(audio: Audio) {
   let wasReloading: WeaponId | null = null;
+  let heardUpTo = -1;
   const voice = createPlayerVoice(audio, { grunts: EVENT_GRUNTS, voice: SOLDIER_VOICE });
   voice.prepare().catch((error: unknown) => console.warn('[audio]', error));
   return {
@@ -24,10 +26,13 @@ export function createSoldierSounds(audio: Audio) {
       const name = weapon === 'rifle' ? `rifle${1 + Math.floor(Math.random() * 3)}` : weapon;
       audio.play(name, { volume: 0.7, speed: 0.96 + Math.random() * 0.08 });
     },
-    /** `reloading` is the weapon being reloaded; one click for the magazine out, one for the new one in */
-    reload(reloading: WeaponId | null): void {
-      if (reloading !== wasReloading) audio.play('reload', { volume: 0.6 });
+    /** `reloading` is the weapon being reloaded, `at` how far along the change of its magazine is, in 0..1 */
+    reload(reloading: WeaponId | null, at: number): void {
+      if (reloading !== wasReloading) heardUpTo = -1;
       wasReloading = reloading;
+      if (!reloading) return;
+      for (const cue of reloadCues(heardUpTo, at)) audio.play(cue.sound, { volume: cue.volume, speed: cue.speed });
+      heardUpTo = at;
     },
   };
 }
