@@ -60,12 +60,11 @@ describe('blasts', () => {
     expect(carve(1, 0, -30, 0, [crater(0, -30, 0)], isBedrock)).toBe(1);
   });
 
-  it('files a blast under every chunk it touches', () => {
+  it('finds a dent from the places it reaches', () => {
     const log = createBlastLog();
-    log.add(crater(CHUNK_SIZE, 0, 5));
-    expect(log.forChunk(0, 0).craters).toHaveLength(1);
-    expect(log.forChunk(1, 0).craters).toHaveLength(1);
-    expect(log.forChunk(2, 0).craters).toHaveLength(0);
+    log.add(dent(7.98, 5));
+    expect(log.dentsAt({ x: 8.02, y: 8, z: 5 })).toHaveLength(1);
+    expect(log.dentsAt({ x: 8.02, y: -800, z: 5 })).toHaveLength(0);
   });
 
   it('lists the craters apart from the shots, which are far more', () => {

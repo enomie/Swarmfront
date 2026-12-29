@@ -1,4 +1,5 @@
-import { BLAST, CHUNK_SIZE, SEED } from '../shared/config';
+import { BLAST, SEED } from '../shared/config';
+import { createSpatialIndex } from '../shared/spatial-index';
 import { noise3 } from './noise';
 
 export interface Crater {
@@ -33,20 +34,14 @@ export interface Dent {
 
 type Blast = Crater | Dent;
 
-export interface ChunkBlasts {
-  craters: Crater[];
-  dents: Dent[];
-}
+/** edge of the cubes dents are filed in, in meters */
+const CELL = 8;
 
-/** samples a chunk reads beyond its border */
-const MARGIN = 2;
-const NONE: ChunkBlasts = { craters: [], dents: [] };
-
-/** All blasts of a match in their order, also filed by the chunks they change. */
+/** All blasts of a match in their order, the dents also by where they are. */
 export function createBlastLog() {
   const all: Blast[] = [];
   const craters: Crater[] = [];
-  const chunks = new Map<string, ChunkBlasts>();
+  const dents = createSpatialIndex<Dent>(CELL);
 
   return {
     all,
@@ -61,20 +56,11 @@ export function createBlastLog() {
           if (old.kind === 'dent' && Math.hypot(old.x - blast.x, old.y - blast.y, old.z - blast.z) < blast.radius) old.isGone = true;
         }
       }
-      const reach = blast.radius + (blast.kind === 'crater' ? BLAST.craterRoughness : 0) + MARGIN;
-      const first = (value: number): number => Math.ceil((value - reach) / CHUNK_SIZE) - 1;
-      const last = (value: number): number => Math.floor((value + reach) / CHUNK_SIZE);
-      for (let x = first(blast.x); x <= last(blast.x); x++) {
-        for (let z = first(blast.z); z <= last(blast.z); z++) {
-          let list = chunks.get(`${x},${z}`);
-          if (!list) chunks.set(`${x},${z}`, (list = { craters: [], dents: [] }));
-          if (blast.kind === 'crater') list.craters.push(blast);
-          else list.dents.push(blast);
-        }
-      }
+      // a shoe print is longer than it is wide: its radius is half its length
+      else dents.add(blast, blast.radius * 1.5);
     },
-    /** the lists only grow, so their lengths tell what a mesh is missing */
-    forChunk: (x: number, z: number): ChunkBlasts => chunks.get(`${x},${z}`) ?? NONE,
+    /** the dents that may reach a place */
+    dentsAt: dents.at,
   };
 }
 

@@ -148,6 +148,7 @@ src/
 │   ├── boulder-spots.ts
 │   ├── boulders.test.ts
 │   ├── boulders.ts
+│   ├── cells-nearby.test.ts
 │   ├── cells.ts
 │   ├── controls.ts
 │   ├── daytime.test.ts
@@ -222,6 +223,8 @@ src/
 │   ├── budgets.ts
 │   ├── config.ts
 │   ├── math.ts
+│   ├── spatial-index.test.ts
+│   ├── spatial-index.ts
 │   ├── tick.test.ts
 │   ├── tick.ts
 │   ├── up.test.ts

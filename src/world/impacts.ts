@@ -1,7 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Color, Group, Vector3 } from 'three/webgpu';
 import type { Audio } from '../audio/game-audio';
-import { BLAST, CHUNK_SIZE, PLANT } from '../shared/config';
+import { BLAST, PLANT } from '../shared/config';
 import { upAt } from '../shared/up';
 import type { BlastLog, Crater } from '../terrain/blasts';
 import { sinkIntoDents } from '../terrain/dents';
@@ -26,7 +26,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
   const particles = createParticles(rapier, world);
   const sink = (point: Vector3): void => {
     if (!blasts) return;
-    sinkIntoDents(point, blasts.forChunk(Math.floor(point.x / CHUNK_SIZE), Math.floor(point.z / CHUNK_SIZE)).dents);
+    sinkIntoDents(point, blasts.dentsAt(point));
   };
   // fine enough to follow a dent
   const blastCount = (): number => blasts?.all.length ?? 0;

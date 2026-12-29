@@ -7,7 +7,7 @@ import { createInstanceBatch } from '../world/instance-batch';
 import type { PlantSpot } from '../world/plant-spot';
 import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from '../world/plant-species';
 import { reaches, type Plants } from '../world/plants';
-import { cellsAround, type Cell } from './cells';
+import { createCellsNearby, type Cell } from './cells';
 import { PLANT_CELL } from './plant-spots';
 import type { FoundCell } from './plant-worker';
 
@@ -59,7 +59,8 @@ export function createFarPlants(
   const found = new Map<string, PlantSpot[]>();
   const asked = new Set<string>();
   let wanted: Cell[] = [];
-  const lookedFrom = new Vector3(), drawnFrom = new Vector3();
+  const drawnFrom = new Vector3();
+  const nearby = createCellsNearby(PLANT_CELL, PLANT_FAR.tree);
   const craters: Crater[] = [];
   let isStale = true;
   let seenVersion = -1;
@@ -118,9 +119,9 @@ export function createFarPlants(
       return !isStale && wanted.length > 0 && wanted.every((cell) => found.has(cell.join()));
     },
     update(viewer: Vector3): void {
-      if (wanted.length === 0 || lookedFrom.distanceTo(viewer) >= 25) {
-        lookedFrom.copy(viewer);
-        wanted = cellsAround(viewer, PLANT_CELL, PLANT_FAR.tree);
+      const fresh = nearby(viewer, wanted.length === 0);
+      if (fresh) {
+        wanted = fresh;
         const missing = wanted.filter((cell) => !asked.has(cell.join())).reverse();
         for (const cell of missing) asked.add(cell.join());
         if (missing.length > 0) {

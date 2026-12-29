@@ -9,6 +9,14 @@ const HALVINGS = 8;
 /** half the width over which the slope is measured */
 const SLOPE_REACH = 0.5;
 
+/** the first distance from the centre with rock, looking down from `from` to `to` in steps; null if there is none */
+export function rockBelow(direction: Vector3, from: number, to: number, step: number): number | null {
+  for (let radius = from; ; radius -= step) {
+    if (planetDensity(direction.x * radius, direction.y * radius, direction.z * radius) > 0) return radius;
+    if (radius <= to) return null;
+  }
+}
+
 export interface SurfacePlace {
   point: Vector3;
   /** pointing into the air */
@@ -22,14 +30,11 @@ export interface SurfacePlace {
 export function surfacePlace(direction: Vector3): SurfacePlace | null {
   const { height } = ground(direction.x * PLANET_RADIUS, direction.y * PLANET_RADIUS, direction.z * PLANET_RADIUS);
   const density = (radius: number): number => planetDensity(direction.x * radius, direction.y * radius, direction.z * radius);
-  let above = PLANET_RADIUS + height + BAND;
-  if (density(above) > 0) return null;
-  let below = above;
-  do {
-    if (below <= PLANET_RADIUS + height - BAND) return null;
-    above = below;
-    below -= STEP;
-  } while (density(below) <= 0);
+  const top = PLANET_RADIUS + height + BAND;
+  const found = rockBelow(direction, top, PLANET_RADIUS + height - BAND, STEP);
+  // rock at the very top is an overhang or a wall, not open ground
+  if (found === null || found === top) return null;
+  let below = found, above = found + STEP;
   for (let n = 0; n < HALVINGS; n++) {
     const middle = (above + below) / 2;
     if (density(middle) > 0) below = middle;

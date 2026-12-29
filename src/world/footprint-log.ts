@@ -1,4 +1,5 @@
 import { FOOTPRINT } from '../shared/config';
+import { createSpatialIndex } from '../shared/spatial-index';
 import type { Dent } from '../terrain/blasts';
 
 interface Print {
@@ -27,7 +28,6 @@ export interface LoggedPrint extends Print {
 
 /** meters of the squares that prints are filed under for drawing */
 const CELL = 8;
-const NONE: LoggedPrint[] = [];
 
 export const printDent = ({ x, y, z, nx, ny, nz, yaw, scale }: Print): Dent => ({
   kind: 'dent', x, y, z, nx, ny, nz,
@@ -35,16 +35,9 @@ export const printDent = ({ x, y, z, nx, ny, nz, yaw, scale }: Print): Dent => (
   shoe: { yaw, halfWidth: (FOOTPRINT.width / 2) * scale },
 });
 
-function file(lists: Map<string, LoggedPrint[]>, key: string, print: LoggedPrint): void {
-  const list = lists.get(key);
-  if (list) list.push(print);
-  else lists.set(key, [print]);
-}
-
 /** Every footprint of a match, of all soldiers. Only places are kept, shapes are made when seen. */
 export function createFootprintLog() {
-  const cells = new Map<string, LoggedPrint[]>();
-  const cellOf = (value: number): number => Math.floor(value / CELL);
+  const prints = createSpatialIndex<LoggedPrint>(CELL);
   let lastId = 0, version = 0;
 
   return {
@@ -54,28 +47,13 @@ export function createFootprintLog() {
       version++;
     },
     add(print: Print): void {
-      const logged = { ...print, id: ++lastId, isPressed: false };
-      file(cells, `${cellOf(print.x)},${cellOf(print.y)},${cellOf(print.z)}`, logged);
+      prints.add({ ...print, id: ++lastId, isPressed: false });
       version++;
     },
-    within({ x, y, z }: { x: number; y: number; z: number }, range: number): LoggedPrint[] {
-      const found: LoggedPrint[] = [];
-      for (let i = cellOf(x - range); i <= cellOf(x + range); i++) {
-        for (let j = cellOf(y - range); j <= cellOf(y + range); j++) {
-          for (let k = cellOf(z - range); k <= cellOf(z + range); k++) {
-            for (const print of cells.get(`${i},${j},${k}`) ?? NONE) {
-              if (Math.hypot(print.x - x, print.y - y, print.z - z) <= range) found.push(print);
-            }
-          }
-        }
-      }
-      return found;
-    },
+    within: prints.within,
     /** removes the prints where the ground has been blasted away */
     erase(center: { x: number; y: number; z: number }, radius: number): void {
-      for (const [key, list] of cells) {
-        cells.set(key, list.filter((p) => Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) >= radius));
-      }
+      prints.erase(center, radius);
       version++;
     },
   };

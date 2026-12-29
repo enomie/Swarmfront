@@ -35,3 +35,19 @@ export function cellsAround(viewer: Vector3, size: number, reach: number): Cell[
   }
   return found.sort((a, b) => b.away - a.away).map(({ cell }) => cell);
 }
+
+/** how far the viewer goes before the cells around them are gathered again, in meters */
+const GATHER_AGAIN = 25;
+
+/**
+ * The cells around a viewer who moves: null as long as those gathered last still hold; the first time, after some
+ * way or when forced, the new ones.
+ */
+export function createCellsNearby(size: number, reach: number) {
+  let from: Vector3 | null = null;
+  return (viewer: Vector3, isForced = false): Cell[] | null => {
+    if (!isForced && from && from.distanceTo(viewer) < GATHER_AGAIN) return null;
+    from = viewer.clone();
+    return cellsAround(viewer, size, reach);
+  };
+}

@@ -105,6 +105,7 @@ export const TERMS = {
   lookAgain: 'The test whether the drawn blocks have to be looked through again.',
   soldierFeedback: 'What the own soldier sees and hears of their body: footfalls, grunts, lamp, jetpack and landing dust.',
   flight: 'One tick of a projectile through the world, up to what it hits.',
+  spatialIndex: 'Things filed by the cubes of space they reach into, to find those near a place.',
   slice: 'Long work done a little per frame, within a time budget.',
 } as const;
 

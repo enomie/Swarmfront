@@ -4,7 +4,7 @@ import type { Crater } from '../terrain/blasts';
 import type { PlantSpot } from '../world/plant-spot';
 import type { Plants } from '../world/plants';
 import { isBoulderNear } from './boulder-spots';
-import { cellsAround, type Cell } from './cells';
+import { createCellsNearby, type Cell } from './cells';
 import { PLANET_RADIUS } from './density';
 import { PLANT_CELL, placeCell } from './plant-spots';
 
@@ -18,7 +18,8 @@ export function createPlantCells(plants: Plants) {
   const shown = new Map<string, Vector3>();
   let wanted = new Map<string, Cell>();
   let open: Cell[] = [];
-  const centeredAt = new Vector3(), lookedFrom = new Vector3();
+  const centeredAt = new Vector3();
+  const nearby = createCellsNearby(PLANT_CELL, REACH);
   const craters: Crater[] = [];
   let isFirst = true;
   /** counts the changes of what is shown */
@@ -43,10 +44,10 @@ export function createPlantCells(plants: Plants) {
         shown.clear();
         version++;
       }
-      if (isFirst || shown.size === 0 || lookedFrom.distanceTo(viewer) >= 25) {
+      const fresh = nearby(viewer, shown.size === 0);
+      if (fresh) {
         isFirst = false;
-        lookedFrom.copy(viewer);
-        wanted = new Map(cellsAround(viewer, PLANT_CELL, REACH).map((cell) => [cell.join(), cell]));
+        wanted = new Map(fresh.map((cell) => [cell.join(), cell]));
         for (const key of shown.keys()) {
           if (wanted.has(key)) continue;
           plants.remove(key);

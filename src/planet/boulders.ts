@@ -6,7 +6,7 @@ import { SLICE_MS } from '../shared/config';
 import { isBlasted, type Crater } from '../terrain/blasts';
 import { BOULDER_KINDS, boulderSurface, type BoulderKind } from '../world/boulder-shapes';
 import { BOULDER_CELL, boulderSpots, type BoulderSpot } from './boulder-spots';
-import { cellsAround, type Cell } from './cells';
+import { createCellsNearby, type Cell } from './cells';
 
 const REACH = 170;
 const CAPACITY = 1500;
@@ -58,7 +58,7 @@ export function createBoulders(material: Material) {
   const placed = new Map<string, Boulder[]>();
   let wanted: Cell[] = [];
   let open: Cell[] = [];
-  const drawnAt = new Vector3();
+  const nearby = createCellsNearby(BOULDER_CELL, REACH);
   let wasComplete = false;
   /** all craters so far: boulders placed later must not stand in one */
   const craters: Crater[] = [];
@@ -126,12 +126,9 @@ export function createBoulders(material: Material) {
     },
     /** `isComplete`: all ground that is wanted is drawn */
     update(viewer: Vector3, isComplete: boolean): void {
-      const isNew = drawnAt.distanceTo(viewer) >= 25;
-      if (isNew || (isComplete && !wasComplete)) {
-        if (isNew) {
-          drawnAt.copy(viewer);
-          wanted = cellsAround(viewer, BOULDER_CELL, REACH);
-        }
+      const fresh = nearby(viewer);
+      if (fresh || (isComplete && !wasComplete)) {
+        wanted = fresh ?? wanted;
         open = wanted.filter((cell) => !placed.has(cell.join()));
         draw();
       }

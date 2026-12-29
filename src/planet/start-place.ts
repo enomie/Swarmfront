@@ -2,15 +2,16 @@ import { Quaternion, Vector3 } from 'three';
 import { SOLDIER } from '../shared/config';
 import type { Footing } from '../player/walker';
 import { upAt } from '../shared/up';
-import { ground, MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS, planetDensity } from './density';
+import { ground, MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS } from './density';
+import { rockBelow } from './surface-place';
 
 /** from the feet to the middle of a soldier */
 const FEET = SOLDIER.halfHeight + SOLDIER.radius;
 
 /** where a soldier stands on the highest ground along a direction from the centre */
 function standingPlace(direction: Vector3): Vector3 {
-  let r = PLANET_RADIUS + MAX_HEIGHT;
-  while (r > PLANET_RADIUS - 8 && planetDensity(direction.x * r, direction.y * r, direction.z * r) <= 0) r -= 0.5;
+  const low = PLANET_RADIUS - 8;
+  const r = rockBelow(direction, PLANET_RADIUS + MAX_HEIGHT, low, 0.5) ?? low;
   return direction.clone().multiplyScalar(r + 0.5 + FEET);
 }
 
