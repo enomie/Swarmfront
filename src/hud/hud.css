@@ -1,5 +1,7 @@
 .hud {
-  --visor: #6fe6f2;
+  --visor-rgb: 111 230 242;
+  --visor: rgb(var(--visor-rgb));
+  --warning: #ffb13d;
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -24,7 +26,8 @@
 
 .hud-center,
 .hud-crosshair,
-.hud-guide {
+.hud-guide,
+.hud-reload {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -74,19 +77,15 @@
   width: 30px;
   height: 30px;
   rotate: 45deg;
-  border: 1.5px solid #ffb13d;
+  border: 1.5px solid var(--warning);
   box-shadow: 0 0 4px rgb(0 0 0 / 80%);
 }
 
 .hud-reload {
-  position: absolute;
-  left: 50%;
-  top: 50%;
   width: 64px;
   height: 64px;
-  translate: -50% -50%;
   border-radius: 50%;
-  background: conic-gradient(var(--visor) calc(var(--progress) * 1turn), rgb(111 230 242 / 18%) 0);
+  background: conic-gradient(var(--visor) calc(var(--progress) * 1turn), rgb(var(--visor-rgb) / 18%) 0);
   mask: radial-gradient(circle, transparent 26px, #000 27px);
 }
 
@@ -150,7 +149,7 @@
 }
 
 .is-empty .hud-fill {
-  background: #ffb13d;
+  background: var(--warning);
 }
 
 .hud-weapons {
@@ -164,13 +163,13 @@
   gap: 8px;
   height: 46px;
   padding: 0 12px;
-  border: 1px solid rgb(111 230 242 / 25%);
-  color: rgb(111 230 242 / 50%);
+  border: 1px solid rgb(var(--visor-rgb) / 25%);
+  color: rgb(var(--visor-rgb) / 50%);
 }
 
 .hud-weapon.is-selected {
   border-color: var(--visor);
-  background: rgb(111 230 242 / 18%);
+  background: rgb(var(--visor-rgb) / 18%);
   color: var(--visor);
 }
 
@@ -203,7 +202,7 @@
 
 .is-low .hud-count,
 .is-low .hud-warning {
-  color: #ffb13d;
+  color: var(--warning);
 }
 
 .hud-icon svg {

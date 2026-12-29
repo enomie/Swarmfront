@@ -1,3 +1,9 @@
+:root {
+  /* the semi-transparent dark surface of everything that lies over the game */
+  --surface: rgb(0 0 0 / 45%);
+  --radius: 6px;
+}
+
 body {
   margin: 0;
   overflow: hidden;
@@ -23,9 +29,9 @@ canvas {
   left: 12px;
   bottom: 10px;
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   color: #fff;
-  background: rgb(0 0 0 / 45%);
+  background: var(--surface);
   pointer-events: none;
 }
 
