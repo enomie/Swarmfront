@@ -9,6 +9,7 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 - Alien trees and shrubs that break, fall and burst
 - The soldier in first person: walking, jetpack, landing, three weapons, reloading, aiming, guided rockets, lamp, helmet display
 - Effects, footprints, sounds and grunts
+- Storm: gusts, sand ribbons over the ground, haze, wind sound ([effects.md](effects.md#storm))
 - The rules of the match on a fixed tick
 - Measurements against budgets and a repeatable benchmark ([performance.md](performance.md))
 - Toolbar, menu, two languages, view link, the flat demo

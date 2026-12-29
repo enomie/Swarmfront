@@ -1,6 +1,6 @@
 # Swarmfront
 
-Ein entstehender Ego-Shooter auf einem runden Planeten aus sandfarbenen Bergen und Schluchten mit Höhlen und Felsbrocken (Three.js, Rapier). `flat.html` ist eine Demo der älteren flachen Landschaft mit ihren fremdartigen Bäumen.
+Ein entstehender Ego-Shooter auf einem runden Planeten aus sandfarbenen Bergen und Schluchten mit Höhlen und Felsbrocken, über den ein Sandsturm fegt (Three.js, Rapier). `flat.html` ist eine Demo der älteren flachen Landschaft mit ihren fremdartigen Bäumen.
 
 Dokumentation (Englisch): [docs/README.md](docs/README.md).
 

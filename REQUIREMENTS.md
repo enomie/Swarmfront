@@ -33,6 +33,8 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The planet is hostile: nothing but desert, clouds and storm.
 - Wind, with really cool sand clouds flying past; faked cheaply with particles or overlays is fine.
 - Ambient wind sound, louder the faster one moves.
+- Blowing sand follows the terrain and bends with it.
+- Blowing sand glides, it never jitters.
 
 ## Landscape, rocks and caves
 

@@ -23,3 +23,4 @@ Why it is this way. "Wish" means the owner asked for it ([REQUIREMENTS.md](../RE
 | Clouds and sun are shared modules, not own code | wish; the clouds of Swarmfront are the reference for all later projects, no longer those of Reclaim 2073, which is published | own sky effects | `00734ba`, `7fee094` |
 | Aiming the rifle zooms the whole view | wish; the world is drawn only once | drawing the world a second time for the glass | `53f0708` |
 | The lamp is switched off by its intensity | hiding a light compiles all shaders anew | hiding the light | `src/game/soldier.ts` |
+| Blowing sand is ribbons that ask for the ground as they go | wish: it follows the terrain and bends | straight streaks in a box around the eye; streaks across the visor, which cannot follow the ground | `04618f3`, `src/world/sand-ribbons.ts` |
