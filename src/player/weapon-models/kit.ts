@@ -1,5 +1,6 @@
 import {
-  BoxGeometry, BufferGeometry, CapsuleGeometry, CylinderGeometry, Group, type Material, Mesh, MeshStandardNodeMaterial, Quaternion, Vector3,
+  BoxGeometry, BufferGeometry, CapsuleGeometry, CylinderGeometry, ExtrudeGeometry, Group, type Material, Mesh,
+  MeshStandardNodeMaterial, Path, Quaternion, Shape, Vector3,
 } from 'three/webgpu';
 import type { createLens } from './sight';
 
@@ -50,6 +51,24 @@ export const MATERIALS = {
 };
 
 const UP = new Vector3(0, 1, 0);
+
+/**
+ * A side profile of (forward or back, height) points, extruded across to `width` with chamfered edges. It lies in the
+ * x-y plane, centred in z: the caller turns it along the weapon.
+ */
+export function extrudeProfile(
+  points: [number, number][], width: number, bevel: number, bevelSegments: number, hole?: [number, number][],
+): ExtrudeGeometry {
+  const trace = <T extends Path>(path: T, corners: [number, number][]): T => {
+    corners.forEach(([along, height], i) => (i ? path.lineTo(along, height) : path.moveTo(along, height)));
+    return path;
+  };
+  const shape = trace(new Shape(), points);
+  if (hole) shape.holes.push(trace(new Path(), hole));
+  const depth = width - bevel * 2;
+  return new ExtrudeGeometry(shape, { depth, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments })
+    .translate(0, 0, -depth / 2);
+}
 
 /** Parts of one weapon model; `into` chooses the group that following parts join. */
 export function createParts() {

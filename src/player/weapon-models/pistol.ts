@@ -1,21 +1,12 @@
-import { ExtrudeGeometry, Shape, SphereGeometry, TorusGeometry, Vector3 } from 'three/webgpu';
-import { createParts, MATERIALS, type Point, type WeaponModel } from './kit';
-
-/** side profile as [distance forward, height] points, extruded to `width` with soft edges */
-function profile(points: [number, number][], width: number, bevel = 0.004): ExtrudeGeometry {
-  const shape = new Shape();
-  points.forEach(([forward, height], i) => shape[i === 0 ? 'moveTo' : 'lineTo'](forward, height));
-  const depth = width - bevel * 2;
-  return new ExtrudeGeometry(shape, { depth, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2 })
-    .translate(0, 0, -depth / 2)
-    .rotateY(Math.PI / 2);
-}
+import { SphereGeometry, TorusGeometry, Vector3 } from 'three/webgpu';
+import { createParts, extrudeProfile, MATERIALS, type Point, type WeaponModel } from './kit';
 
 export function createPistol(): WeaponModel {
   const { metal, shell, accent, glow, empty, glove, armor } = MATERIALS;
   const { model, magazine, leftHand, into, box, tube, add, limb } = createParts();
-  const part = (points: [number, number][], width: number, surface: typeof metal, bevel?: number) =>
-    add(profile(points, width, bevel), surface, [0, 0, 0]);
+  /** points are (distance forward, height) */
+  const part = (points: [number, number][], width: number, surface: typeof metal, bevel = 0.004) =>
+    add(extrudeProfile(points, width, bevel, 2).rotateY(Math.PI / 2), surface, [0, 0, 0]);
   /** a flattened ball, for palms */
   const pad = (at: Point, [x, y, z]: Point, surface = glove) => add(new SphereGeometry(1, 14, 10), surface, at).scale.set(x, y, z);
   /** joints of a finger, thinner towards the end */

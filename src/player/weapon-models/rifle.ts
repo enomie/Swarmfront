@@ -1,10 +1,9 @@
 import {
-  BoxGeometry, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Group, type Material, Mesh, MeshStandardNodeMaterial,
-  Path, Shape, Vector3, type Texture,
+  BoxGeometry, BufferGeometry, CylinderGeometry, Group, type Material, Mesh, MeshStandardNodeMaterial,
+  Vector3, type Texture,
 } from 'three/webgpu';
 import { float, mx_noise_float, positionLocal } from 'three/tsl';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createParts, MATERIALS, type WeaponModel } from './kit';
+import { createParts, extrudeProfile, MATERIALS, type WeaponModel } from './kit';
 import { createHousing, createLens, SIGHT } from './sight';
 
 /** middle of the sight above the barrel line */
@@ -22,19 +21,9 @@ function steel(color: number, roughness: number, metalness: number): MeshStandar
 
 type Profile = [number, number][];
 
-/** a side profile of (z, y) points, extruded across with chamfered edges */
-function slab(profile: Profile, width: number, hole?: Profile, x = 0): BufferGeometry {
-  const trace = <T extends Path>(path: T, points: Profile): T => {
-    points.forEach(([z, y], i) => (i ? path.lineTo(z, y) : path.moveTo(z, y)));
-    return path;
-  };
-  const shape = trace(new Shape(), profile);
-  if (hole) shape.holes.push(trace(new Path(), hole));
-  const bevel = Math.min(0.006, width / 4);
-  return new ExtrudeGeometry(shape, {
-    depth: width - 2 * bevel, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 1,
-  }).translate(0, 0, -(width - 2 * bevel) / 2).rotateY(-Math.PI / 2).translate(x, 0, 0);
-}
+/** a side profile of (z, y) points across the weapon, `x` to the side */
+const slab = (profile: Profile, width: number, hole?: Profile, x = 0): BufferGeometry =>
+  extrudeProfile(profile, width, Math.min(0.006, width / 4), 1, hole).rotateY(-Math.PI / 2).translate(x, 0, 0);
 
 const block = (w: number, h: number, d: number, x: number, y: number, z: number): BufferGeometry =>
   new BoxGeometry(w, h, d).translate(x, y, z);
@@ -50,12 +39,9 @@ export function createRifle(): WeaponModel & { setEnvironment(environment: Textu
   const bright = steel(0x71777e, 0.34, 0.85);
   const { model, magazine, leftHand, into, limb, rightArm } = createParts();
 
-  /** one mesh per material, to keep the draw calls few */
-  const merged = (group: Group, surface: Material, parts: BufferGeometry[]): Mesh => {
-    const flat = parts.map((part) => (part.index ? part.toNonIndexed() : part));
-    const mesh = new Mesh(mergeGeometries(flat)!, surface);
-    group.add(mesh);
-    return mesh;
+  /** puts parts of one material into a group; the view model joins them, to keep the draw calls few */
+  const place = (group: Group, surface: Material, parts: BufferGeometry[]): void => {
+    for (const part of parts) group.add(new Mesh(part, surface));
   };
 
   // proportions of a heavy machine gun: long, deep shroud in front, a drum below, a tall butt
@@ -65,7 +51,7 @@ export function createRifle(): WeaponModel & { setEnvironment(environment: Textu
   const stockHole: Profile = [[0.23, -0.012], [0.38, -0.018], [0.38, -0.095], [0.35, -0.098], [0.23, -0.045]];
   const grip: Profile = [[0.062, -0.07], [0.128, -0.07], [0.165, -0.19], [0.1, -0.2]];
 
-  merged(model, gun, [
+  place(model, gun, [
     slab(receiver, 0.11),
     slab(shroud, 0.09),
     // rail teeth
@@ -76,7 +62,7 @@ export function createRifle(): WeaponModel & { setEnvironment(environment: Textu
     // trigger guard
     block(0.014, 0.01, 0.09, 0, -0.125, 0.03), block(0.014, 0.06, 0.01, 0, -0.1, -0.012),
   ]);
-  merged(model, frame, [
+  place(model, frame, [
     block(0.044, 0.012, 0.37, 0, 0.064, -0.03),
     // clamps round the shroud
     ...[-0.8, -0.56, -0.3].map((z) => block(0.102, 0.128, 0.028, 0, -0.016, z)),
@@ -88,26 +74,27 @@ export function createRifle(): WeaponModel & { setEnvironment(environment: Textu
       ...[-0.16, 0.02, 0.14].map((z) => new CylinderGeometry(0.009, 0.009, 0.005, 10).rotateZ(Math.PI / 2).translate(side * 0.061, -0.056, z)),
     ]),
   ]);
-  merged(model, polymer, [
+  place(model, polymer, [
     slab(stock, 0.085, stockHole),
     block(0.094, 0.21, 0.022, 0, -0.065, 0.478), // butt pad
     slab(grip, 0.052),
     ...[0, 1, 2].map((i) => block(0.056, 0.007, 0.054, 0, -0.12 - i * 0.022, 0.108 + i * 0.0065)),
   ]);
-  merged(model, bright, [block(0.003, 0.022, 0.09, 0.061, 0.008, -0.03), block(0.008, 0.028, 0.008, 0, -0.092, 0.035)]);
+  place(model, bright, [block(0.003, 0.022, 0.09, 0.061, 0.008, -0.03), block(0.008, 0.028, 0.008, 0, -0.092, 0.035)]);
   // two small lights on the side the eye sees
-  merged(model, glow, [0, 1].map((i) => block(0.002, 0.006, 0.018, -0.0615, 0.008, 0.02 + i * 0.028)));
+  place(model, glow, [0, 1].map((i) => block(0.002, 0.006, 0.018, -0.0615, 0.008, 0.02 + i * 0.028)));
 
   const drum = (radius: number, width: number, x = 0): BufferGeometry =>
     new CylinderGeometry(radius, radius, width, 24).rotateZ(Math.PI / 2).translate(x, -0.19, -0.1);
-  merged(magazine, frame, [
+  place(magazine, frame, [
     drum(0.105, 0.14),
     // feed up into the receiver
     block(0.07, 0.07, 0.08, 0, -0.09, -0.1),
   ]);
-  merged(magazine, gun, [drum(0.112, 0.022, -0.05), drum(0.112, 0.022, 0.05), drum(0.045, 0.158)]);
+  place(magazine, gun, [drum(0.112, 0.022, -0.05), drum(0.112, 0.022, 0.05), drum(0.045, 0.158)]);
   // charge strip on the side the eye sees
-  const gauge = merged(magazine, glow, [block(0.003, 0.012, 0.09, -0.08, -0.19, -0.1)]);
+  const gauge = new Mesh(block(0.003, 0.012, 0.09, -0.08, -0.19, -0.1), glow);
+  magazine.add(gauge);
   gauge.userData.isLive = true;
 
   // the sight, after the sketch: long body on a thin base and a small mount block
@@ -116,8 +103,8 @@ export function createRifle(): WeaponModel & { setEnvironment(environment: Textu
   model.add(sight);
   const shell = createHousing();
   const base = SIGHT.bottom;
-  merged(sight, frame, [shell]).material = Object.assign(frame.clone(), { side: 2 });
-  merged(sight, gun, [
+  sight.add(new Mesh(shell, Object.assign(frame.clone(), { side: 2 })));
+  place(sight, gun, [
     block(0.03, 0.005, SIGHT.long * 1.7, 0, base - 0.0025, 0),
     block(0.024, 0.016, SIGHT.long * 1.6, 0, base - 0.012, 0),
   ]);
@@ -125,7 +112,7 @@ export function createRifle(): WeaponModel & { setEnvironment(environment: Textu
   lens.group.position.z = -0.05;
   sight.add(lens.group);
   // the block down to the rail
-  merged(model, gun, [block(0.022, 0.028, 0.1, 0, 0.083, SIGHT_Z)]);
+  place(model, gun, [block(0.022, 0.028, 0.1, 0, 0.083, SIGHT_Z)]);
 
   rightArm([0, -0.11, 0.1]);
 

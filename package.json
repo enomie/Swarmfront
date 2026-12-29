@@ -11,9 +11,9 @@
     "test:watch": "vitest",
     "tree": "node scripts/src-tree.mjs",
     "backup": "node scripts/backup.mjs",
-    "sync:audio": "node scripts/sync-audio.mjs",
-    "sync:clouds": "node scripts/sync-clouds.mjs",
-    "sync:measure": "node scripts/sync-measure.mjs",
+    "sync:audio": "node scripts/sync.mjs audio",
+    "sync:clouds": "node scripts/sync.mjs clouds",
+    "sync:measure": "node scripts/sync.mjs measure",
     "sync:spider": "node scripts/sync-spider.mjs"
   },
   "dependencies": {
