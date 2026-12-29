@@ -164,6 +164,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The jetpack is audible: ignition, a deep, powerful thrust and a cut-out; it sputters audibly shortly before the fuel runs out.
 - Footsteps are heard in step with the movement of the weapon.
 - Footsteps and landings sound like the ground underfoot (sand, stone, metal, glass and so on), after Ragdoll Fun; the bank lives in Beat Studio.
+- The machine gun sounds deep and full, not flat or high.
 - The soldier grunts on jumping off and landing (harder when the landing is hard); the player may be a man or a woman, with several voices of each.
 - Every sound respects mute; audio starts only after a user gesture.
 

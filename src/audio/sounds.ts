@@ -4,7 +4,10 @@ import type { SoundEntry } from './vendor/kit/engine.js';
 // rendered in this order: the quick ones first, the layered explosion last
 export const SOUNDS: Record<string, SoundEntry> = {
   pistol: { preset: 'pistol', seconds: 0.2 },
-  rifle: { preset: 'rifle', seconds: 0.1 },
+  // the machine gun: several takes, so that automatic fire does not repeat one shot
+  rifle1: { preset: 'heavy-mg', seconds: 0.1 },
+  rifle2: { preset: 'heavy-mg', seconds: 0.1 },
+  rifle3: { preset: 'heavy-mg', seconds: 0.1 },
   launcher: { preset: 'launcher', seconds: 0.4 },
   reload: { preset: 'reload', seconds: 0.1 },
   jetpackIgnite: { preset: 'jetpack-ignite', seconds: 0.1 },

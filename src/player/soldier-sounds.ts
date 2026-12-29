@@ -21,7 +21,8 @@ export function createSoldierSounds(audio: Audio) {
     },
     /** the own weapon is right at the ears */
     shot(weapon: WeaponId): void {
-      audio.play(weapon, { volume: 0.7, speed: 0.96 + Math.random() * 0.08 });
+      const name = weapon === 'rifle' ? `rifle${1 + Math.floor(Math.random() * 3)}` : weapon;
+      audio.play(name, { volume: 0.7, speed: 0.96 + Math.random() * 0.08 });
     },
     /** `reloading` is the weapon being reloaded; one click for the magazine out, one for the new one in */
     reload(reloading: WeaponId | null): void {
