@@ -72,6 +72,7 @@ A first person shooter on a round planet of canyons and caves: futuristic human 
 - Landing: a short knee bend; after too high a fall the soldier falls over and needs time to get up. Braking with the jetpack avoids it.
 - Landings and falls raise dust, in the world and across the own visor.
 - 1, 2, 3 or mouse wheel: choose weapon (pistol, rifle, rocket launcher).
+- Right mouse button: aim. The pistol is aimed over its sights; the rifle zooms the whole view and blurs what lies around the glass of its scope; a rocket fired while aiming is guided to what the eyes look at.
 
 ## Reloading
 
