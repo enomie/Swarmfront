@@ -7,6 +7,8 @@ export interface PlantSpecies {
   scale: number;
   /** trees stand alone and far apart, the others are low growth */
   isTree: boolean;
+  /** shots a fruit takes until it bursts; one if not given */
+  fruitHits?: number;
   /** its fruits are large enough to stand on */
   hasSolidFruits?: boolean;
 }
@@ -40,15 +42,17 @@ const olive = (scale: number, settings: Partial<PlantSettings>, shape: Partial<P
 /** one kind of tree for each kind of hostile spider, the larger for the larger one */
 export const PLANT_SPECIES = {
   /** pale fruits of the largest spider */
-  greatTree: { hasSolidFruits: true, ...olive(TREE_SCALE, { fruitShape: 'orb', fruitColor: '#e6d6a6', fruitDensity: 1 }, { fruitLength: 0.78 }) },
+  greatTree: { hasSolidFruits: true, fruitHits: 3, ...olive(TREE_SCALE, { fruitShape: 'orb', fruitColor: '#e6d6a6', fruitDensity: 1 }, { fruitLength: 0.78 }) },
   /** violet-red fruits of the medium spider, on limbs that reach out level */
   mediumTree: {
+    fruitHits: 2,
     ...olive(TREE_SCALE * 0.6,
       { fruitShape: 'orb', fruitColor: '#b0486e', fruitDensity: 1, growthDirection: 0, branchAngle: 85, crownShape: 'free', crownStart: 0.35 },
       { fruitLength: 0.55, branchLength: 0.95 }),
   },
   /** blue, squat fruits of the smallest spider */
   smallTree: {
+    fruitHits: 2,
     ...olive(TREE_SCALE * 0.35,
       { fruitShape: 'squat', fruitColor: '#5b86d6', fruitDensity: 1, crownStart: 0.65, crownShape: 'umbrella',
         branching: 0.85, branchAngle: 80, growthDirection: 0.05 },

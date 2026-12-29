@@ -14,7 +14,7 @@ import { petrify, type RockColor } from './petrify';
 import { createPlantColliders } from './plant-colliders';
 import { blastWreck, clearPieces, createWreck, fellWreck, strikeWreck, woodOf, type LyingPiece, type Wreck } from './plant-damage';
 import type { PlantSpot } from './plant-spot';
-import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from './plant-species';
+import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName, type PlantSpecies } from './plant-species';
 import { aimRay } from './rays';
 
 /** how much wider than grown the wood can be hit */
@@ -79,6 +79,8 @@ export interface PlantStrike {
   distance: number;
   point: Vector3;
   isFruit: boolean;
+  /** of the fruit that was hit */
+  fruitColor?: string;
   /** one shot into the wood or the fruit */
   strike(): void;
 }
@@ -148,6 +150,8 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
   /** fruits burst since the drawn field was begun, hidden again in the field of this build */
   let burstOrgans: { key: object; organ: PlantOrgan; until: number }[] = [];
   const burstAt = new Vector3(), juiceColor = new Color();
+  /** shots the fruits have taken, by tree and node, so they count on when a chunk comes back */
+  const fruitShots = new Map<string, number>();
 
   const splash = (organs: readonly PlantOrgan[], along?: Vector3): void => {
     const drops = Math.max(1, Math.floor(juice.capacity / Math.max(1, organs.length)));
@@ -213,6 +217,15 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
       for (const standIn of standIns) if (standIn.owner === tree) standIn.mesh.hideOrgan(0, organ);
       burstOrgans.push({ key: tree, organ, until: builds + 1 });
     }
+  };
+
+  /** one shot into a fruit, which bursts once it has had enough */
+  const shootFruit = (tree: Tree, organ: PlantOrgan, along: Vector3): void => {
+    const key = `${tree.spot.id}:${organ.node}`;
+    const shots = (fruitShots.get(key) ?? 0) + 1;
+    fruitShots.set(key, shots);
+    const species: PlantSpecies = PLANT_SPECIES[tree.spot.species];
+    if (shots >= (species.fruitHits ?? 1)) burst(tree, [organ], along);
   };
 
   const addStandIn = (owner: object, mesh: PlantMesh, object: Group = mesh.object): void => {
@@ -458,7 +471,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
           const { plant } = tree.wreck;
           const fruit = plant && hitOrgan(plant.organs ?? [], start, way, MARGIN);
           if (fruit && fruit.distance <= length && (!best || fruit.distance < best.distance)) {
-            best = { distance: fruit.distance, point: toWorld(fruit.point), isFruit: true, strike: () => burst(tree, [fruit.organ], way) };
+            best = { distance: fruit.distance, point: toWorld(fruit.point), isFruit: true, fruitColor: fruit.organ.color, strike: () => shootFruit(tree, fruit.organ, way) };
           }
           for (const part of woodOf(tree.wreck)) {
             const hit = hitPlant(part.nodes, start, way, MARGIN);
@@ -501,6 +514,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
       root.quaternion.copy(turn);
       dropStandIns(() => true);
       juice.clear(ORIGIN, Infinity);
+      fruitShots.clear();
       building = null;
       hidden.clear();
       burstOrgans = [];
