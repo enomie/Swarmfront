@@ -88,4 +88,23 @@ describe('ground colliders', () => {
     colliders.update([12, 1904, 5], obstacles);
     expect(reads).toBeGreaterThan(0);
   });
+
+  it('looks through the blocks only after a step or a change of them', () => {
+    const mesh = block(1);
+    let reads = 0;
+    const place = mesh.userData.block;
+    Object.defineProperty(mesh.userData, 'block', { get: () => (reads++, place) });
+    const { colliders, terrain } = setUp(mesh);
+    colliders.update([5, 1902, 5]);
+    colliders.update([5, 1902, 5]);
+    reads = 0;
+    colliders.update([5.2, 1902, 5]);
+    expect(reads).toBe(0);
+    colliders.update([9, 1902, 5]);
+    expect(reads).toBeGreaterThan(0);
+    reads = 0;
+    terrain.add(block(2));
+    colliders.update([9, 1902, 5]);
+    expect(reads).toBeGreaterThan(0);
+  });
 });
