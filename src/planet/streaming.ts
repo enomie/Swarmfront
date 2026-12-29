@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, type Material } from 'three/webgpu';
 import { BLAST, type LodGrading } from '../shared/config';
+import { meter } from '../shared/measure';
 import type { BlastLog, Crater } from '../terrain/blasts';
 import { FINE_STEP } from './blasted-density';
 import { blockKey, distanceTo, planetBlocks, urgency, type Block } from './blocks';
@@ -153,7 +154,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
 
   const workers = Array.from({ length: Math.max(1, Math.min(12, navigator.hardwareConcurrency - 1)) }, () => {
     let worker: Worker;
-    let current: { block: Block; craters: number; isUrgent: boolean } | undefined;
+    let current: { block: Block; craters: number; isUrgent: boolean; since: number } | undefined;
     let isReady = false;
     const next = (): void => {
       if (!isReady || current) return;
@@ -161,7 +162,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       const block = isUrgent ? urgent.shift() : queue.pop();
       if (!block) return;
       const craters = cratersOf(block);
-      current = { block, craters: craters.length, isUrgent };
+      current = { block, craters: craters.length, isUrgent, since: meter.start() };
       const isKept = block.step === 1 && distanceTo(block, viewer) <= KEPT_REACH;
       const old = built.get(blockKey(block));
       const kept = isKept ? old?.kept : undefined;
@@ -176,7 +177,9 @@ export function createStreaming(material: Material, blasts: BlastLog) {
         next();
         return;
       }
-      const { block, craters, isUrgent } = current!;
+      const { block, craters, isUrgent, since } = current!;
+      // the way there and back, seen from here: the job itself plus the wait for a free main thread
+      meter.stop('job.terrain', since);
       const key = blockKey(block);
       const result: Built = { block, craters, mesh: createMesh(data, block), kept: data.kept };
       current = undefined;

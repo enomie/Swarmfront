@@ -94,6 +94,10 @@ export const TERMS = {
   tick: 'One step of the simulation, always of the same length. Not: frame (one picture), step (that is the lattice).',
   blend: 'How far a frame lies between the last two ticks; what is seen is interpolated by it.',
   view: 'What shows and sounds a part of the simulation, in files named `-view`. Not: renderer. The view from above and view links are something else.',
+  meter: 'Times named parts of the game and keeps the latest samples of each. Not: profiler, monitor.',
+  budget: 'The most a part may cost.',
+  benchmark: 'A repeatable run that records the meter for a while at a fixed view and returns a report.',
+  slice: 'Long work done a little per frame, within a time budget.',
 } as const;
 
 export type Term = keyof typeof TERMS;

@@ -10,6 +10,7 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 - The soldier in first person: walking, jetpack, landing, three weapons, reloading, aiming, guided rockets, lamp, helmet display
 - Effects, footprints, sounds and grunts
 - The rules of the match on a fixed tick
+- Measurements against budgets and a repeatable benchmark ([performance.md](performance.md))
 - Toolbar, menu, two languages, view link, the flat demo
 
 ## Not built
@@ -23,7 +24,9 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 ## Differs from the requirements
 
 - Shots are meant to blast real holes; built are shallow dents pressed into the drawn mesh only ([terrain.md](terrain.md)).
-- The limit of draw calls is shown while developing; no test enforces it.
+- The limit of draw calls is shown by the measurements; no test enforces it.
+- Against [performance.md](performance.md), the match depends in places on frames: falling plant pieces are moved by the frame's length and become solid when they land; footsteps, and so footprints, follow frames; a shot takes its direction and barrel from the last frame; craters reach the tick when the frame has shown them.
+- The flat demo has no tick.
 
 ## Planned, on hold
 
@@ -31,6 +34,7 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 
 ## Proposals, not decided
 
+- Order of what to reduce under load, first to last: cloud resolution and steps, pixel ratio, god rays, reach of shadows, far plants, level of detail grading, sight distance. Never the tick rate. Nothing of this is built.
 - Goal of a match: hold and supply a base, survive growing waves.
 - Damage and death: comrades revive the wounded, otherwise they return at the base.
 - Supply points: one at the base, a few outposts further out.

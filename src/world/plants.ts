@@ -7,7 +7,7 @@ import {
 import { createJuice } from '../spider-vendor/plants/render/juice';
 import { createPlantField, plantFieldSteps, stemMaterials, type FieldPlant, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
 import { createSplinters } from '../spider-vendor/plants/render/splinters';
-import { FALL_GRAVITY, PLANT } from '../shared/config';
+import { FALL_GRAVITY, PLANT, TICK_SECONDS } from '../shared/config';
 import { upAt } from '../shared/up';
 import type { Crater } from '../terrain/blasts';
 import { petrify, type RockColor } from './petrify';
@@ -275,7 +275,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
 
   /** brings a piece to rest at once, without showing the way there */
   const land = (piece: Falling): void => {
-    for (let step = 0; step < 600 && !piece.fall.isResting; step++) piece.fall.update(1 / 30);
+    for (let step = 0; step < 600 && !piece.fall.isResting; step++) piece.fall.update(TICK_SECONDS);
     pose(piece);
     lay(piece);
   };

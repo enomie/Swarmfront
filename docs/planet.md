@@ -19,7 +19,7 @@ The sun circles the planet, so there is day and night; at night and from space t
 
 ## Tick
 
-The rules of the match (walking, weapons, rounds and rockets, what a crater does) run in ticks of one length (`src/shared/tick.ts`, `src/shared/config.ts`). What is seen and heard runs every frame and is interpolated between the last two ticks. The tick stands still while the page is hidden; a coop host will need its own clock for that.
+Rates, the frame loop, budgets and measuring: [performance.md](performance.md).
 
 ## Files
 

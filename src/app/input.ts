@@ -15,6 +15,9 @@ export function createInput(canvas: HTMLElement, isLooking: () => boolean = () =
   let isAimButtonDown = false;
   /** share of the normal look speed, lower while aiming */
   let sensitivity = 1;
+  /** what a benchmark holds down, apart from what is really pressed */
+  const scripted = new Set<string>();
+  let isScriptFiring = false;
   /** some embedded views never grant the lock; the button then fires while dragging */
   let isLockRefused = false;
 
@@ -69,10 +72,16 @@ export function createInput(canvas: HTMLElement, isLooking: () => boolean = () =
 
   return {
     look,
-    isFiring: (): boolean => isButtonDown || isClicked,
+    isFiring: (): boolean => isButtonDown || isClicked || isScriptFiring,
+    /** holds keys and the trigger as if pressed; called with nothing it lets go */
+    script(codes: readonly string[] = [], isFiring = false): void {
+      scripted.clear();
+      for (const code of codes) scripted.add(code);
+      isScriptFiring = isFiring;
+    },
     isAiming: (): boolean => isAimButtonDown,
     setSensitivity: (share: number): void => void (sensitivity = share),
-    isDown: (code: string): boolean => keys.has(code) || taps.has(code),
+    isDown: (code: string): boolean => keys.has(code) || taps.has(code) || scripted.has(code),
     /** the simulation has seen the taps */
     endTick(): void {
       taps.clear();
@@ -80,7 +89,8 @@ export function createInput(canvas: HTMLElement, isLooking: () => boolean = () =
     },
     isShift: (): boolean => keys.has('ShiftLeft') || keys.has('ShiftRight'),
     /** 1, 0 or -1 from two opposing keys */
-    axis: (positive: string, negative: string): number => Number(keys.has(positive)) - Number(keys.has(negative)),
+    axis: (positive: string, negative: string): number =>
+      Number(keys.has(positive) || scripted.has(positive)) - Number(keys.has(negative) || scripted.has(negative)),
     onWheel: (listener: (step: number) => void): void => void wheels.push(listener),
     onPress: (listener: (code: string) => void): void => void presses.push(listener),
   };

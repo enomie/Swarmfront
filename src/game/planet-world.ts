@@ -18,6 +18,7 @@ import { createSkyLight } from '../planet/sky-light';
 import { createGodRays } from '../spider-vendor/sky/god-rays';
 import { createSunDisc } from '../spider-vendor/sky/sun-disc';
 import { BLAST, CLOUD_LAYER, DAY_SECONDS, FOG_COLOR, SKY_COLOR, STARS, SUN, SUN_SHINE, TICK_SECONDS } from '../shared/config';
+import { meter } from '../shared/measure';
 import type { Crater } from '../terrain/blasts';
 import { createDust } from '../world/dust';
 import { createFootprintLog } from '../world/footprint-log';
@@ -86,10 +87,14 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
     tick(walkerPosition: Vector3): void {
       const fresh = craters;
       craters = [];
+      let at = meter.start();
       // first, so that nothing settles onto a boulder that is gone
       const gone = boulders.blast(fresh);
       colliders.update(walkerPosition.toArray(), boulders.obstacles);
+      meter.stop('tick.colliders', at);
+      at = meter.start();
       physics.step();
+      meter.stop('tick.physics', at);
       // what lies around a crater settles once its new ground is solid
       impacts.reshape(fresh, gone);
       for (const { position, reach } of gone) footprintLog.erase(position, reach * 1.3);
@@ -106,6 +111,11 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
       footprints.update(eye);
       impacts.update(seconds);
       dust.update(seconds);
+    },
+    /** only for comparing what the clouds cost; they are on in the game */
+    setClouds(isOn: boolean): void {
+      clouds.mesh.visible = isOn;
+      clouds.strength = isOn ? 1 : 0;
     },
     /** draws the world; the soldier's own view gets god rays */
     draw(view: Camera): void {
@@ -125,7 +135,7 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
       sky.update(view.position, clock.timeOfDay);
       craters.push(...streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray()));
       clouds.sunDirection.copy(sky.towardsSun);
-      clouds.render(view);
+      if (clouds.mesh.visible) meter.pass('clouds', () => clouds.render(view));
     },
   };
 }

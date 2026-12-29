@@ -3,10 +3,9 @@ import type { Audio } from '../audio/game-audio';
 import type { Dust } from '../world/dust';
 import { blastGlow } from '../world/fire-timing';
 import { ROCKET_POOL, type RocketWitness } from './rockets';
+import { SMOKE_SECONDS } from '../shared/config';
 
 const SMOKE = new Color(0x8d877f);
-/** time between two puffs of a trail, so it is as thick at every frame rate */
-const SMOKE_SECONDS = 1 / 60;
 
 /** Flying projectiles of the launcher, with engine sound, smoke trail and the light of the explosion. */
 export function createRocketView(dust: Dust, audio: Audio) {

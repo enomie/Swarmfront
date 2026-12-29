@@ -3,17 +3,21 @@ import { getLocale, onLocaleChange, t } from './app/i18n';
 import { createToolbar } from './app/toolbar';
 import { createAudio } from './audio/game-audio';
 import { createGround } from './game/ground';
+import { createMeasuring, isMeasuringWanted } from './game/measuring';
 import { MENU } from './game/menu';
 import { createPlanetWorld } from './game/planet-world';
 import { createSoldier } from './game/soldier';
 import { createStage } from './game/stage';
 import { createViewAbove } from './planet/controls';
 import { MAX_TICKS, TICK_SECONDS } from './shared/config';
+import { meter } from './shared/measure';
 import { createTicker } from './shared/tick';
 import { makeWorldRound } from './shared/up';
 import './style.css';
 
 async function start(): Promise<void> {
+  // from the first job on, so those of building the world are seen
+  meter.isOn = isMeasuringWanted();
   makeWorldRound();
   const hint = document.querySelector<HTMLElement>('#hint')!;
   let loading = '';
@@ -33,6 +37,12 @@ async function start(): Promise<void> {
   const soldier = createSoldier(stage, world, ground, audio, () => above.isOn);
   const { walker, input, arsenal } = soldier;
   const { streaming } = world;
+  const measuring = meter.isOn ? createMeasuring(stage, input, {
+    walker, clock: world.clock,
+    isBuilt: () => streaming.progress >= 1 && world.boulders.isComplete,
+    isAbove: () => above.isOn,
+    setClouds: world.setClouds,
+  }) : null;
   // to compare the two levels of detail at the same place
   if (import.meta.env.DEV) {
     input.onPress((code) => {
@@ -43,33 +53,67 @@ async function start(): Promise<void> {
     const { physics, blasts, plants, plantCells, farPlants, boulders, footprintLog, clouds } = world;
     Object.assign(window, { debug: { walker, input, world: physics, RAPIER, blasts, streaming, plants, plantCells, farPlants, boulders, arsenal, footprintLog, camera, clouds, renderer } });
   }
+  if (measuring) {
+    const { benchmark, meter } = measuring;
+    const debug = (window as { debug?: object }).debug;
+    Object.assign(window, { debug: { ...debug, benchmark, meter } });
+  }
 
   const ticker = createTicker();
+  let ticks = 0;
   const tick = (): void => {
+    const at = meter.start();
     world.tick(walker.position);
     soldier.tick(TICK_SECONDS);
+    meter.stop('tick', at);
+    ticks++;
   };
+  /** the measurements and the loading text share one corner */
+  const note = document.createElement('div');
+  hint.replaceChildren(note);
   let last = performance.now();
   renderer.setAnimationLoop((now: number) => {
+    const whole = meter.start();
     // no more than the ticks can follow
-    const seconds = Math.min(MAX_TICKS * TICK_SECONDS, (now - last) / 1000);
+    const elapsed = (now - last) / 1000;
+    const seconds = Math.min(MAX_TICKS * TICK_SECONDS, elapsed);
     last = now;
+    measuring?.begin();
+    ticks = 0;
+    const givenUp = ticker.givenUp;
     const blend = ticker.advance(seconds, tick);
+    meter.add('frame', elapsed * 1000);
+    meter.add('ticksPerFrame', ticks);
+    meter.add('givenUp', (elapsed - seconds + ticker.givenUp - givenUp) * 1000);
+    let at = meter.start();
     soldier.frame(seconds, blend);
+    meter.stop('view.soldier', at);
+    at = meter.start();
     world.update(seconds, camera.position);
+    meter.stop('view.effects', at);
     const view = above.isOn ? above.camera : camera;
     if (above.isOn) above.update();
+    at = meter.start();
+    // the clouds are drawn in here and measured apart as well
     world.show(seconds, view, walker.position, above.isOn);
+    meter.stop('view.world', at);
     const isBuilt = streaming.progress >= 1;
     // while developing, the other grading is named so the two are not mixed up
     const grading = import.meta.env.DEV && streaming.grading === 'fine' ? 'LOD fine' : '';
+    at = meter.start();
     renderer.clear();
-    world.draw(view);
+    meter.pass('world', () => world.draw(view));
     if (!above.isOn) soldier.render();
-    // while developing, the draw calls of the whole frame are shown against the budget
-    const draws = import.meta.env.DEV ? `${renderer.info.render.drawCalls} draws` : '';
-    hint.hidden = isBuilt && !grading && !draws;
-    hint.textContent = [isBuilt ? '' : `${loading} ${Math.round(streaming.progress * 100)} %`, grading, draws].join(' ').trim();
+    meter.stop('render', at);
+    meter.stop('cpu', whole);
+    // reads the counts of this frame; its own cost is left out of the cpu time
+    measuring?.end(elapsed);
+    const text = [isBuilt ? '' : `${loading} ${Math.round(streaming.progress * 100)} %`, grading].join(' ').trim();
+    if (note.textContent !== text) note.textContent = text;
+    const display = measuring?.display() ?? null;
+    if (display && display.parentElement !== hint) hint.append(display);
+    if (!display && hint.childElementCount > 1) hint.lastElementChild!.remove();
+    hint.hidden = !text && !display;
   });
 }
 

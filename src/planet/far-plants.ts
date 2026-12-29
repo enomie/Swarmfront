@@ -1,6 +1,7 @@
 import { Group, Object3D, Quaternion, Vector3, type WebGPURenderer } from 'three/webgpu';
 import { createImpostorAtlas } from '../spider-vendor/plants/render/impostor';
 import { PLANT, PLANT_FAR } from '../shared/config';
+import { meter } from '../shared/measure';
 import type { Crater } from '../terrain/blasts';
 import { createInstanceBatch } from '../world/instance-batch';
 import type { PlantSpot } from '../world/plant-spot';
@@ -63,7 +64,17 @@ export function createFarPlants(
   let isStale = true;
   let seenVersion = -1;
 
+  /** the jobs in the worker, in the order they were sent, for measuring */
+  const jobs: { left: number; since: number }[] = [];
+
   worker.onmessage = ({ data }: MessageEvent<FoundCell[]>) => {
+    const job = jobs[0];
+    if (job && (job.left -= data.length) <= 0) {
+      meter.stop('job.plants', job.since);
+      jobs.shift();
+      // the next one only starts now
+      if (jobs[0]) jobs[0].since = meter.start();
+    }
     for (const { key, spots } of data) {
       found.set(key, standing(spots.map(({ x, y, z, species, ...spot }) => ({
         ...spot, species: species as PlantSpeciesName, position: new Vector3(x, y, z),
@@ -103,7 +114,10 @@ export function createFarPlants(
         wanted = cellsAround(viewer, PLANT_CELL, PLANT_FAR.tree);
         const missing = wanted.filter((cell) => !asked.has(cell.join())).reverse();
         for (const cell of missing) asked.add(cell.join());
-        if (missing.length > 0) worker.postMessage(missing);
+        if (missing.length > 0) {
+          jobs.push({ left: missing.length, since: meter.start() });
+          worker.postMessage(missing);
+        }
         isStale = true;
       }
       if (!isStale && near.version === seenVersion && drawnFrom.distanceTo(viewer) < 10) return;

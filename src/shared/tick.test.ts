@@ -25,4 +25,12 @@ describe('ticker', () => {
     expect(ticks).toBe(MAX_TICKS);
     expect(blend).toBeLessThan(1);
   });
+
+  it('says how much time it has given up', () => {
+    const ticker = createTicker();
+    ticker.advance(TICK_SECONDS, () => {});
+    expect(ticker.givenUp).toBe(0);
+    ticker.advance(5, () => {});
+    expect(ticker.givenUp).toBeCloseTo(5 - (MAX_TICKS + 0.999) * TICK_SECONDS);
+  });
 });

@@ -2,6 +2,7 @@ import {
   BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, InstancedMesh, Vector3, type Material,
 } from 'three/webgpu';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { SLICE_MS } from '../shared/config';
 import { isBlasted, type Crater } from '../terrain/blasts';
 import { BOULDER_KINDS, boulderSurface, type BoulderKind } from '../world/boulder-shapes';
 import { BOULDER_CELL, boulderSpots, type BoulderSpot } from './boulder-spots';
@@ -25,9 +26,6 @@ function createGeometry(kind: BoulderKind): BufferGeometry {
   geometry.setAttribute('sky', new BufferAttribute(new Float32Array(position.count).fill(1), 1));
   return geometry;
 }
-
-/** how long placing boulders may take per frame, in milliseconds */
-const BUDGET = 3;
 
 /** a boulder that cannot be walked through: the corners of its shape, seen from the centre of the planet */
 export interface Obstacle {
@@ -138,7 +136,7 @@ export function createBoulders(material: Material) {
       }
       wasComplete = isComplete;
       if (open.length === 0) return;
-      const until = performance.now() + BUDGET;
+      const until = performance.now() + SLICE_MS.boulders;
       while (open.length > 0 && performance.now() < until) {
         const cell = open.pop()!;
         fill(cell);

@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { CHUNK_SIZE, COLLIDER_RADIUS } from '../shared/config';
+import { CHUNK_SIZE, COLLIDER_RADIUS, SLICE_MS } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
 import type { PlantSpot } from '../world/plant-spot';
 import type { Plants } from '../world/plants';
@@ -11,9 +11,6 @@ import { PLANT_CELL, placeCell } from './plant-spots';
 const REACH = 170;
 /** plant space is laid anew after this way, before the ground falls away under it too much */
 const RECENTER = 250;
-/** how long placing further plants may take per frame, in milliseconds */
-const BUDGET = 3;
-
 /** The plants around the viewer on the planet, always the same at the same place. */
 export function createPlantCells(plants: Plants) {
   /** spots are searched once */
@@ -57,7 +54,7 @@ export function createPlantCells(plants: Plants) {
       // with nothing standing, at the spawn point or when plant space is laid anew, all are placed at once
       const isBare = shown.size === 0;
       if (isComplete || isBare) {
-        const until = isBare ? Infinity : performance.now() + BUDGET;
+        const until = isBare ? Infinity : performance.now() + SLICE_MS.plants;
         for (let i = open.length - 1; i >= 0 && performance.now() < until; i--) {
           const key = open[i]!.join();
           const spots = found.get(key) ?? placeCell(open[i]!, isBoulderNear);

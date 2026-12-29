@@ -117,6 +117,45 @@ export const TICK_SECONDS = 1 / 30;
 /** ticks one frame may run to catch up */
 export const MAX_TICKS = 3;
 
+/** time between two puffs of a rocket trail, so it is as thick at every frame rate */
+export const SMOKE_SECONDS = TICK_SECONDS / 2;
+
+/** what a frame may cost: docs/performance.md */
+export const BUDGET = {
+  /** frames per second the game is built for */
+  frameRate: 60,
+  /** part of a frame that stays free */
+  spareShare: 0.3,
+  /** part of a frame one tick may take, as it lands in one frame */
+  tickShare: 0.25,
+  /** a frame interval longer than the frame by this factor counts as missed; below it is jitter */
+  intervalSlack: 1.2,
+  drawCalls: 100,
+} as const;
+
+/** how long long work on the main thread may take per frame, in milliseconds */
+export const SLICE_MS = { boulders: 3, plants: 3 } as const;
+
+/** the built-in measurements */
+export const MEASURE = {
+  /** samples of each part that are kept for the display */
+  window: 240,
+  displayEverySeconds: 0.25,
+  benchmarkSeconds: 10,
+  /** most samples of a part kept by a benchmark */
+  benchmarkWindow: 20000,
+  /** the world has to stay built this long before a benchmark records */
+  settleSeconds: 2,
+  /** a benchmark that waits longer for the world records anyway and is not trusted */
+  loadingSeconds: 90,
+  /** how fast the soldier turns while a benchmark walks, in radians per second: it walks a circle */
+  walkTurnRate: 0.6,
+  /** a run that gave up this much time at once, in milliseconds, stalled and is not trusted */
+  stall: 200,
+  /** where the sun stands during a benchmark */
+  timeOfDay: 0.1,
+} as const;
+
 export const SOLDIER = { radius: 0.35, halfHeight: 0.55, eye: 0.7 } as const;
 
 export const JETPACK = {

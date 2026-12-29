@@ -10,7 +10,8 @@ Start here. Each piece of information has one home; other documents point to it 
 | [CLAUDE.md](../CLAUDE.md) | rules for working in this repository | before every task | a rule changes |
 | [status.md](status.md) | what is built, missing, proposed or open | you want to know the state or what to do next | something is built, proposed or decided |
 | [decisions.md](decisions.md) | why it is this way and what was rejected | before changing an approach | a decision is made or replaced |
-| [planet.md](planet.md) | the world: detail levels, sky, clouds, tick | planet, sky, streaming, frame loop | that changes |
+| [planet.md](planet.md) | the world: detail levels, sky, clouds | planet, sky, streaming | that changes |
+| [performance.md](performance.md) | rates, the frame loop, budgets, how to measure | adding a system, anything about speed | rates, budgets or measuring change |
 | [terrain.md](terrain.md) | ground, caves, blasts, boulders | terrain or rocks | that changes |
 | [plants.md](plants.md) | alien trees and shrubs | plants or fruits | that changes |
 | [soldier.md](soldier.md) | movement, weapons, aiming, helmet, controls | soldier or weapons | that changes |
@@ -29,6 +30,7 @@ Start here. Each piece of information has one home; other documents point to it 
 | Weapons | [soldier.md](soldier.md) | `src/weapon/`, `src/shared/config.ts` |
 | Effects | [effects.md](effects.md) | `src/world/impacts.ts`, `src/world/fire.ts` |
 | Audio | [audio.md](audio.md) | `src/audio/` |
+| Speed, ticks, measuring | [performance.md](performance.md) | `src/main.ts`, `src/shared/measure.ts`, `src/game/benchmark.ts` |
 | Taking over from `spider` | [spider.md](spider.md) | `scripts/sync-spider.mjs` |
 
 ## Folders

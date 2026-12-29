@@ -16,6 +16,7 @@ import { createSoldierSounds } from '../player/soldier-sounds';
 import { createViewModel } from '../player/view-model';
 import { createWalker } from '../player/walker';
 import { LAMP_INTENSITY, TICK_SECONDS, WEAPONS } from '../shared/config';
+import { meter } from '../shared/measure';
 import { createArsenal, cycleWeapon, reloadWeapon, selectWeapon, switchLower, SWITCH_SECONDS, updateArsenal, WEAPON_IDS } from '../weapon/arsenal';
 import { createRocketView } from '../weapon/rocket-view';
 import { createRockets } from '../weapon/rockets';
@@ -86,7 +87,9 @@ export function createSoldier(
     /** the rules: walking, weapons and what flies */
     tick(seconds: number): void {
       const isOnFoot = !isAbove();
+      let at = meter.start();
       if (isOnFoot) walker.update(seconds);
+      meter.stop('tick.walker', at);
 
       const canAct = isOnFoot && !walker.landing.isDown;
       const fired = updateArsenal(arsenal, canAct && input.isFiring(), seconds);
@@ -103,11 +106,13 @@ export function createSoldier(
         viewModel.shoot(arsenal.current);
         sounds.shot(arsenal.current);
       }
+      at = meter.start();
       shots.update(seconds);
       // a guided rocket flies to what the eyes look at
       const isGuiding = isAimingNow() && arsenal.current === 'launcher';
       if (isGuiding) sight(eye, camera.quaternion, WEAPONS.launcher.range, walker.collider, guide);
       rockets.update(seconds, walker.collider, isGuiding ? guide : null);
+      meter.stop('tick.projectiles', at);
       const detonation = rockets.takeDetonation();
       if (detonation) startShake(shake, detonation.distanceTo(eye));
       input.endTick();
@@ -173,10 +178,12 @@ export function createSoldier(
     /** the weapon and hands, drawn over the world */
     render(): void {
       const optic = viewModel.optic();
-      if (optic) scope.render(renderer, viewModel.camera, optic, aiming.amount);
-      renderer.clearDepth();
-      renderer.render(viewModel.scene, viewModel.camera);
-      screenDust.render(renderer);
+      if (optic) meter.pass('scope', () => scope.render(renderer, viewModel.camera, optic, aiming.amount));
+      meter.pass('weapon', () => {
+        renderer.clearDepth();
+        renderer.render(viewModel.scene, viewModel.camera);
+      });
+      meter.pass('screenDust', () => screenDust.render(renderer));
     },
   };
 }
