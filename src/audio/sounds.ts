@@ -19,6 +19,8 @@ export const SOUNDS: Record<string, SoundEntry> = {
   jetpackSputter: { preset: 'jetpack-sputter', seconds: 2, loop: true },
   impactRock: { preset: 'impact-rock', seconds: 0.1 },
   impactSand: { preset: 'impact-sand', seconds: 0.1 },
+  fruitHit: { preset: 'fruit-hit', seconds: 0.1 },
+  fruitBurst: { preset: 'fruit-burst', seconds: 0.1 },
   // two takes each: a preset draws its own pitch and tumble every time it is rendered
   ricochetHigh1: { preset: 'ricochet-high', seconds: 0.2 },
   ricochetHigh2: { preset: 'ricochet-high', seconds: 0.2 },

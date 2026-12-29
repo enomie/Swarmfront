@@ -115,12 +115,10 @@ describe('the cloud of a hit takes the color of what was hit', () => {
     expect(colors[0]!.getHex()).toBe(0x5b86d6);
   });
 
-  it('hits a fruit like wood, with a little explosion and its sound', () => {
+  it('leaves what a fruit sounds like to the plant, which knows whether it bursts', () => {
     const { impacts, sounds } = setUp();
     impacts.fruit(at, UP, 1, new Color(0x5b86d6));
-    impacts.wood(at, UP, 1);
-    expect(sounds).toHaveLength(2);
-    expect(sounds[0]).toBe(sounds[1]);
+    expect(sounds).toEqual([]);
   });
 
   it('is red for humans and green for hostile creatures', () => {

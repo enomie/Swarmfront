@@ -32,8 +32,8 @@ export function createAudio() {
       return shares.reduce((sum, share) => sum + share, 0) / shares.length;
     },
     /** a sound where it arises in the world; speed varies it, so that repeats do not sound alike */
-    playAt(name: string, at: Vector3, options: { volume?: number; loop?: boolean } = {}): Voice | null {
-      const speed = options.loop ? 1 : 0.92 + Math.random() * 0.16;
+    playAt(name: string, at: Vector3, options: { volume?: number; loop?: boolean; speed?: number } = {}): Voice | null {
+      const speed = options.loop ? 1 : (options.speed ?? 1) * (0.92 + Math.random() * 0.16);
       return audio.play(name, { ...options, speed, position: at.toArray() });
     },
     follow(camera: PerspectiveCamera): void {

@@ -20,7 +20,8 @@ describe('plants', () => {
 
   const create = () => {
     const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
-    const plants = createPlants(RAPIER, world, planetRock);
+    const heard: string[] = [];
+    const plants = createPlants(RAPIER, world, planetRock, (sound) => heard.push(sound));
     const [spot] = spots() as [PlantSpot];
     const load = (): void => {
       plants.add('tree', spots(), []);
@@ -36,7 +37,7 @@ describe('plants', () => {
       world.step();
     };
     const shoot = () => plants.hit(stem.clone().add(new Vector3(8, 0, 0)), new Vector3(-1, 0, 0), 20);
-    return { world, plants, load, stem, isSolid, run, shoot };
+    return { world, plants, load, stem, isSolid, run, shoot, heard };
   };
 
   it('passes a group of plants far from the shot with one look', () => {
@@ -55,7 +56,7 @@ describe('plants', () => {
   });
 
   it('carries the soldier on the fruits of the great tree, until they burst', () => {
-    const { world, plants, run } = create();
+    const { world, plants, run, heard } = create();
     const balls = (): RAPIER.Collider[] => {
       const found: RAPIER.Collider[] = [];
       world.forEachCollider((collider) => { if (collider.shape.type === RAPIER.ShapeType.Ball) found.push(collider); });
@@ -70,6 +71,8 @@ describe('plants', () => {
       return plants.hit(from, new Vector3(0, 1, 0), 1);
     }).find((hit) => hit?.isFruit)!;
     for (let shot = 0; shot < 3; shot++) strike.strike();
+    // two shots it holds out, the third bursts it
+    expect(heard).toEqual(['fruitHit', 'fruitHit', 'fruitBurst']);
     run(0.1);
     expect(balls().length).toBeLessThan(before.length);
   });

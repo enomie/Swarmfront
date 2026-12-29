@@ -59,6 +59,9 @@ export const PLANT = {
   /** pieces of fewer nodes are only splinters */
   pieceNodes: 5,
   splinterColor: 0xc99c69,
+  /** fruit bursts heard at once, and how many of them come back per second */
+  burstVoices: 4,
+  burstVoicesPerSecond: 16,
   /** grown forms of each species */
   variants: 3,
   salt: 9000,

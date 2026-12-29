@@ -91,7 +91,11 @@ export interface PlantStrike {
  * Plants grow, break and fall with +y as up, in plant space. On flat ground that is the world itself; on a planet it
  * is laid against the ground around the viewer and laid anew after a long way (`recenter`).
  */
-export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: RockColor) {
+export function createPlants(
+  rapier: typeof RAPIER, world: RAPIER.World, rock: RockColor,
+  /** a fruit is heard at `point`; `size` is that of the fruit */
+  hear: (sound: 'fruitHit' | 'fruitBurst', point: Vector3, size: number) => void = () => {},
+) {
   const root = new Group();
   petrify(stemMaterials(), rock);
   /** from plant space to the world, and back */
@@ -146,6 +150,8 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
   /** shots the fruits have taken, by tree and node, so they count on when its patch comes back */
   const fruitShots = new Map<string, number>();
 
+  /** bursts that may still be heard at once, so that a felled tree does not roar */
+  let burstVoices: number = PLANT.burstVoices;
   const splash = (organs: readonly PlantOrgan[], along?: Vector3): void => {
     const drops = Math.max(1, Math.floor(juice.capacity / Math.max(1, organs.length)));
     for (const organ of organs) {
@@ -155,6 +161,10 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
       const floor = groundBelow(position.x, position.y + 2, position.z, -Infinity);
       burstAt.copy(position).setY(Math.max(position.y, floor + size / 2));
       juice.burst(burstAt, size, juiceColor.set(color), along, drops);
+      if (burstVoices >= 1) {
+        burstVoices--;
+        hear('fruitBurst', toWorld(burstAt), size);
+      }
     }
   };
 
@@ -219,6 +229,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
     fruitShots.set(key, shots);
     const species: PlantSpecies = PLANT_SPECIES[tree.spot.species];
     if (shots >= (species.fruitHits ?? 1)) burst(tree, [organ], along);
+    else hear('fruitHit', toWorld(organCenter(organ)), organ.size);
   };
 
   const addStandIn = (owner: object, mesh: PlantMesh, object: Group = mesh.object): void => {
@@ -523,6 +534,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
       show(null, [], new Set());
     },
     update(seconds: number): void {
+      burstVoices = Math.min(PLANT.burstVoices, burstVoices + seconds * PLANT.burstVoicesPerSecond);
       for (const one of falling) {
         one.wait -= seconds;
         if (one.wait > 0) continue;

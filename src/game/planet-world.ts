@@ -26,6 +26,7 @@ import { createFootprintLog } from '../world/footprint-log';
 import { createFootprints } from '../world/footprints';
 import { createImpacts } from '../world/impacts';
 import { createPlants } from '../world/plants';
+import { clamp } from '../shared/math';
 import type { Ground } from './ground';
 import { revealAll } from './reveal';
 import type { Stage } from './stage';
@@ -57,7 +58,10 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
   const groundColliders = createGroundColliders(RAPIER, physics, streaming.root);
   const boulderColliders = createBoulderColliders(RAPIER, physics);
 
-  const plants = createPlants(RAPIER, physics, planetRock);
+  // a larger fruit sounds deeper
+  const plants = createPlants(RAPIER, physics, planetRock, (sound, point, size) => {
+    audio.playAt(sound, point, { speed: clamp((0.8 / size) ** 0.35, 0.75, 1.3) });
+  });
   const plantCells = createPlantCells(plants);
   const farPlants = createFarPlants(renderer, plants, plantCells);
   // the plants around the spawn point stand before the first frame
