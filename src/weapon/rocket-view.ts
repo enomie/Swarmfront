@@ -5,6 +5,8 @@ import { blastGlow } from '../world/fire-timing';
 import { ROCKET_POOL, type RocketWitness } from './rockets';
 
 const SMOKE = new Color(0x8d877f);
+/** time between two puffs of a trail, so it is as thick at every frame rate */
+const SMOKE_SECONDS = 1 / 60;
 
 /** Flying projectiles of the launcher, with engine sound, smoke trail and the light of the explosion. */
 export function createRocketView(dust: Dust, audio: Audio) {
@@ -15,7 +17,7 @@ export function createRocketView(dust: Dust, audio: Audio) {
     const mesh = new Mesh(body, paint);
     mesh.visible = false;
     root.add(mesh);
-    return { mesh, engine: null as ReturnType<Audio['playAt']>, previous: new Vector3(), position: new Vector3() };
+    return { mesh, engine: null as ReturnType<Audio['playAt']>, previous: new Vector3(), position: new Vector3(), unpuffed: 0 };
   });
   const light = new PointLight(0xff8a2c, 0, 55, 1.5);
   root.add(light);
@@ -28,6 +30,7 @@ export function createRocketView(dust: Dust, audio: Audio) {
       rocket.mesh.position.copy(position);
       rocket.previous.copy(position);
       rocket.position.copy(position);
+      rocket.unpuffed = 0;
       rocket.mesh.lookAt(target);
       // the cone points to -z, `lookAt` turns +z towards the target
       rocket.mesh.rotateY(Math.PI);
@@ -63,6 +66,12 @@ export function createRocketView(dust: Dust, audio: Audio) {
         if (!mesh.visible) continue;
         mesh.position.lerpVectors(rocket.previous, rocket.position, blend);
         rocket.engine?.setPosition(mesh.position.toArray());
+        rocket.unpuffed += seconds;
+        // the margin keeps rounding from putting off a puff that is due
+        if (rocket.unpuffed < SMOKE_SECONDS - 1e-9) continue;
+        const rest = Math.max(0, rocket.unpuffed - SMOKE_SECONDS);
+        // a slow frame gets one puff, not those it has missed
+        rocket.unpuffed = rest < SMOKE_SECONDS - 1e-9 ? rest : 0;
         dust.puff({ at: mesh.position, size: [0.15, 0.8], life: 0.6, opacity: 0.5, color: SMOKE });
       }
       blast += seconds;
