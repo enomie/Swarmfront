@@ -32,7 +32,7 @@ const setText = (node: HTMLElement, text: string): void => {
   if (node.textContent !== text) node.textContent = text;
 };
 
-/** Helmet visor: crosshair, ammunition, magazines and reload progress. */
+/** Helmet visor: crosshair, reload progress and the panels for jetpack, weapon selection and ammunition. */
 export function createHud() {
   const root = element(document.body, 'hud');
   element(root, 'hud-visor');
@@ -41,16 +41,21 @@ export function createHud() {
   const guide = element(root, 'hud-guide');
   const ring = element(root, 'hud-reload');
   const warning = element(root, 'hud-warning');
-  const panel = element(root, 'hud-ammo');
-  const list = element(panel, 'hud-weapons');
+  // left to right, as they sit at the bottom of the visor
+  const dock = element(root, 'hud-dock');
+  const jet = element(dock, 'hud-panel hud-jetpack');
+  const jetpackImage = icon(jet, jetpackIcon);
+  const fuel = element(element(jet, 'hud-tank'), 'hud-fill');
+  const list = element(dock, 'hud-panel hud-weapons');
   const weapons = WEAPON_IDS.map((id, i) => {
     const node = element(list, 'hud-weapon');
-    node.append(String(i + 1));
+    element(node, 'hud-key').textContent = String(i + 1);
     return { node, image: icon(node, WEAPON_ICONS[id]) };
   });
-  const count = element(panel, 'hud-count');
-  const bars = element(panel, 'hud-magazines');
+  const panel = element(dock, 'hud-panel hud-ammo');
   const magazinesIcon = icon(panel, ammunitionIcon);
+  const bars = element(panel, 'hud-magazines');
+  const count = element(panel, 'hud-count');
   let magazines: HTMLElement[] = [];
   let shown: WeaponId | null = null;
 
@@ -60,10 +65,6 @@ export function createHud() {
     bars.replaceChildren();
     magazines = Array.from({ length: WEAPONS[id].magazines }, () => element(element(bars, 'hud-magazine'), 'hud-fill'));
   };
-
-  const jet = element(root, 'hud-jetpack');
-  const jetpackImage = icon(jet, jetpackIcon);
-  const fuel = element(element(jet, 'hud-tank'), 'hud-fill');
 
   onLocaleChange(() => {
     weapons.forEach(({ image }, i) => image.setAttribute('aria-label', t(`weapon.${WEAPON_IDS[i]!}`)));

@@ -38,6 +38,7 @@ export const TERMS = {
   tracer: 'Short visible streak of a shot.',
   impact: 'Where a shot hits, with its dust.',
   hud: 'The interface in the helmet visor. Not: ui, overlay.',
+  hudPanel: 'One framed field of the hud: jetpack, weapon selection or ammunition. All share one style.',
   jetpack: 'Back-mounted thruster of a soldier, started by holding jump. Its thrust ignites, sputters near empty and cuts out.',
   fuel: 'What the jetpack burns. Not: energy, charge.',
   landing: 'Touching the ground after being airborne; a hard one knocks the soldier down. Not: impact (that is a shot).',

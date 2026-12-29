@@ -119,6 +119,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Hands grip anatomically correctly: the supporting hand on the rifle has its thumb on the left.
 - Icons for jetpack, pistol, rifle, rocket launcher, ammunition and lamp.
 - The interface is built into the helmet.
+- The helmet interface is all in one style: jetpack bottom left, weapon selection bottom middle, ammunition bottom right.
 - Muzzle flash sits at the barrel tip, in line with the barrel.
 - No flickering surfaces.
 - Top right menu as described in the General Project Guidelines.
