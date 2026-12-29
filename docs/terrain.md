@@ -2,7 +2,7 @@
 
 ## Ground
 
-The ground comes from a density field: positive is rock, negative is air (`src/planet/density.ts`; the flat demo has its own, `src/flat/density.ts`). Before meshing, thin walls are smoothed, floating pieces removed and thin slabs thickened. How it is cut into blocks: [planet.md](planet.md). Cave light is baked into the finer blocks (`src/terrain/sky-view.ts`). Sand grain and ripples are shading only (`src/world/sand-grain.ts`, `src/flat/sand.ts`, `src/planet/material.ts`).
+The ground comes from a density field: positive is rock, negative is air (`src/planet/density.ts`; the flat demo has its own, `src/flat/density.ts`). Before meshing, thin walls are smoothed and thin slabs thickened, craters are then cut out of that, and floating pieces removed. How it is cut into blocks: [planet.md](planet.md). Cave light is baked into the finer blocks (`src/terrain/sky-view.ts`). Sand grain and ripples are shading only (`src/world/sand-grain.ts`, `src/flat/sand.ts`, `src/planet/material.ts`).
 
 ## Blasts
 

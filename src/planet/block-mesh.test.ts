@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { blastedDensity } from './blasted-density';
 import { meshBlock } from './block-mesh';
 import { PLANET_RADIUS } from './density';
+import { sampleBlock } from './sample-block';
 
 describe('meshBlock', () => {
   it('closes a ball across the seams of neighbouring blocks', () => {
@@ -28,6 +29,18 @@ describe('meshBlock', () => {
   it('points the normals out of the rock', () => {
     const { positions, normals } = meshBlock([0, 0, 0], 8, (x, y, z) => 5 - Math.hypot(x, y, z));
     expect(positions[0]! * normals[0]! + positions[1]! * normals[1]! + positions[2]! * normals[2]!).toBeGreaterThan(0);
+  });
+
+  it('cuts craters out of the smoothed ground, so smoothing fills none up', () => {
+    const origin = [-8, PLANET_RADIUS - 8, -8] as const, width = 16;
+    const small = { kind: 'crater' as const, x: 0, y: PLANET_RADIUS - 2, z: 0, radius: 1.1 };
+    const holed = blastedDensity(1, [small]);
+    const plain = sampleBlock(origin, width, 0, blastedDensity(1, []), 1);
+    const expected = plain.map((value, at) => holed.blast!.carve(
+      value, origin[0] + (at % width), origin[1] + (Math.floor(at / width) % width), origin[2] + Math.floor(at / width ** 2),
+    ));
+    expect(sampleBlock(origin, width, 0, holed, 1)).toEqual(expected);
+    expect(expected).not.toEqual(plain);
   });
 
   it('meshes blasted ground the same from kept samples', () => {

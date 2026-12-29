@@ -32,7 +32,7 @@ export const BLAST = {
   craterRadius: 2.93,
   /** how far the wall of a crater deviates from a sphere */
   craterRoughness: 0.35,
-  /** the hole of a shot; the ground is smoothed after blasting, which fills a much smaller one up again */
+  /** the hole of a shot */
   shotRadius: 2,
   /** how far behind the face that was hit its middle lies */
   shotSink: 1,

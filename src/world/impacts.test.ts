@@ -49,7 +49,7 @@ describe('a shot digs', () => {
     expect(BLAST.shotRadius).toBeGreaterThanOrEqual(1);
   });
 
-  it('around a point behind the face that was hit, or smoothing would fill the floor up again', () => {
+  it('around a point behind the face that was hit, so it goes into the ground', () => {
     const { blasts, shoot } = digging(false);
     shoot(0);
     // straight into the face, however flat the shot comes in

@@ -13,6 +13,13 @@ export function blastedDensity(step: number, craters: readonly Crater[]): Densit
   const density: Density = craters.length === 0 || step > FINE_STEP
     ? (x, y, z) => planetDensity(x, y, z, step)
     : (x, y, z) => carve(planetDensity(x, y, z, step), x, y, z, craters, isBedrock);
+  // blocks are smoothed first and the craters cut out of the result
+  if (step <= FINE_STEP) {
+    density.blast = {
+      natural: (x, y, z) => planetDensity(x, y, z, step),
+      carve: (value, x, y, z, only = craters) => carve(value, x, y, z, only, isBedrock),
+    };
+  }
   // blasting only takes rock away, so what was all air still is
   if (step <= FINE_STEP) density.isAllAir = isAllAir;
   return density;

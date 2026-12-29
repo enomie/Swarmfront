@@ -1,3 +1,4 @@
+import type { Crater } from '../terrain/blasts';
 import { clamp, smoothstep } from '../shared/math';
 import { SEED } from '../shared/config';
 import { noise3 } from '../terrain/noise';
@@ -28,6 +29,11 @@ export type Position = readonly [number, number, number];
 
 export interface Density {
   (x: number, y: number, z: number): number;
+  /** the same ground without craters, and how they, or `only` some of them, are cut out of it */
+  blast?: {
+    natural(x: number, y: number, z: number): number;
+    carve(value: number, x: number, y: number, z: number, only?: readonly Crater[]): number;
+  };
   /** may prove that a box holds no rock, which saves sampling it */
   isAllAir?: (low: Position, high: Position) => boolean;
 }

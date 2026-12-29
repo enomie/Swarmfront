@@ -1,4 +1,3 @@
-import { BLAST } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
 import { MAX_DEPTH, PLANET_RADIUS, type Position, type Density } from './density';
 import type { SampleCube } from './remove-floating';
@@ -7,7 +6,7 @@ import { thicken, THICKEN_MARGIN } from './thicken';
 
 /**
  * The density at every sample of a block, `width` along each edge and starting `pad` cells before `origin`,
- * with thin walls and tears smoothed and thin lips thickened.
+ * with thin walls and tears smoothed and thin lips thickened. Craters are cut out afterwards, so none is filled up again.
  */
 export function sampleBlock(
   [ox, oy, oz]: Position, width: number, pad: number, density: Density, step: number,
@@ -22,19 +21,20 @@ export function sampleBlock(
   const low = [ox - shift * step, oy - shift * step, oz - shift * step] as const;
   const span = (wide - 1) * step;
   if (density.isAllAir?.(low, [low[0] + span, low[1] + span, low[2] + span])) return new Float32Array(width ** 3).fill(-1);
+  const source = density.blast?.natural ?? density;
   let values: Float32Array = new Float32Array(wide ** 3);
   for (let k = 0, at = 0; k < wide; k++) {
     for (let j = 0; j < wide; j++) {
       for (let i = 0; i < wide; i++, at++) {
-        values[at] = density(ox + (i - shift) * step, oy + (j - shift) * step, oz + (k - shift) * step);
+        values[at] = source(ox + (i - shift) * step, oy + (j - shift) * step, oz + (k - shift) * step);
       }
     }
   }
   // filters leave a cube of one kind as it is
-  if (margin > 0 && isUniform(values)) return new Float32Array(width ** 3).fill(values[0]!);
+  if (margin > 0 && isUniform(values)) return carveAll(new Float32Array(width ** 3).fill(values[0]!));
   if (smoothing > 0) values = smoothCube(values, wide, [ox - shift * step, oy - shift * step, oz - shift * step], step);
   if (thickening > 0) values = thicken(values, wide, [ox - shift, oy - shift, oz - shift]);
-  if (margin === 0) return values;
+  if (margin === 0) return carveAll(values);
 
   const samples = new Float32Array(width ** 3);
   for (let k = 0; k < width; k++) {
@@ -43,40 +43,36 @@ export function sampleBlock(
       samples.set(values.subarray(row, row + width), width * (j + width * k));
     }
   }
-  return samples;
+  return carveAll(samples);
+
+  function carveAll(cube: Float32Array): Float32Array {
+    if (density.blast) carveInto(cube, [ox, oy, oz], width, pad, density, step);
+    return cube;
+  }
 }
 
-/** how far beyond a crater its change of the density still moves the surface, in cells */
-const BLEND = 4;
+function carveInto(
+  samples: Float32Array, [ox, oy, oz]: Position, width: number, pad: number, density: Density, step: number,
+  craters?: readonly Crater[],
+): void {
+  for (let k = 0, at = 0; k < width; k++) {
+    for (let j = 0; j < width; j++) {
+      for (let i = 0; i < width; i++, at++) {
+        samples[at] = density.blast!.carve(samples[at]!, ox + (i - pad) * step, oy + (j - pad) * step, oz + (k - pad) * step, craters);
+      }
+    }
+  }
+}
 
 /**
- * Samples anew only where new craters can have changed something; `samples` are those of the block before them, and
- * `density` has all craters in it.
+ * Brings kept samples of a block up to date: they are smoothed already, so cutting the new `craters` out of them is all
+ * there is to do.
  */
 export function resample(
   samples: Float32Array, origin: Position, width: number, pad: number, density: Density, step: number,
   craters: readonly Crater[],
 ): void {
-  for (const crater of craters) {
-    // the filters carry a change as far as their margins
-    const half = (crater.radius + BLAST.craterRoughness) / step + BLEND + SMOOTH_MARGIN + THICKEN_MARGIN;
-    const spans = [crater.x, crater.y, crater.z].map((at, axis) => {
-      const middle = (at - origin[axis]!) / step + pad;
-      return [Math.max(0, Math.floor(middle - half)), Math.min(width - 1, Math.ceil(middle + half))] as const;
-    });
-    if (spans.some(([from, to]) => from > to)) continue;
-    // sampling takes cubes: the longest span, moved inside the block
-    const edge = Math.max(...spans.map(([from, to]) => to - from + 1));
-    const [x, y, z] = spans.map(([from]) => Math.min(from, width - edge)) as [number, number, number];
-    const corner = [origin[0] + (x - pad) * step, origin[1] + (y - pad) * step, origin[2] + (z - pad) * step] as const;
-    const cube = sampleBlock(corner, edge, 0, density, step);
-    for (let k = 0; k < edge; k++) {
-      for (let j = 0; j < edge; j++) {
-        const row = edge * (j + edge * k);
-        samples.set(cube.subarray(row, row + edge), x + width * (y + j + width * (z + k)));
-      }
-    }
-  }
+  if (craters.length > 0) carveInto(samples, origin, width, pad, density, step, craters);
 }
 
 const isUniform = (values: Float32Array): boolean => {
