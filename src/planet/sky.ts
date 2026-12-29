@@ -2,7 +2,7 @@ import { Scene, Vector3 } from 'three/webgpu';
 import type { Atmosphere } from '../clouds/vendor/atmosphere.js';
 import { createSun, SKY_LIGHT_INTENSITY, SUN_INTENSITY } from '../world/sun';
 import { viewLimit } from './blocks';
-import { daylight, sunDirection } from './daytime';
+import { daylight, starTurn, sunDirection } from './daytime';
 import { PLANET_RADIUS } from './density';
 
 /** share of the sky light left at night */
@@ -36,6 +36,7 @@ export function createSky(scene: Scene, atmosphere: Atmosphere) {
       skyLight.position.copy(up);
       sunDirection(timeOfDay, towardsSun);
       day = daylight(up, towardsSun);
+      starTurn(timeOfDay, atmosphere.starTurn);
       // seen from space, the sun lights one half of the planet by itself
       const inSpace = Math.min(1, height / 600);
       sun.intensity = SUN_INTENSITY * (day + (1 - day) * inSpace);

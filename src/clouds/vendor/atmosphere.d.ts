@@ -1,4 +1,4 @@
-import type { Node, Vector3 } from 'three/webgpu';
+import type { Matrix3, Node, Vector3 } from 'three/webgpu';
 
 export interface AtmosphereOptions {
   shape?: 'planet' | 'flat';
@@ -13,6 +13,7 @@ export interface AtmosphereOptions {
   nightHorizonColor?: number;
   nightZenithColor?: number;
   spaceColor?: number;
+  stars?: number;
 }
 
 export declare const ATMOSPHERE_DEFAULTS: Required<AtmosphereOptions>;
@@ -22,6 +23,7 @@ export interface Atmosphere {
   amount(from: Node, to: Node): Node;
   fogNode: Node;
   backgroundNode: Node;
+  starTurn: Matrix3;
   update(viewer: Vector3, daylight: number, near: number, far: number): void;
 }
 

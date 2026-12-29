@@ -36,7 +36,7 @@ The rules of the match (walking, weapons, rounds and rockets, what a crater does
 - `src/clouds/vendor/`: the clouds and the one air of sky, ground and clouds, a copy of the shared kit (`npm run sync:clouds`), never edited here; how this game sets its flat, soft cloud layer: `src/shared/config.ts`
 - the soldier is the one of the flat demo, `src/player/walker.ts`, told where up is
 - weapons, effects, footprints, hud and sound are those of the game; `src/shared/up.ts` tells them which way is up
-- `src/game/`: the parts of the start page, joined in `src/main.ts`
+- `src/game/`: the parts of the start page, joined in `src/main.ts`; the soldier there is split into the rules of a tick and what a frame shows
 - `src/flat/`: the flat demo and its ground
 
 Cave light is baked into the finer blocks. The sun circles the planet; the address of the page keeps the time of day with the view.

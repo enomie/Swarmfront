@@ -100,6 +100,8 @@ export const PLANT = {
 
 export const FOG_COLOR = 0xd9b48a;
 export const SKY_COLOR = 0x8fa7c4;
+/** brightness of the stars */
+export const STARS = 0.9;
 /** the clouds: a flat layer (heights over the planet) with soft rims */
 export const CLOUD_LAYER = { base: 120, top: 170, softness: 0.8 } as const;
 

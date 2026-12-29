@@ -20,7 +20,7 @@ Port: siehe `vite.config.ts`. `npm test` startet die Tests, `npm run build` erze
 - `src/audio/` – Geräusche und Stimmen des Spiels, mit erzeugten Kopien der gemeinsamen Audioprojekte
 - `src/clouds/` – erzeugte Kopie der gemeinsamen Wolken und Atmosphäre
 - `src/app/` – Eingabe, Werkzeugleiste, Menü, Ansichtslink, Tonschalter und Texte
-- `src/shared/` – Einstellungen und Vokabular
+- `src/shared/` – Einstellungen, Vokabular, der Takt des Spiels
 - `src/spider-vendor/` – erzeugte Kopie des Pflanzensystems aus `spider`
 
 Erzeugte Kopien werden hier nie bearbeitet; `npm run sync:audio`, `sync:clouds` und `sync:spider` erneuern sie.

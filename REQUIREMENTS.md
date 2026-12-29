@@ -83,6 +83,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Mood: sand colors, sun, sky, day and night.
 - A sun disc with sunshine and god rays, taken from the `spider` project and built so that other games can use it too.
 - Volumetric clouds, the same as in Reclaim 2073.
+- Stars in the sky at night and seen from space.
 - One atmosphere for sky, landscape and clouds: they look like one picture, the clouds do not stand on top of the haze.
 - The undersides of the clouds take the beige of the ground.
 - The planet has a radius of 7 km.

@@ -1,9 +1,9 @@
 // One air for sky, ground and clouds: what fades takes exactly the colour of the sky behind it. The haze thins with
 // height (integrated exactly along the ray); near the ground the edge of the loaded world is hidden as well.
-import { Color, Vector3 } from 'three/webgpu';
+import { Color, Matrix3, Vector3 } from 'three/webgpu';
 import {
-  abs, cameraPosition, color, dot, exp, float, fog, length, max, mix, normalWorldGeometry, normalize, positionWorld,
-  smoothstep, uniform,
+  abs, cameraPosition, color, dot, exp, float, floor, fog, length, max, mix, mx_cell_noise_float, normalWorldGeometry,
+  normalize, positionWorld, smoothstep, uniform, vec3,
 } from 'three/tsl';
 
 /** lengths in meters */
@@ -23,7 +23,12 @@ export const ATMOSPHERE_DEFAULTS = {
   nightHorizonColor: 0x0d1020,
   nightZenithColor: 0x05070f,
   spaceColor: 0x07080d,
+  /** brightness of the stars seen at night and from space; 0: none */
+  stars: 0,
 };
+
+/** cells across a unit of direction, the share of them with a star, and a star's radius in cells */
+const STAR_CELLS = 150, STAR_SHARE = 0.025, STAR_RADIUS = 0.22;
 
 export function createAtmosphere(options = {}) {
   const set = { ...ATMOSPHERE_DEFAULTS, ...options };
@@ -34,6 +39,7 @@ export function createAtmosphere(options = {}) {
   const air = uniform(1);
   const edgeNear = uniform(1e8);
   const edgeFar = uniform(2e8);
+  const starTurn = uniform(new Matrix3());
 
   const heightOf = (p) => (isFlat ? p.y : length(p.sub(centre)).sub(set.radius));
   /** the colour of the sky in a direction; the haze takes it too */
@@ -55,13 +61,33 @@ export function createAtmosphere(options = {}) {
     return float(1).sub(clear.mul(float(1).sub(edge)));
   };
 
+  /** one star at most in each cell of a grid over the directions */
+  const starLight = (direction) => {
+    const at = starTurn.mul(direction).mul(STAR_CELLS);
+    const cell = floor(at).add(0.5);
+    const roll = (salt) => mx_cell_noise_float(cell.add(salt * 57));
+    const star = cell.add(vec3(roll(1), roll(2), roll(3)).sub(0.5).mul(0.5));
+    const away = length(normalize(star).sub(normalize(at))).mul(STAR_CELLS);
+    const spot = float(1).sub(smoothstep(STAR_RADIUS * 0.3, STAR_RADIUS, away));
+    // few bright ones, many faint ones, some bluish and some warm
+    const bright = roll(4).mul(roll(4)).mul(0.85).add(0.15);
+    const tone = mix(vec3(0.75, 0.83, 1), vec3(1, 0.9, 0.75), roll(5));
+    // near the ground the haze swallows them toward the horizon
+    const clear = mix(float(1), smoothstep(0, 0.3, dot(direction, up)), air);
+    const dark = max(float(1).sub(day), float(1).sub(air));
+    return tone.mul(spot.mul(bright).mul(roll(0).lessThan(STAR_SHARE).select(1, 0)).mul(clear).mul(dark).mul(set.stars));
+  };
+  const sky = mix(color(new Color(set.spaceColor)), colorToward(normalWorldGeometry), air);
+
   return {
     colorToward,
     amount,
     /** for `scene.fogNode` */
     fogNode: fog(colorToward(normalize(positionWorld.sub(cameraPosition))), amount(cameraPosition, positionWorld)),
     /** for `scene.backgroundNode` */
-    backgroundNode: mix(color(new Color(set.spaceColor)), colorToward(normalWorldGeometry), air),
+    backgroundNode: set.stars > 0 ? sky.add(starLight(normalWorldGeometry)) : sky,
+    /** turns the stars: from world directions to those of the star field */
+    starTurn: starTurn.value,
     /** `daylight` 0..1; the loaded world fades out between the two distances */
     update(viewer, daylight, near, far) {
       const height = isFlat ? viewer.y : Math.hypot(viewer.x - set.centre[0], viewer.y - set.centre[1], viewer.z - set.centre[2]) - set.radius;
