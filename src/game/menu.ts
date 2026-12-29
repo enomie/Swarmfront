@@ -1,6 +1,7 @@
 import type { MenuContent } from '../app/menu';
 
 export const MENU: MenuContent = {
+  page: 'game',
   controls: [{
     title: 'menu.on-foot',
     rows: [

@@ -1,8 +1,11 @@
 import closeIcon from '../icons/x.svg?raw';
 import { onLocaleChange, t, type TextKey } from './i18n';
+import { PAGES, type PageId } from './pages';
 
 /** what a page can do: key and action pairs, and plain tips */
 export interface MenuContent {
+  /** the page the menu is on */
+  page: PageId;
   controls: { title: TextKey; rows: [TextKey, TextKey][] }[];
   tips: TextKey[];
 }
@@ -14,7 +17,7 @@ const add = <K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, name: K
   return node;
 };
 
-export function createMenu({ controls, tips }: MenuContent) {
+export function createMenu({ page, controls, tips }: MenuContent) {
   const panel = add(document.body, 'section');
   panel.className = 'menu';
   panel.hidden = true;
@@ -31,6 +34,13 @@ export function createMenu({ controls, tips }: MenuContent) {
     button.setAttribute('aria-label', t('menu.close'));
     button.title = t('menu.close');
     button.addEventListener('click', close);
+    add(panel, 'h2', t('menu.pages'));
+    const nav = add(panel, 'nav');
+    for (const { id, href, label } of PAGES) {
+      const link = add(nav, 'a', t(label));
+      link.href = href;
+      if (id === page) link.setAttribute('aria-current', 'page');
+    }
     add(panel, 'h2', t('menu.controls'));
     for (const { title, rows } of controls) {
       add(panel, 'h3', t(title));

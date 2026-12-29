@@ -9,6 +9,8 @@ src/
 │   ├── i18n.ts
 │   ├── input.ts
 │   ├── menu.ts
+│   ├── pages.test.ts
+│   ├── pages.ts
 │   ├── toolbar.css
 │   ├── toolbar.ts
 │   ├── view-link-sync.ts

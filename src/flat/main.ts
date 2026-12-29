@@ -29,6 +29,7 @@ import { createSky } from './sky';
 
 /** walking and looking only, so the menu lists nothing else */
 const MENU: MenuContent = {
+  page: 'flat',
   controls: [
     {
       title: 'menu.on-foot',

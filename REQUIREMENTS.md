@@ -126,6 +126,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Muzzle flash sits at the barrel tip, in line with the barrel.
 - No flickering surfaces.
 - Top right menu as described in the General Project Guidelines.
+- The menu reaches the other pages, in the same tab, with the same navigation on every page.
 
 ## Controls
 
