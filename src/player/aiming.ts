@@ -1,6 +1,6 @@
 import { Euler, PerspectiveCamera, Quaternion, Vector3 } from 'three/webgpu';
 import type { Input } from '../app/input';
-import { AIM, VIEW_FOV, type WeaponId } from '../shared/config';
+import { AIM, SCOPE, VIEW_FOV, type WeaponId } from '../shared/config';
 import { halfSlope } from '../shared/math';
 import { createSway, updateSway } from './sway';
 
@@ -33,7 +33,7 @@ export function createAiming(camera: PerspectiveCamera, input: Input) {
       camera.updateProjectionMatrix();
       const half = halfSlope(camera.fov);
       const zoom = half / halfSlope(VIEW_FOV);
-      input.setSensitivity(1 - state.amount * (1 - zoom * (weapon === 'rifle' ? 0.45 : 0.8)));
+      input.setSensitivity(1 - state.amount * (1 - zoom * (weapon === 'rifle' ? 0.45 * SCOPE.magnification : 0.8)));
       updateSway(sway, {
         turnYaw: input.look.yaw - lastYaw,
         turnPitch: input.look.pitch - lastPitch,

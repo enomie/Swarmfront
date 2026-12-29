@@ -209,15 +209,17 @@ export const WEAPONS = {
 
 export type WeaponId = keyof typeof WEAPONS;
 
+export const VIEW_FOV = 70;
+/** `appearsAt` is the share of aiming at which the surroundings of the glass start to blur, `blur` is how far, in screen heights */
+export const SCOPE = { magnification: 4, appearsAt: 0.7, blur: 0.012 } as const;
+/** the view through the scope: what 60 degrees show, magnified */
+const SCOPED_FOV = (Math.atan(Math.tan(Math.PI / 6) / SCOPE.magnification) * 360) / Math.PI;
 /** aiming with the right mouse button; `sway` is how sluggish and loose the weapon is */
 export const AIM = {
   pistol: { fov: 52, sway: 0.7 },
-  rifle: { fov: 60, sway: 1 },
+  rifle: { fov: SCOPED_FOV, sway: 1 },
   launcher: { fov: 55, sway: 1.5 },
 } as const satisfies Record<WeaponId, { fov: number; sway: number }>;
-export const VIEW_FOV = 70;
-/** `appearsAt` is the share of aiming at which the picture starts to show in the sight */
-export const SCOPE = { magnification: 4, pixels: 640, appearsAt: 0.7 } as const;
 /** how fast a guided rocket turns, in radians per second */
 export const GUIDE_TURN_RATE = 2.2;
 

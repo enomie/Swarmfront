@@ -294,6 +294,7 @@ src/
 │   ├── rocket-view.test.ts
 │   ├── rocket-view.ts
 │   ├── rockets.ts
+│   ├── scope.test.ts
 │   ├── scope.ts
 │   ├── shot-view.ts
 │   ├── shots.test.ts

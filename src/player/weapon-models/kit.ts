@@ -5,7 +5,7 @@ import type { createLens } from './sight';
 
 export type Point = [number, number, number];
 
-/** a sight with glass that shows a magnified picture */
+/** a sight with glass to aim through */
 export interface Optic {
   lens: ReturnType<typeof createLens>;
 }

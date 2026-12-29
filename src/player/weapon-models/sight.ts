@@ -2,8 +2,7 @@ import {
   BufferGeometry, CircleGeometry, DoubleSide, Float32BufferAttribute, Group, type Material, Mesh, MeshBasicNodeMaterial,
   PlaneGeometry, Shape, ShapeGeometry,
 } from 'three/webgpu';
-import { mix, texture, uniform, uv, vec3 } from 'three/tsl';
-import type { Texture } from 'three/webgpu';
+import { mix, uniform } from 'three/tsl';
 
 /** cross section seen from behind, in half widths: flat bottom, narrow top, widest low on the sides */
 const OUTLINE: [number, number][] = [
@@ -51,7 +50,7 @@ export function createHousing(): BufferGeometry {
 
 export const SIGHT = { halfWidth: HALF_WIDTH, bottom: BOTTOM * HALF_WIDTH, long: LONG };
 
-/** The glass at the far end with its fine reticle; it shows the magnified picture while aiming. */
+/** The glass at the far end with its fine reticle; it is clear while aiming. */
 export function createLens() {
   const shape = new Shape();
   OUTLINE.forEach((_, i) => {
@@ -60,16 +59,13 @@ export function createLens() {
     else shape.lineTo(x, y);
   });
   const geometry = new ShapeGeometry(shape);
-  // the picture is a square around the middle; a rendered texture starts at the top
-  const position = geometry.getAttribute('position');
-  const coordinates = geometry.getAttribute('uv');
   const half = INNER * HALF_WIDTH;
-  for (let i = 0; i < position.count; i++) {
-    coordinates.setXY(i, 0.5 + position.getX(i) / (2 * half), 0.5 - position.getY(i) / (2 * half));
-  }
 
   const shown = uniform(0);
   const group = new Group();
+  // unseen, but drawn first: it keeps the parts of the weapon beyond the glass out of the view through it
+  const window = new Mesh(geometry, new MeshBasicNodeMaterial({ colorWrite: false, side: DoubleSide }));
+  window.renderOrder = -1;
   const marks = new Group();
   const line = new MeshBasicNodeMaterial({ color: 0x0b1114, transparent: true, side: DoubleSide });
   const dot = new MeshBasicNodeMaterial({ color: 0xff3b1f, transparent: true });
@@ -85,20 +81,19 @@ export function createLens() {
 
   return {
     group,
-    /** half width of the picture, in units of the model */
+    /** half width of the glass, in units of the model */
     half,
-    /** shows `picture` in the glass; `amount` is 0 for empty glass and 1 for the full picture */
-    show(picture: Texture, amount: number): void {
+    /** `amount` is 0 for tinted glass and 1 for clear glass to aim through */
+    show(amount: number): void {
       if (group.children.length === 0) {
-        const material = new MeshBasicNodeMaterial({ transparent: true, side: DoubleSide });
-        material.colorNode = mix(vec3(0.02, 0.09, 0.11), texture(picture, uv()).rgb, shown);
-        material.opacityNode = mix(0.35, 1, shown);
+        const material = new MeshBasicNodeMaterial({ color: 0x05171c, transparent: true, side: DoubleSide, depthWrite: false });
+        material.opacityNode = mix(0.35, 0, shown);
         const glass = new Mesh(geometry, material as Material);
         glass.renderOrder = 1;
-        group.add(glass, marks);
+        group.add(window, glass, marks);
       }
       shown.value = amount;
-      marks.visible = amount > 0.5;
+      window.visible = marks.visible = amount > 0.5;
     },
   };
 }

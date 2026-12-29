@@ -59,7 +59,7 @@ export function createSoldier(
   const landingDust = createLandingDust(dust, screenDust);
   const hud = createHud();
   const aiming = createAiming(camera, input);
-  const scope = createScope(sky.shadow);
+  const scope = createScope();
   const sight = createSight(RAPIER, physics);
   const checkRock = createRockCheck(RAPIER, physics, plants.isNotPlant);
   const sounds = createSoldierSounds(audio);
@@ -173,7 +173,7 @@ export function createSoldier(
     /** the weapon and hands, drawn over the world */
     render(): void {
       const optic = viewModel.optic();
-      if (optic) scope.render(renderer, scene, camera, viewModel.camera, optic, aiming.amount, aiming.direction);
+      if (optic) scope.render(renderer, viewModel.camera, optic, aiming.amount);
       renderer.clearDepth();
       renderer.render(viewModel.scene, viewModel.camera);
       screenDust.render(renderer);

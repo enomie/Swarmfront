@@ -55,6 +55,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Spiders and animals come from the separate `spider` project.
 - Futuristic ballistic weapons: rifle, pistol, rocket launcher.
 - Right mouse button: the rifle gets a better scope to look through, the pistol cooler sights to aim over, the launcher a guided missile.
+- Aiming the rifle zooms the whole view, and what lies around the glass of the scope is blurred.
 - The rifle scope looks like science fiction, and the sight on the weapon model matches it, so the change into aiming is believable.
 - The rifle sight follows the owner's sketch: from the back a double-walled frame with a flat bottom, narrower at the top than at the widest points low on the sides, on a small mount block, with no plate jutting out under the frame; from the side a long body with slanted ends, shorter on top, on a thin base.
 - The rifle and its sight look cool and not comic-like.
