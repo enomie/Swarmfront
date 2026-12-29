@@ -71,7 +71,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
   /** `shots` hits on one spot make a hole */
   const dig = (point: Vector3, normal: Vector3, shots: number): void => {
     if (!blasts) return;
-    let spot = spots.find((old) => old.at.distanceTo(point) < BLAST.shotRadius / 2);
+    let spot = spots.find((old) => old.at.distanceTo(point) < BLAST.shotSpot);
     if (!spot) {
       spots.push((spot = { at: point.clone(), hits: 0 }));
       if (spots.length > SPOTS) spots.shift();

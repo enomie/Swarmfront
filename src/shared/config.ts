@@ -33,9 +33,11 @@ export const BLAST = {
   /** how far the wall of a crater deviates from a sphere */
   craterRoughness: 0.35,
   /** the hole of a shot */
-  shotRadius: 2,
+  shotRadius: 1.2,
   /** how far behind the face that was hit its middle lies */
-  shotSink: 1,
+  shotSink: 0.5,
+  /** shots this close to the first hit of a spot count for its hole, as they scatter */
+  shotSpot: 1,
   /** radius of the dark mark of a shot */
   markRadius: 0.25,
 } as const;

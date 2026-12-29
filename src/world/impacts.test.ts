@@ -69,7 +69,7 @@ describe('a shot digs', () => {
   it('counts each spot by itself', () => {
     const { blasts, shoot } = digging(false);
     shoot(0, 2);
-    shoot(BLAST.shotRadius, 2);
+    shoot(BLAST.shotSpot * 1.5, 2);
     expect(blasts.craters).toHaveLength(0);
   });
 
