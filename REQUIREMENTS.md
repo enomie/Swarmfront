@@ -8,6 +8,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The game is called Swarmfront.
 - The world of the game is a very large round planet with a canyon landscape and caves; the old flat landscape lives on as a demo on its own page.
 - A first person shooter on that planet: futuristic human soldiers against spiders and other creatures.
+- Names, creatures, soldiers and weapons are its own; reference pictures only guide the mood.
 
 ## Planet, sky and clouds
 
@@ -15,8 +16,8 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Mood: sand colors, sun, sky, day and night.
 - A sun disc with sunshine and god rays, taken from the `spider` project and built so that other games can use it too.
 - Stars in the sky at night and seen from space.
-- Volumetric clouds, the same as in Reclaim 2073.
-- The cloud layer is flat rather than towering, and the clouds look soft.
+- Volumetric clouds; the clouds made for Swarmfront are the ones all future projects use.
+- The clouds look soft; some are flat, some billowy.
 - The undersides of the clouds take the beige of the ground.
 - The clouds are built so that any other Three.js WebGPU game can integrate them.
 - One atmosphere for sky, landscape and clouds: they look like one picture, the clouds do not stand on top of the haze.
@@ -88,7 +89,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - A shot raises a small cloud in the color of what it hit: beige on rock, the splinter color on wood, the fruit color on a fruit, red on humans, green on hostile spiders.
 - While a new crater is still being built, a beige dust cloud a little larger than it hides the spot and then dies away.
 - Rocket explosions show flames with a short solid fireball in the middle (white, yellow, red), with very little dust apart from that cloud; effects must not look generic.
-- Every soldier, team and enemies alike, leaves shoe-shaped footprints, turned the right way, also on landing after a jump: pressed into the sand like the bullet holes, only flat on other ground. All prints stay; they need not be visible from far, and the terrain may be optimised for that.
+- Every living being that moves leaves footprints, turned the right way, also on landing after a jump: humans shoe-shaped, all others round; pressed into the sand like the bullet holes, only flat on other ground. All prints stay; they need not be visible from far, and the terrain may be optimised for that.
 - Dust on landings, in the world and as a cheap full screen overlay.
 
 ## Weapons
@@ -105,6 +106,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Rifle: 130 rounds per magazine, 4 magazines on the body.
 - Launcher: 5 rockets per magazine, 5 magazines.
 - Empty magazines are reloaded automatically; without ammunition the soldier restocks at a supply point.
+- Reloading can be started early; started magazines keep their rounds.
 - Reloading is visibly a change of magazine, with uneven, lively timing.
 - Muzzle flash sits at the barrel tip, in line with the barrel.
 
@@ -121,6 +123,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 - Cooperative play with up to 12 soldiers; NPC comrades fill every open slot, so single player has 11.
 - One player hosts, the others connect directly (WebRTC).
+- The host computes the world and the creatures, the PHP server only brokers the connection; a dedicated server stays possible later.
 - Creatures keep spawning, never visibly.
 - Three kinds of hostile spiders: a sci-fi fighter, a tank and a harvestman; fast to slow and large to small.
 - Animals live in the world, some of them attack the soldiers.

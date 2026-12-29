@@ -14,7 +14,7 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 
 ## Not built
 
-- Creatures: spiders and animals, spawning, bleeding ([spider.md](spider.md))
+- Creatures: spiders and animals, spawning, bleeding, their round footprints ([spider.md](spider.md))
 - Coop: networking, sharing the blast log, NPC comrades
 - Health and damage, also from explosions
 - Supply points and restocking
@@ -23,6 +23,7 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 ## Differs from the requirements
 
 - Shots are meant to blast real holes; built are shallow dents pressed into the drawn mesh only ([terrain.md](terrain.md)).
+- The clouds are still about a fifth too high, and they should be a mix of flat and billowy ones ([planet.md](planet.md)). Open: whether "too high" means their height in the sky or their thickness.
 - The limit of draw calls is shown while developing; no test enforces it.
 
 ## Planned, on hold
@@ -42,11 +43,5 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 
 The questions about the game itself are listed in [REQUIREMENTS.md](../REQUIREMENTS.md#open-questions). About the requirements:
 
-- Footprints of "team and enemies alike" are shoe shaped, but the enemies are creatures. Are human enemies meant?
-- Clouds are to be "the same as in Reclaim 2073" and also flat and soft. Does this mean the same technique with a flatter shape?
 - What the fruits do in the game, beyond bursting and carrying.
-- Should these points of the first concept become requirements?
-  - Own names, creatures, soldiers and weapons; reference pictures only guide the mood.
-  - The host computes world and creatures, the PHP server only brokers, a dedicated server stays possible.
-  - Reload can be started early, and started magazines keep their rounds.
 - Reasons marked as unknown in [decisions.md](decisions.md).
