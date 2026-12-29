@@ -7,6 +7,8 @@ export interface Crater {
   y: number;
   z: number;
   radius: number;
+  /** dug by a shot: it takes only what has lost its ground, and breaks nothing around */
+  isShot?: boolean;
   /** place in the blast log */
   id?: number;
 }
@@ -100,5 +102,6 @@ export function carve(
 /** a boulder that a crater reaches into is blasted away */
 export const isBlasted = (
   { position, reach }: { position: { x: number; y: number; z: number }; reach: number },
-  craters: readonly { x: number; y: number; z: number; radius: number }[],
-): boolean => craters.some((c) => Math.hypot(position.x - c.x, position.y - c.y, position.z - c.z) < c.radius + reach * 0.7);
+  craters: readonly { x: number; y: number; z: number; radius: number; isShot?: boolean }[],
+): boolean => craters.some((c) => Math.hypot(position.x - c.x, position.y - c.y, position.z - c.z)
+  < c.radius + (c.isShot ? 0 : reach * 0.7));

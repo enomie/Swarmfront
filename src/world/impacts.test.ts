@@ -2,7 +2,8 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Color, Vector3 } from 'three/webgpu';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Audio } from '../audio/game-audio';
-import { PLANT } from '../shared/config';
+import { BLAST, PLANT } from '../shared/config';
+import { createBlastLog } from '../terrain/blasts';
 import type { Dust } from './dust';
 import { createImpacts } from './impacts';
 
@@ -25,6 +26,41 @@ const setUp = () => {
   const rock = world.createCollider(RAPIER.ColliderDesc.ball(1));
   return { impacts, colors, rock, sounds };
 };
+
+describe('a shot digs', () => {
+  const digging = (isBoulder: boolean) => {
+    const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
+    const blasts = createBlastLog();
+    const dust = { puff: () => {} } as unknown as Dust;
+    const audio = { playAt: () => null } as unknown as Audio;
+    const impacts = createImpacts(RAPIER, world, dust, blasts, audio, () => isBoulder);
+    const target = world.createCollider(RAPIER.ColliderDesc.ball(1));
+    return { blasts, shoot: (x: number) => impacts.bullet(new Vector3(x, 0, 0), UP, DOWN, 1, target) };
+  };
+
+  it('a hole into the ground, smaller than that of a rocket', () => {
+    const { blasts, shoot } = digging(false);
+    shoot(0);
+    expect(blasts.craters).toMatchObject([{ radius: BLAST.shotRadius, isShot: true }]);
+    expect(BLAST.shotRadius).toBeLessThan(BLAST.craterRadius);
+    expect(BLAST.shotRadius).toBeGreaterThanOrEqual(1);
+  });
+
+  it('nothing new while the hole there is already ordered, and on into its new face afterwards', () => {
+    const { blasts, shoot } = digging(false);
+    shoot(0);
+    shoot(0.1);
+    expect(blasts.craters).toHaveLength(1);
+    shoot(BLAST.shotRadius);
+    expect(blasts.craters).toHaveLength(2);
+  });
+
+  it('nothing into a boulder', () => {
+    const { blasts, shoot } = digging(true);
+    shoot(0);
+    expect(blasts.all).toEqual([]);
+  });
+});
 
 describe('the cloud of a hit takes the color of what was hit', () => {
   it('is beige on rock', () => {

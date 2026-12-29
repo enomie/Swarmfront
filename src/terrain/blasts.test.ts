@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BEDROCK_HEIGHT, CHUNK_SIZE, MIN_Y } from '../shared/config';
-import { carve, createBlastLog, type Crater, type Dent } from './blasts';
+import { carve, createBlastLog, isBlasted, type Crater, type Dent } from './blasts';
 import { buildChunk } from '../flat/chunk-build';
 import { dentMesh, sinkIntoDents } from './dents';
 import { meshChunk, type ChunkMesh } from '../flat/surface-nets';
@@ -29,6 +29,12 @@ function openEdges(meshes: [ChunkMesh, number][], isInside: (x: number, z: numbe
 }
 
 describe('blasts', () => {
+  it('takes a boulder by a shot only where its ground is gone', () => {
+    const boulder = { position: { x: 2.5, y: 0, z: 0 }, reach: 3 };
+    expect(isBlasted(boulder, [crater(0, 0, 0)])).toBe(true);
+    expect(isBlasted(boulder, [{ ...crater(0, 0, 0), isShot: true }])).toBe(false);
+  });
+
   it('hollows out a crater but never the bedrock', () => {
     expect(carve(1, 0, 0, 0, [crater(0, 0, 0)])).toBeLessThan(0);
     expect(carve(1, 9, 0, 0, [crater(0, 0, 0)])).toBe(1);

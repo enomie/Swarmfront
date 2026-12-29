@@ -7,7 +7,8 @@ The ground comes from a density field: positive is rock, negative is air (`src/p
 ## Blasts
 
 - Rockets blast craters into ground and rock; repeated hits make tunnels. Craters change the density.
-- Shots press dents into the drawn surface only.
+- Pistol and rifle shots dig craters too, smaller than those of rockets. A hole that is not rebuilt yet takes further shots at its spot; the next one after that digs on into its back. Shot craters break nothing around them: boulders and plants go only where their ground is gone.
+- Footprints are dents pressed into the drawn surface only.
 - All blasts are kept in the blast log (`src/terrain/blasts.ts`) and survive reloading of blocks; the bedrock cannot be destroyed.
 - Sharing the log in coop is not built ([status.md](status.md)).
 

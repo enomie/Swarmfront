@@ -8,7 +8,7 @@ The planet is built from cubic blocks around the viewer. A block has the same nu
 
 - Which distance gets which cell size is a grading; gradings, sight distance and radius are set in `src/shared/config.ts` and `src/planet/density.ts`. While developing, the K key switches between the gradings.
 - The coarsest cells show only the plain ground, without rock layers and caves. Far blocks have no cave light.
-- Craters appear in the finer blocks, shot holes and pressed footprints only in the finest.
+- Craters appear in the finer blocks, pressed footprints only in the finest.
 - Skirts hide the gaps between cell sizes.
 - Blocks away from the viewer are drawn joined; physics and searches still use the single blocks.
 - The ground is solid as far as the rifle shoots. Boulders reach less far than the ground is seen.

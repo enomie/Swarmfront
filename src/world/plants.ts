@@ -433,13 +433,15 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
           for (const tree of patch.trees) {
             if (tree.bounds.distanceToPoint(point) > crater.radius + FRUIT_REACH) continue;
             push.copy(tree.foot).sub(point).setY(0).normalize();
+            const isLoose = reaches(tree.foot, { ...crater, ...point });
+            // a shot breaks nothing around its hole
+            if (crater.isShot && !isLoose) continue;
             burst(tree, organsWithin(tree.wreck.plant?.organs ?? [], point, crater.radius), push);
             for (const piece of clearPieces(tree.wreck, point, crater.radius)) {
               hide(piece);
               wrecks.set(tree.spot.id, tree.wreck);
               refresh(tree);
             }
-            const isLoose = reaches(tree.foot, { ...crater, ...point });
             damage(tree, push, (wreck) => {
               if (PLANT_SPECIES[tree.spot.species].isTree) {
                 return isLoose ? fellWreck(wreck) : blastWreck(wreck, point, crater.radius, PLANT.rocketHits);

@@ -32,8 +32,10 @@ export const BLAST = {
   craterRadius: 2.93,
   /** how far the wall of a crater deviates from a sphere */
   craterRoughness: 0.35,
-  dentRadius: 0.25,
-  dentDepth: 0.15,
+  /** the hole of a shot; the ground is smoothed after blasting, which fills a much smaller one up again */
+  shotRadius: 2,
+  /** radius of the dark mark of a shot */
+  markRadius: 0.25,
 } as const;
 
 /** where the soldier starts; boulders keep this far off */

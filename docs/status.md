@@ -5,7 +5,7 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 ## Built
 
 - The planet with caves, levels of detail, day and night, sun with god rays, stars, clouds and one atmosphere
-- Destructible terrain and boulders
+- Destructible terrain (rockets and shots) and boulders
 - Alien trees and shrubs that break, fall and burst
 - The soldier in first person: walking, jetpack, landing, three weapons, reloading, aiming, guided rockets, lamp, helmet display
 - Effects, footprints, sounds and grunts
@@ -23,7 +23,6 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 
 ## Differs from the requirements
 
-- Shots are meant to blast real holes; built are shallow dents pressed into the drawn mesh only ([terrain.md](terrain.md)).
 - The limit of draw calls is shown by the measurements; no test enforces it.
 - Against [performance.md](performance.md), the match depends in places on frames: falling plant pieces are moved by the frame's length and become solid when they land; footsteps, and so footprints, follow frames; a shot takes its direction and barrel from the last frame; craters reach the tick when the frame has shown them.
 - The flat demo has no tick.

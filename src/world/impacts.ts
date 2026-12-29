@@ -57,21 +57,22 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
     audio.playAt('impactRock', point);
     cloud(point, normal, power, color, opacity);
   };
+  /** a hole already ordered at this spot takes further shots, until the ground is rebuilt and they reach its back */
+  const dig = (point: Vector3): void => {
+    if (!blasts) return;
+    const near = BLAST.shotRadius / 2;
+    if (blasts.craters.some((old) => Math.hypot(old.x - point.x, old.y - point.y, old.z - point.z) < near)) return;
+    blasts.add({ kind: 'crater', x: point.x, y: point.y, z: point.z, radius: BLAST.shotRadius, isShot: true });
+  };
   const bounce = new Vector3(), upward = new Vector3(), up = new Vector3();
 
   return {
     root,
     /** `power` scales with the weapon */
     bullet(point: Vector3, normal: Vector3, incoming: Vector3, power: number, target: RAPIER.Collider): void {
-      // before the mark, which lies down in the dent
-      // a boulder takes only the mark: a dent would sink it below the surface
+      // a boulder takes only the mark
       const isHard = isBoulder(target);
-      if (!isHard) {
-        blasts?.add({
-          kind: 'dent', x: point.x, y: point.y, z: point.z, nx: normal.x, ny: normal.y, nz: normal.z,
-          radius: BLAST.dentRadius, depth: BLAST.dentDepth,
-        });
-      }
+      if (!isHard) dig(point);
       const isSand = surfaceKind(normal.dot(upAt(point, up)), isHard) === 'sand';
       fire.burst(point, normal, power);
       audio.playAt(isSand ? 'impactSand' : 'impactRock', point);
@@ -87,7 +88,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
         velocity.copy(upward).multiplyScalar(3.5 * power);
         dust.puff({ at, velocity, size: [0.25, 1.1 * power], life: 0.6, opacity: 0.85, color: DUST_SAND });
         spray('chip', point, normal, Math.round(5 * power), 5, 0.7, 0.04, 2);
-        holes.add(point, normal, BLAST.dentRadius * 2, 0x6a4a2c, 0.55);
+        holes.add(point, normal, BLAST.markRadius * 2, 0x6a4a2c, 0.55);
         return;
       }
       // sparks fly off where the bullet would bounce
@@ -95,7 +96,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       spray('spark', point, bounce, Math.round(14 * power), 14, 0.7, 1, 0.3);
       spray('chip', point, normal, Math.round(9 * power), 6, 0.8, 0.045, 2.5);
       cloud(point, normal, power, DUST_BEIGE, 0.4);
-      holes.add(point, normal, BLAST.dentRadius * 2, 0x140c07, 0.8);
+      holes.add(point, normal, BLAST.markRadius * 2, 0x140c07, 0.8);
     },
     /** a shot into the wood of a plant; its splinters are the plant's own */
     wood(point: Vector3, normal: Vector3, power: number): void {

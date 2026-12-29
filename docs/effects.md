@@ -5,7 +5,7 @@ What a hit leaves behind: `src/world/impacts.ts`. Flames and flashes: `src/world
 - Every shot bursts in a little explosion (flash, glowing core, small flames), larger for the rifle than for the pistol.
 - Shots on sand: grains and a few chips, a spurt of sand, the sound of sand.
 - Shots on rock: sparks towards where the bullet would bounce, chips, a small beige cloud, sometimes a ricochet.
-- Shots leave a hole with a dark mark. The hole stays, the mark fades. Boulders and plant wood take only the mark.
+- Shots dig a hole ([terrain.md](terrain.md)) and leave a dark mark that fades. Boulders and plant wood take only the mark.
 - Shots into wood: little explosion and a cloud in the splinter color; the splinters come from the plant. A fruit is hit the same way with a cloud in its color.
 - Shots into a body raise a cloud of blood; nothing can be shot like that yet.
 - Rockets: flash, flickering light, boiling fireball with jets and a short afterburn, flying rocks and embers, on sand also grains, a scorch mark that fades; the view shakes if the blast is close.
