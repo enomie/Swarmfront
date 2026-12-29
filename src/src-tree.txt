@@ -348,6 +348,8 @@ src/
 │   ├── plants.ts
 │   ├── rays.test.ts
 │   ├── rays.ts
+│   ├── sand-drift.test.ts
+│   ├── sand-drift.ts
 │   ├── sand-grain.test.ts
 │   ├── sand-grain.ts
 │   ├── sand-ribbons.test.ts

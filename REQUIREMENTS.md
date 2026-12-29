@@ -35,6 +35,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Ambient wind sound, louder the faster one moves.
 - Blowing sand follows the terrain and bends with it.
 - Blowing sand glides, it never jitters.
+- Besides the sand ribbons, small soft wind particles, like those used for snow, pass a few metres around the player and thicken at the terrain as they go by; soft puffs as well as the small ones.
 
 ## Landscape, rocks and caves
 

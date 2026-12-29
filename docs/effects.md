@@ -19,4 +19,4 @@ Prints are dents in sand near the viewer and flat marks elsewhere; all of a matc
 
 ## Storm
 
-One gust (`src/world/wind.ts`) drives everything, in `src/game/storm.ts`: sand ribbons that follow the ground (`src/world/sand-ribbons.ts`), thicker haze and the wind sound. Under rock it all dies down. Values: `WIND` in `src/shared/config.ts`.
+One gust (`src/world/wind.ts`) drives everything, in `src/game/storm.ts`: sand ribbons that follow the ground (`src/world/sand-ribbons.ts`), small motes and soft puffs around the player that thicken at the ground (`src/world/sand-drift.ts`), thicker haze and the wind sound. Under rock it all dies down. Values: `WIND` in `src/shared/config.ts`.

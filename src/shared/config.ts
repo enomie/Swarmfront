@@ -129,7 +129,18 @@ export const WIND = {
    * far around the eye they are; `reach` is how far above itself a ribbon looks for the ground
    */
   ribbon: { count: 140, nodes: 16, spacing: 0.7, width: 0.9, height: 1.2, range: 32, reach: 6 },
-  ribbonOpacity: 0.8,
+  ribbonOpacity: 0.64,
+  /**
+   * what drifts close around the player, as small motes like snow and as soft puffs: how many, how far around the
+   * eye, their size, the height over the ground below which they thicken, `lift` the height they are kept above it,
+   * `look` the meters between two looks at the ground, `settle` how fast they are drawn down to it, `grow` how much
+   * larger they get near it, `turn` their rolling, `clear` the distance from the eye where they begin and how soon
+   * they are whole, `thin` the share of their strength left high above the ground
+   */
+  drift: {
+    mote: { count: 1400, range: 10, size: [0.035, 0.11], thick: 2.2, lift: 0.15, look: 3, reach: 6, settle: 0.7, grow: 0, turn: 0, clear: [0.6, 1.2], thin: 0.5, opacity: 0.8 },
+    puff: { count: 130, range: 10, size: [0.7, 2.2], thick: 2.5, lift: 0.25, look: 1.2, reach: 6, settle: 0, grow: 0.4, turn: 0.4, clear: [1.2, 2.5], thin: 0.3, opacity: 0.3 },
+  },
 } as const;
 
 export const LOOK_SPEED = 0.0025;

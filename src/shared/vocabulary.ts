@@ -100,6 +100,9 @@ export const TERMS = {
   wind: 'The storm air moving over the planet; it drives what is seen and heard of it. Not: breeze.',
   gust: 'How hard the wind blows at a moment, from calm to full; one signal for sight and sound.',
   sandRibbon: 'Long thin veil of sand creeping over the ground on the wind, bending with it. Not: streak.',
+  sandMote: 'Tiny soft speck of sand driving past close to the viewer, like a snow flake. Not: particle (that flies from hits).',
+  sandPuff: 'Small soft cloud of sand drifting past close to the viewer.',
+  sandDrift: 'Sand motes and puffs: what drifts around the viewer and thickens near the ground.',
   slice: 'Long work done a little per frame, within a time budget.',
 } as const;
 
