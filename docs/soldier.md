@@ -27,3 +27,7 @@ An empty magazine is reloaded automatically, R reloads earlier; magazines keep t
 ## View and helmet
 
 Weapon and hands are visible (`src/player/view-model.ts`, models in `src/player/weapon-models/`). The interface is part of the helmet visor (`src/hud/`).
+
+## Figure
+
+The soldier as others see them (outfit, glow and status light) is shaped in the `spider` project and described there in `src/docs/SWARMFRONT_UNIFORM.md`. The game does not show the figure yet.
