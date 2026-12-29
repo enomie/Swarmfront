@@ -71,7 +71,7 @@ export function createBlockRegions(material: Material, terrain: Object3D) {
             isJoined = true;
             for (const { geometry } of members) geometry.addEventListener('dispose', markStale);
             const mesh = new Mesh(joinGeometries(members.map(({ geometry }) => ({ geometry }))), material);
-            mesh.castShadow = mesh.receiveShadow = true;
+            mesh.receiveShadow = true;
             root.add(mesh);
             regions.set(key, { mesh, signature });
           }

@@ -82,6 +82,7 @@ export const TERMS = {
   impostor: 'Flat picture of a plant standing in for it far away. Not: billboard.',
   batch: 'Many copies of one look drawn in one draw call (instance batch, sprite batch).',
   lattice: 'Grid on which slowly changing parts of the density are computed, interpolated in between (planet only).',
+  groundShadow: 'One mesh of the blocks near the viewer that only casts their shadow (planet only).',
   skirt: 'Strip hung below the rim of a coarse block, hiding the gap to its neighbour (planet only).',
   simulation: 'The rules of the match: walking, flight of rounds, damage; runs without keyboard, camera or screen. Not: logic.',
   sunDisc: 'The visible round sun in the sky, with the sun rays around it.',

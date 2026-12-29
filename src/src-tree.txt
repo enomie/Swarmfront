@@ -172,6 +172,8 @@ src/
 │   ├── far-plants.ts
 │   ├── ground-colliders.test.ts
 │   ├── ground-colliders.ts
+│   ├── ground-shadow.test.ts
+│   ├── ground-shadow.ts
 │   ├── lattice.test.ts
 │   ├── lattice.ts
 │   ├── material.ts

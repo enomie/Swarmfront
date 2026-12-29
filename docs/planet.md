@@ -28,6 +28,7 @@ The rules of the match (walking, weapons, rounds and rockets, what a crater does
 - `src/planet/density.ts`, `lattice.ts`: landscape and caves around a centre; what changes slowly is computed on a grid
 - `src/planet/blocks.ts`, `streaming.ts`, `planet-worker.ts`: which blocks are needed, built in workers
 - `src/planet/block-regions.ts`: the joined drawing of blocks
+- `src/planet/ground-shadow.ts`: the shadow of the near blocks, cast by one mesh
 - `src/planet/sample-block.ts`, `smooth-density.ts`, `thicken.ts`, `remove-floating.ts`, `block-mesh.ts`, `skirt.ts`: from the density to a mesh
 - `src/planet/blasted-density.ts`, `block-dents.ts`: craters in the density, shot holes and prints pressed into the drawn blocks
 - `src/planet/material.ts`, `sky.ts`, `boulders.ts`: the look, with up pointing away from the centre

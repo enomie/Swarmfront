@@ -10,6 +10,7 @@ import { advanceTime, isSunSet } from '../planet/daytime';
 import { PLANET_RADIUS } from '../planet/density';
 import { createFarPlants } from '../planet/far-plants';
 import { createGroundColliders } from '../planet/ground-colliders';
+import { createGroundShadow } from '../planet/ground-shadow';
 import { planetRock } from '../planet/material';
 import { createPlantCells } from '../planet/plant-cells';
 import { createSky } from '../planet/sky';
@@ -35,7 +36,9 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
   const sky = createSky(scene, atmosphere);
   const boulders = createBoulders(material);
   const regions = createBlockRegions(material, streaming.root);
-  scene.add(streaming.root, regions.root, boulders.root);
+  const groundShadow = createGroundShadow(streaming.root);
+  groundShadow.seenBy(sky.shadow.camera);
+  scene.add(streaming.root, regions.root, groundShadow.root, boulders.root);
   await Promise.all([renderer.init(), RAPIER.init()]);
   const clouds = createClouds(renderer, { radius: PLANET_RADIUS, atmosphere, groundColor: FOG_COLOR, ...CLOUD_LAYER });
   scene.add(clouds.mesh);
@@ -98,6 +101,8 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
     update(seconds: number, eye: Vector3): void {
       dents.update(eye);
       regions.update(eye.toArray());
+      // not while the first blocks arrive one by one, each of which would build it anew
+      if (streaming.progress === 1) groundShadow.update(eye.toArray(), sky.towardsSun);
       footprints.update(eye);
       impacts.update(seconds);
       dust.update(seconds);

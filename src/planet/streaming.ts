@@ -84,7 +84,8 @@ export function createStreaming(material: Material, blasts: BlastLog) {
     geometry.setAttribute('sky', new BufferAttribute(data.sky!, 1));
     geometry.setIndex(new BufferAttribute(data.indices, 1));
     const mesh = new Mesh(geometry, material);
-    mesh.castShadow = mesh.receiveShadow = true;
+    // its shadow is cast by the ground shadow, together with that of the others
+    mesh.receiveShadow = true;
     mesh.userData.block = block;
     return mesh;
   };
