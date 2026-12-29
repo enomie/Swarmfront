@@ -120,4 +120,25 @@ describe('streaming', () => {
     answerRound();
     expect(show()).toEqual([2]);
   });
+
+  it('leaves the shown blocks alone while nothing changes', () => {
+    FakeWorker.all = [];
+    vi.stubGlobal('Worker', FakeWorker);
+    vi.stubGlobal('navigator', { hardwareConcurrency: 2 });
+    const streaming = createStreaming(new MeshBasicMaterial(), createBlastLog());
+    const eye = [0, PLANET_RADIUS + 2, 0] as const, ahead = [0, 0, -1] as const;
+    streaming.update(eye, ahead);
+    const [worker] = FakeWorker.all as [FakeWorker];
+    worker.onmessage!({ data: null });
+    const corners = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+    for (let done = 0; done < worker.jobs.length; done++) {
+      worker.onmessage!({ data: { positions: corners.slice(), normals: corners.slice(), sky: new Float32Array(3), indices: new Uint32Array([0, 1, 2]) } });
+    }
+    streaming.update(eye, ahead);
+    expect(streaming.root.children.length).toBeGreaterThan(0);
+    let added = 0;
+    streaming.root.addEventListener('childadded', () => added++);
+    streaming.update(eye, ahead);
+    expect(added).toBe(0);
+  });
 });

@@ -99,7 +99,8 @@ export function createStreaming(material: Material, blasts: BlastLog) {
     const keys = new Set(wanted.map(blockKey));
     for (const [key, { mesh }] of built) {
       if (keys.has(key)) {
-        if (mesh) root.add(mesh);
+        // adding a shown block again would tell every listener that the ground has changed
+        if (mesh && mesh.parent !== root) root.add(mesh);
         continue;
       }
       drop(mesh);
