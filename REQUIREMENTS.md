@@ -162,6 +162,8 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 - The code is clean, modular and fit for the future.
 - Three.js for rendering, Rapier for physics.
+- Rates (frames, ticks, physics, workers) follow one documented guideline with a safety margin.
+- Built-in measurements give quick, trustworthy figures without improvising.
 
 ## Open questions
 
