@@ -24,6 +24,13 @@ interface Built {
 /** finest blocks this near keep what they are made of, so a crater shows sooner, in meters */
 const KEPT_REACH = 48;
 
+/** whether a rebuilt block looks just like the shown one */
+const isSame = (a: BufferGeometry, b: BufferGeometry): boolean => ['position', 'sky', 'index'].every((name) => {
+  const read = (geometry: BufferGeometry) => (name === 'index' ? geometry.index! : geometry.getAttribute(name)).array;
+  const one = read(a), other = read(b);
+  return one.length === other.length && one.every((value, at) => value === other[at]);
+});
+
 /** whether a crater changes a block, with the margin that smoothing reads beyond its border */
 export const reaches = (crater: Crater, block: Block): boolean =>
   block.step <= FINE_STEP && distanceTo(block, [crater.x, crater.y, crater.z]) <= crater.radius + BLAST.craterRoughness + block.step * 8;
@@ -117,6 +124,12 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       const old = built.get(key);
       if (!old) {
         next.mesh?.geometry.dispose();
+        continue;
+      }
+      // unchanged ground stays as it is: making it solid again costs a lot
+      if (old.mesh && next.mesh && isSame(old.mesh.geometry, next.mesh.geometry)) {
+        next.mesh.geometry.dispose();
+        built.set(key, { ...next, mesh: old.mesh });
         continue;
       }
       const isShown = !old.mesh || old.mesh.parent === root;
