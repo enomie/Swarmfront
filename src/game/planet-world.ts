@@ -6,7 +6,7 @@ import { createClouds } from '../clouds/vendor/clouds.js';
 import { createBlockDents } from '../planet/block-dents';
 import { createBlockRegions } from '../planet/block-regions';
 import { createBoulders } from '../planet/boulders';
-import { advanceTime } from '../planet/daytime';
+import { advanceTime, isSunSet } from '../planet/daytime';
 import { PLANET_RADIUS } from '../planet/density';
 import { createFarPlants } from '../planet/far-plants';
 import { createGroundColliders } from '../planet/ground-colliders';
@@ -73,6 +73,9 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
   /** craters that appeared in the ground since the last tick */
   let craters: Crater[] = [];
 
+  /** the god rays have drawn once, so their shaders are ready */
+  let isWarm = false;
+
   return {
     physics, sky, clouds, clock, streaming, blasts, boulders, plants, plantCells, farPlants,
     footprintLog, footprints, dust, impacts, isHard,
@@ -101,8 +104,11 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
     },
     /** draws the world; the soldier's own view gets god rays */
     draw(view: Camera): void {
-      if (view === camera) godRays.render();
-      else renderer.render(scene, view);
+      // behind the planet the sun casts no rays, wherever one looks
+      if (view === camera && !(isWarm && isSunSet(camera.position, sky.towardsSun))) {
+        godRays.render();
+        isWarm = true;
+      } else renderer.render(scene, view);
     },
     /** last of a frame: what is seen from `view`, and the ground built for it */
     show(seconds: number, view: Camera, walkerPosition: Vector3, isAbove: boolean): void {
