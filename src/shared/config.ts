@@ -292,3 +292,6 @@ export const GUIDE_TURN_RATE = 2.2;
 
 export const FLY_SPEED = 14;
 export const FLY_BOOST = 3;
+
+/** the start fails if its preparation does not move on for this long */
+export const PREPARE_STALL_SECONDS = 60;

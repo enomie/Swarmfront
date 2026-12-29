@@ -26,6 +26,7 @@ import { createFootprints } from '../world/footprints';
 import { createImpacts } from '../world/impacts';
 import { createPlants } from '../world/plants';
 import type { Ground } from './ground';
+import { revealAll } from './reveal';
 import type { Stage } from './stage';
 
 /** The planet with all that lies, grows and flies on it, apart from the soldier. */
@@ -83,6 +84,20 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
   return {
     physics, sky, clouds, clock, streaming, blasts, boulders, plants, plantCells, farPlants,
     footprintLog, footprints, dust, impacts, isHard,
+    /** share of the surroundings of the start that is built, in 0..1 */
+    get prepared(): number {
+      if (streaming.progress < 1) return streaming.progress * 0.9;
+      const isReady = boulders.isComplete && plantCells.isComplete && plants.isSettled && farPlants.isComplete && regions.isComplete;
+      return isReady ? 1 : 0.9;
+    },
+    /** draws everything once, also what is still hidden, so nothing is built for the first time in the match */
+    warmUp(): void {
+      const restore = revealAll(scene);
+      godRays.render();
+      // drawn straight to the screen at night, which takes other shaders
+      renderer.render(scene, camera);
+      restore();
+    },
     /** first of a tick: the collisions around the soldier, and what the last new craters do */
     tick(walkerPosition: Vector3): void {
       const fresh = craters;

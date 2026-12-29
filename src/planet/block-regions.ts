@@ -46,6 +46,10 @@ export function createBlockRegions(material: Material, terrain: Object3D) {
 
   return {
     root,
+    /** nothing waits to be joined */
+    get isComplete(): boolean {
+      return !isStale;
+    },
     update(viewer: Position): void {
       if (!isStale && Math.hypot(...viewer.map((at, a) => at - lookedFrom[a]!)) < LOOK_AGAIN) return;
       isStale = false;

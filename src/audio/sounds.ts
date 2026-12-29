@@ -32,7 +32,5 @@ export const SOUNDS: Record<string, SoundEntry> = {
   windRumble: { preset: 'wind', seconds: 7, loop: true },
   windSand: { preset: 'wind-sand', seconds: 4.6, loop: true },
   rocketEngine: { preset: 'rocket-engine', seconds: 1.5, loop: true },
-  /** stands in while the layered one is still being rendered */
-  rocketExplosionQuick: { preset: 'explosion-medium-single', seconds: 0.5 },
   rocketExplosion: { battle: 'explosion-medium' },
 };

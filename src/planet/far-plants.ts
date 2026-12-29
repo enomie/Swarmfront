@@ -82,7 +82,11 @@ export function createFarPlants(
     }
     isStale = true;
   };
-  worker.onerror = (event) => console.error('plant worker failed', event.message);
+  let hasFailed = false;
+  worker.onerror = (event) => {
+    hasFailed = true;
+    console.error('plant worker failed', event.message);
+  };
 
   const body = new Object3D(), up = new Vector3();
   const draw = (viewer: Vector3): void => {
@@ -108,6 +112,11 @@ export function createFarPlants(
 
   return {
     root: new Group().add(batch.mesh),
+    /** the pictures around the viewer are drawn; throws if their places cannot be searched */
+    get isComplete(): boolean {
+      if (hasFailed) throw new Error('plant worker failed');
+      return !isStale && wanted.length > 0 && wanted.every((cell) => found.has(cell.join()));
+    },
     update(viewer: Vector3): void {
       if (wanted.length === 0 || lookedFrom.distanceTo(viewer) >= 25) {
         lookedFrom.copy(viewer);

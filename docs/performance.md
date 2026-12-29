@@ -24,6 +24,10 @@ One loop, in `src/main.ts`, in this order every frame:
 6. Drawing: the world, then the weapon and what lies over it.
 7. Measuring reads the frame.
 
+## Start
+
+The match runs only once it is prepared (`src/game/preparation.ts`): the surroundings of the start are built, all sounds and voices are rendered, and everything is drawn once behind a cover, hidden and empty things included (`src/game/reveal.ts`), so no shader is built in play. What is added later has to be part of the scene from the start, or be drawn by that warm up. A failed part or a preparation that stops moving throws.
+
 ## Long work
 
 Work too long for one frame is sliced by a time budget or goes to a worker.

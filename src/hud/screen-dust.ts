@@ -26,6 +26,11 @@ export function createScreenDust() {
   let time = 0, duration = 0, peak = 0;
 
   return {
+    /** draws once, unseen, so it is built before it is first needed */
+    warmUp(renderer: WebGPURenderer): void {
+      alpha.value = 0;
+      quad.render(renderer);
+    },
     burst(strength: number, seconds: number, tint: Color): void {
       time = 0;
       duration = seconds;

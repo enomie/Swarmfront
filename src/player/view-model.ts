@@ -92,6 +92,17 @@ export function createViewModel() {
     prepare(renderer: WebGPURenderer): void {
       rifle.setEnvironment(new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture);
     },
+    /** readies what the weapons only build or show while aiming; returns what puts it back */
+    showSights(): () => void {
+      const show = (amount: number): void => {
+        for (const { optic, showAim } of models) {
+          optic?.lens.show(amount);
+          showAim?.(amount);
+        }
+      };
+      show(1);
+      return () => show(0);
+    },
     /** the sight of the weapon in hand, if it has glass */
     optic: () => held.optic,
     /** kick and muzzle flash of one round */

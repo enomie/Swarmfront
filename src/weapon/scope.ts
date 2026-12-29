@@ -42,6 +42,11 @@ export function createScope() {
   const quad = new QuadMesh(material);
 
   return {
+    /** draws once, unseen, so it is built before it is first needed */
+    warmUp(renderer: WebGPURenderer): void {
+      amount.value = 0;
+      quad.render(renderer);
+    },
     /** call before the weapon is drawn; `aim` is how far aiming has come in, 0..1 */
     render(renderer: WebGPURenderer, over: PerspectiveCamera, optic: Optic, aim: number): void {
       amount.value = clamp((aim - SCOPE.appearsAt) / (0.98 - SCOPE.appearsAt), 0, 1);

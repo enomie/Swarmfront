@@ -137,7 +137,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       const radius = isHit && blasts ? BLAST.craterRadius : 0;
       if (isHit && blasts) blast(point, normal, radius);
       fire.explode(point, normal, radius);
-      if (!audio.playAt('rocketExplosion', point)) audio.playAt('rocketExplosionQuick', point);
+      audio.playAt('rocketExplosion', point);
       // only a little dust, the flames are the show
       for (let i = 0; i < 5; i++) {
         velocity.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).projectOnPlane(up).normalize().multiplyScalar(6).addScaledVector(normal, 1);

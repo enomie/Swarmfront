@@ -386,6 +386,13 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
     isDirty = true;
   }
 
+  const portraits = (): FieldPlant[] =>
+    PLANT_SPECIES_NAMES.flatMap((name) => variants[name].map((plant) => fieldPlant(name, plant)));
+  // every form once, kept out of sight: what it is drawn with stays built, whichever plants show up later
+  const spare = createPlantField(portraits());
+  spare.object.visible = false;
+  root.add(spare.object);
+
   return {
     root,
     isPlant,
@@ -393,7 +400,11 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
     /** whether a plant has been damaged, so it no longer looks as it grew */
     isDamaged: (id: string): boolean => wrecks.has(id),
     /** every grown form, upright at the origin: species by species, variant by variant */
-    portraits: (): FieldPlant[] => PLANT_SPECIES_NAMES.flatMap((name) => variants[name].map((plant) => fieldPlant(name, plant))),
+    portraits,
+    /** no field is being built or waiting to be */
+    get isSettled(): boolean {
+      return !building && !isDirty;
+    },
     add,
     /** whether the field on show has this group; until then something else has to stand in for it */
     isDrawn(key: string): boolean {

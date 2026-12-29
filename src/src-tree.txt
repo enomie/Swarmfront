@@ -129,6 +129,8 @@ src/
 │   ├── measuring.ts
 │   ├── menu.ts
 │   ├── planet-world.ts
+│   ├── preparation.ts
+│   ├── reveal.ts
 │   ├── soldier.ts
 │   ├── stage.ts
 │   └── storm.ts

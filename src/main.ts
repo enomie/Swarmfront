@@ -5,6 +5,7 @@ import { createAudio } from './audio/game-audio';
 import { createGround } from './game/ground';
 import { createMeasuring, isMeasuringWanted } from './game/measuring';
 import { MENU } from './game/menu';
+import { createPreparation } from './game/preparation';
 import { createPlanetWorld } from './game/planet-world';
 import { createSoldier } from './game/soldier';
 import { createStage } from './game/stage';
@@ -40,7 +41,7 @@ async function start(): Promise<void> {
   const { streaming } = world;
   const measuring = meter.isOn ? createMeasuring(stage, input, {
     walker, clock: world.clock,
-    isBuilt: () => streaming.progress >= 1 && world.boulders.isComplete,
+    isBuilt: () => world.prepared === 1,
     isAbove: () => above.isOn,
     setClouds: world.setClouds,
   }) : null;
@@ -60,12 +61,22 @@ async function start(): Promise<void> {
     Object.assign(window, { debug: { ...debug, benchmark, meter } });
   }
 
+  // nothing is played before all is prepared; until then the frames run unseen behind the cover
+  const cover = document.createElement('div');
+  cover.className = 'cover';
+  document.body.prepend(cover);
+  const preparation = createPreparation([() => world.prepared, audio.prepared], () => {
+    world.warmUp();
+    soldier.warmUp();
+  });
+  let isReady = false;
+
   const ticker = createTicker();
   let ticks = 0;
   const tick = (): void => {
     const at = meter.start();
     world.tick(walker.position);
-    soldier.tick(TICK_SECONDS);
+    if (isReady) soldier.tick(TICK_SECONDS);
     meter.stop('tick', at);
     ticks++;
   };
@@ -87,18 +98,27 @@ async function start(): Promise<void> {
     meter.add('ticksPerFrame', ticks);
     meter.add('givenUp', (elapsed - seconds + ticker.givenUp - givenUp) * 1000);
     let at = meter.start();
-    soldier.frame(seconds, blend);
+    // the time of the match stands still while it is prepared
+    const played = isReady ? seconds : 0;
+    soldier.frame(played, blend);
     meter.stop('view.soldier', at);
     at = meter.start();
-    world.update(seconds, camera.position);
+    world.update(played, camera.position);
     meter.stop('view.effects', at);
     const view = above.isOn ? above.camera : camera;
     if (above.isOn) above.update();
     at = meter.start();
     // the clouds are drawn in here and measured apart as well
-    world.show(seconds, view, walker.position, above.isOn);
+    world.show(played, view, walker.position, above.isOn);
     meter.stop('view.world', at);
-    const isBuilt = streaming.progress >= 1;
+    if (!isReady && preparation.step(seconds)) {
+      isReady = true;
+      // what was pressed while loading does not count
+      input.endTick();
+      cover.remove();
+    }
+    const isBuilt = isReady && streaming.progress >= 1;
+    const share = isReady ? streaming.progress : preparation.share;
     // while developing, the other grading is named so the two are not mixed up
     const grading = import.meta.env.DEV && streaming.grading === 'fine' ? 'LOD fine' : '';
     at = meter.start();
@@ -109,7 +129,7 @@ async function start(): Promise<void> {
     meter.stop('cpu', whole);
     // reads the counts of this frame; its own cost is left out of the cpu time
     measuring?.end(elapsed);
-    const text = [isBuilt ? '' : `${loading} ${Math.round(streaming.progress * 100)} %`, grading].join(' ').trim();
+    const text = [isBuilt ? '' : `${loading} ${Math.floor(share * 100)} %`, grading].join(' ').trim();
     if (note.textContent !== text) note.textContent = text;
     const display = measuring?.display() ?? null;
     if (display && display.parentElement !== hint) hint.append(display);

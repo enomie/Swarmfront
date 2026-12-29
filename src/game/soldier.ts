@@ -13,6 +13,7 @@ import { landingPose } from '../player/landing';
 import { createLandingDust } from '../player/landing-dust';
 import { createShake, startShake, updateShake } from '../player/shake';
 import { createSoldierSounds } from '../player/soldier-sounds';
+import { revealAll } from './reveal';
 import { createStorm } from './storm';
 import { createViewModel } from '../player/view-model';
 import { createWalker } from '../player/walker';
@@ -92,6 +93,17 @@ export function createSoldier(
 
   return {
     input, walker, arsenal,
+    /** draws every weapon and what lies over the view once, unseen */
+    warmUp(): void {
+      const hideSights = viewModel.showSights();
+      const restore = revealAll(viewModel.scene);
+      renderer.clearDepth();
+      renderer.render(viewModel.scene, viewModel.camera);
+      scope.warmUp(renderer);
+      screenDust.warmUp(renderer);
+      restore();
+      hideSights();
+    },
     /** the rules: walking, weapons and what flies */
     tick(seconds: number): void {
       const isOnFoot = !isAbove();

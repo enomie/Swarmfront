@@ -103,6 +103,7 @@ export const TERMS = {
   sandMote: 'Tiny soft speck of sand driving past close to the viewer, like a snow flake. Not: particle (that flies from hits).',
   sandPuff: 'Small soft cloud of sand drifting past close to the viewer.',
   sandDrift: 'Sand motes and puffs: what drifts around the viewer and thickens near the ground.',
+  preparation: 'The coordinated start: everything is built and drawn once before the match runs. Not: preload, warmup (that is its last part, warm up).',
   slice: 'Long work done a little per frame, within a time budget.',
 } as const;
 

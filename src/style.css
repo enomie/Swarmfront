@@ -9,6 +9,14 @@ canvas {
   touch-action: none;
 }
 
+/* over the game while it is prepared; the loading text and the toolbar stay on top */
+.cover {
+  z-index: 1;
+  position: fixed;
+  inset: 0;
+  background: #15100c;
+}
+
 #hint {
   z-index: 1;
   position: fixed;
