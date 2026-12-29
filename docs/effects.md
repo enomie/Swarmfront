@@ -16,3 +16,7 @@ What a hit leaves behind: `src/world/impacts.ts`. Flames and flashes: `src/world
 ## Footprints
 
 Prints are dents in sand near the viewer and flat marks elsewhere; all of a match are kept (`src/world/footprints.ts`, `footprint-log.ts`, `src/terrain/shoe.ts`; numbers: `src/shared/config.ts`).
+
+## Storm
+
+One gust (`src/world/wind.ts`) drives everything, in `src/game/storm.ts`: sand streaks placed on the GPU (`src/world/sand-streaks.ts`), a veil on the visor (`src/hud/screen-dust.ts`), thicker haze and the wind sound. Under rock it all dies down. Values: `WIND` in `src/shared/config.ts`.

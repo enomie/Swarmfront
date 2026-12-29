@@ -5,6 +5,7 @@ const RATE = 48000; // of the rendered buffers; the browser resamples if the dev
 const NEAR = 3;     // distance up to which a sound is at full volume
 const FAR = 120;    // distance from which it is silent
 const MAX_VOICES = 32;
+const GLIDE = 0.1;  // seconds in which a running sound gets most of the way to a new volume or speed
 
 export function createGameAudio({ isMuted = () => false, near = NEAR, far = FAR } = {}) {
   const buffers = new Map(); // name -> { channels, rate } until there is a context, then AudioBuffer
@@ -96,7 +97,7 @@ export function createGameAudio({ isMuted = () => false, near = NEAR, far = FAR 
 
     /**
      * Plays a prepared sound, at `position` in the world or, without one, right at the ears.
-     * Returns { setPosition, stop } or null if nothing is played. `fade` and
+     * Returns { setPosition, set, stop } or null if nothing is played. `fade` and
      * `stop(seconds)` ramp the volume up and down, so that loops do not click.
      */
     play(name, { position, volume = 1, speed = 1, loop = false, fade = 0 } = {}) {
@@ -133,6 +134,15 @@ export function createGameAudio({ isMuted = () => false, near = NEAR, far = FAR 
       const voice = {
         isLoop: loop,
         setPosition: (to) => panner && place(panner, to),
+        set: ({ volume: toVolume, speed: toSpeed }) => {
+          // glides there, so that it can be set every frame without clicks
+          const now = context.currentTime;
+          if (toVolume !== undefined) {
+            gain.gain.cancelScheduledValues(now);
+            gain.gain.setTargetAtTime(toVolume, now, GLIDE);
+          }
+          if (toSpeed !== undefined) source.playbackRate.setTargetAtTime(toSpeed, now, GLIDE);
+        },
         stop: (fadeOut = 0) => {
           playing.delete(voice);
           if (fadeOut) {

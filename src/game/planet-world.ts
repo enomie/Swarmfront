@@ -112,6 +112,10 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
       impacts.update(seconds);
       dust.update(seconds);
     },
+    /** gusts of dust thicken the air */
+    setHaze(times: number): void {
+      atmosphere.haze.value = times;
+    },
     /** only for comparing what the clouds cost; they are on in the game */
     setClouds(isOn: boolean): void {
       clouds.mesh.visible = isOn;

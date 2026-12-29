@@ -28,6 +28,9 @@ export const SOUNDS: Record<string, SoundEntry> = {
   stepRock3: { preset: 'foot-concrete-step', seconds: 0.1 },
   landSand: { preset: 'foot-sand-land', seconds: 0.1 },
   landRock: { preset: 'foot-concrete-land', seconds: 0.1 },
+  // of different lengths, so that the two do not repeat together
+  windRumble: { preset: 'wind', seconds: 7, loop: true },
+  windSand: { preset: 'wind-sand', seconds: 4.6, loop: true },
   rocketEngine: { preset: 'rocket-engine', seconds: 1.5, loop: true },
   /** stands in while the layered one is still being rendered */
   rocketExplosionQuick: { preset: 'explosion-medium-single', seconds: 0.5 },

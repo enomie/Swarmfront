@@ -13,6 +13,7 @@ import { landingPose } from '../player/landing';
 import { createLandingDust } from '../player/landing-dust';
 import { createShake, startShake, updateShake } from '../player/shake';
 import { createSoldierSounds } from '../player/soldier-sounds';
+import { createStorm } from './storm';
 import { createViewModel } from '../player/view-model';
 import { createWalker } from '../player/walker';
 import { LAMP_INTENSITY, TICK_SECONDS, WEAPONS } from '../shared/config';
@@ -64,6 +65,8 @@ export function createSoldier(
   const sight = createSight(RAPIER, physics);
   const checkRock = createRockCheck(RAPIER, physics, plants.isNotPlant);
   const sounds = createSoldierSounds(audio);
+  const storm = createStorm(world, screenDust, audio);
+  scene.add(storm.root);
   input.onPress((code) => {
     // switched off by its intensity: hiding a light would compile all shaders anew
     if (code === 'KeyL') isLampOn = !isLampOn;
@@ -148,6 +151,10 @@ export function createSoldier(
 
       const isUnderRock = checkRock(walker.eyePosition(eye), walker.up, walker.collider);
       if (isOnFoot) landingDust(seconds, walker.landing, walker.position, isUnderRock ? DUST_CAVE : DUST_SAND);
+      storm.update(seconds, {
+        eye: camera.position, look: camera.quaternion, yaw: input.look.yaw, pitch: input.look.pitch,
+        up: walker.up, isUnderRock, isOnFoot, daylight: sky.daylight,
+      });
       screenDust.update(seconds);
       const magazines = arsenal.magazines[arsenal.shown];
       sounds.reload(magazines.reloading > 0 ? arsenal.shown : null);

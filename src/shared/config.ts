@@ -111,6 +111,29 @@ export const STARS = 0.9;
 /** the clouds: a thin layer (heights over the planet) with soft rims */
 export const CLOUD_LAYER = { base: 120, top: 160, softness: 0.8 } as const;
 
+/** the storm: speeds in meters per second */
+export const WIND = {
+  /** speed of the wind between gusts and at the height of one */
+  calm: 7,
+  gust: 18,
+  /** the planet axis it blows around */
+  axis: [0.25, 1, 0.1],
+  /** share of the wind left under rock, and the seconds in which shelter takes hold */
+  shelter: 0.12,
+  shelterSeconds: 0.8,
+  /** speed of the soldier at which the sound has all it gets from moving, and speeds above it are a respawn */
+  fullSpeed: 9,
+  lostSpeed: 40,
+  /** the sand streaks: how many, the box around the eye they fill, their length, width and strength */
+  streaks: 420,
+  box: [48, 7, 48],
+  streakLength: 5,
+  streakWidth: 0.35,
+  streakOpacity: 0.85,
+  /** most the gust layer on the visor covers */
+  veil: 0.22,
+} as const;
+
 export const LOOK_SPEED = 0.0025;
 
 export const WALK_SPEED = 4.5;

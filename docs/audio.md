@@ -7,7 +7,7 @@ The rules are in CLAUDE.md, the shared audio base is described in `docs/audio.md
 - `src/audio/sounds.ts`: the list of sounds, prepared at game start
 - `src/audio/game-audio.ts`: the shared base tied to the mute switch and the camera as ears; sounds play at their place in the world
 - `src/audio/grunts.js`: the voice sounds of the soldier; which voice: `src/shared/config.ts`
-- `src/player/soldier-sounds.ts`, `jetpack-sound.ts`: when the soldier is heard
+- `src/player/soldier-sounds.ts`, `jetpack-sound.ts`, `wind-sound.ts`: when the soldier is heard
 
 ## Copies
 

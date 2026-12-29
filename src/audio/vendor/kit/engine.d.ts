@@ -19,6 +19,8 @@ export interface SoundInfo {
 
 export interface Voice {
   setPosition(position: Point): void;
+  /** changes a running sound, gliding; cheap enough for every frame */
+  set(options: { volume?: number; speed?: number }): void;
   /** with seconds: fades out first */
   stop(seconds?: number): void;
 }

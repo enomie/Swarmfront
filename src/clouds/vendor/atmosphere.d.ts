@@ -24,6 +24,8 @@ export interface Atmosphere {
   fogNode: Node;
   backgroundNode: Node;
   starTurn: Matrix3;
+  /** times the thickness of the haze; 1: as set */
+  haze: { value: number };
   update(viewer: Vector3, daylight: number, near: number, far: number): void;
 }
 

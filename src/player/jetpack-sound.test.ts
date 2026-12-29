@@ -10,7 +10,7 @@ function setup() {
     play(name, options) {
       if (!isReady) return null;
       log.push(options?.loop ? `loop ${name}` : name);
-      return { setPosition: () => {}, stop: () => log.push(`stop ${name}`) };
+      return { setPosition: () => {}, set: () => {}, stop: () => log.push(`stop ${name}`) };
     },
   });
   const jetpack = createJetpack();

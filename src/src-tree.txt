@@ -130,7 +130,8 @@ src/
 │   ├── menu.ts
 │   ├── planet-world.ts
 │   ├── soldier.ts
-│   └── stage.ts
+│   ├── stage.ts
+│   └── storm.ts
 ├── hud/
 │   ├── dust-envelope.test.ts
 │   ├── dust-envelope.ts
@@ -240,7 +241,8 @@ src/
 │   ├── sway.ts
 │   ├── view-model.ts
 │   ├── walker.test.ts
-│   └── walker.ts
+│   ├── walker.ts
+│   └── wind-sound.ts
 ├── shared/
 │   ├── budgets.ts
 │   ├── config.ts
@@ -348,10 +350,13 @@ src/
 │   ├── rays.ts
 │   ├── sand-grain.test.ts
 │   ├── sand-grain.ts
+│   ├── sand-streaks.ts
 │   ├── sprite-batch.ts
 │   ├── sun.ts
 │   ├── surface.test.ts
-│   └── surface.ts
+│   ├── surface.ts
+│   ├── wind.test.ts
+│   └── wind.ts
 ├── architecture.test.ts
 ├── main.ts
 └── style.css

@@ -40,6 +40,8 @@ export function createAtmosphere(options = {}) {
   const edgeNear = uniform(1e8);
   const edgeFar = uniform(2e8);
   const starTurn = uniform(new Matrix3());
+  /** times the thickness of the haze, for gusts of dust; 1: as set */
+  const haze = uniform(1);
 
   const heightOf = (p) => (isFlat ? p.y : length(p.sub(centre)).sub(set.radius));
   /** the colour of the sky in a direction; the haze takes it too */
@@ -55,7 +57,7 @@ export function createAtmosphere(options = {}) {
     const e0 = exp(h0.div(-set.scaleHeight)), e1 = exp(h1.div(-set.scaleHeight));
     const rise = h1.sub(h0);
     const mean = abs(rise).lessThan(1).select(e0, e0.sub(e1).mul(set.scaleHeight).div(rise));
-    const clear = exp(distance.mul(mean).mul(-set.density));
+    const clear = exp(distance.mul(mean).mul(-set.density).mul(haze));
     const edge = smoothstep(edgeNear, edgeFar, distance)
       .mul(float(1).sub(smoothstep(set.edgeHeights[0], set.edgeHeights[1], heightOf(to))));
     return float(1).sub(clear.mul(float(1).sub(edge)));
@@ -88,6 +90,8 @@ export function createAtmosphere(options = {}) {
     backgroundNode: set.stars > 0 ? sky.add(starLight(normalWorldGeometry)) : sky,
     /** turns the stars: from world directions to those of the star field */
     starTurn: starTurn.value,
+    /** `haze.value` thickens the air, for sky edge, ground and clouds alike */
+    haze,
     /** `daylight` 0..1; the loaded world fades out between the two distances */
     update(viewer, daylight, near, far) {
       const height = isFlat ? viewer.y : Math.hypot(viewer.x - set.centre[0], viewer.y - set.centre[1], viewer.z - set.centre[2]) - set.radius;

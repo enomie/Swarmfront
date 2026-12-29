@@ -97,6 +97,9 @@ export const TERMS = {
   meter: 'Times named parts of the game and keeps the latest samples of each. Not: profiler, monitor.',
   budget: 'The most a part may cost.',
   benchmark: 'A repeatable run that records the meter for a while at a fixed view and returns a report.',
+  wind: 'The storm air moving over the planet; it drives what is seen and heard of it. Not: breeze.',
+  gust: 'How hard the wind blows at a moment, from calm to full; one signal for sight and sound.',
+  sandStreak: 'Long thin veil of sand racing past the viewer on the wind.',
   slice: 'Long work done a little per frame, within a time budget.',
 } as const;
 
