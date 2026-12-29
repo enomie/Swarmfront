@@ -28,7 +28,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The terrain has levels of detail: distant ground is coarser; far away it may be very coarse.
 - Near the ground the planet looks like the flat landscape, in the same detail.
 - Ground that cannot be seen is not computed.
-- Loading times do not matter much.
+- Loading times and frame spikes while loading do not matter.
 
 ## Storm and wind
 
