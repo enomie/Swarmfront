@@ -27,7 +27,7 @@ interface Drifter {
  * Sand driving past close around the viewer: small drifters like snow, or soft puffs. Where the ground comes near they
  * thicken and are carried over it. One draw call each.
  */
-export function createSandDrift(kind: Kind, groundBelow: GroundBelow, random: () => number = Math.random) {
+export function createSandDrift(kind: Kind, groundBelow: GroundBelow) {
   const { count: COUNT, range: RANGE, size: SIZE, thick: THICK, lift: LIFT, look: LOOK, reach: REACH } = kind;
   const batch = createSpriteBatch(COUNT);
   batch.sprite.renderOrder = 11;
@@ -40,15 +40,15 @@ export function createSandDrift(kind: Kind, groundBelow: GroundBelow, random: ()
   /** anywhere around the eye at first, later where the wind comes in */
   function place(drifter: Drifter, eye: Vector3, up: Vector3): void {
     side.crossVectors(wind, up);
-    const along = drifter.isPlaced ? -RANGE * (0.6 + 0.3 * random()) : (random() * 2 - 1) * RANGE;
+    const along = drifter.isPlaced ? -RANGE * (0.6 + 0.3 * Math.random()) : (Math.random() * 2 - 1) * RANGE;
     drifter.at.copy(eye)
       .addScaledVector(wind, along)
-      .addScaledVector(side, (random() * 2 - 1) * RANGE * 0.7)
+      .addScaledVector(side, (Math.random() * 2 - 1) * RANGE * 0.7)
       // more of them low than high
-      .addScaledVector(up, 1.5 - random() ** 0.7 * 3.5);
-    drifter.size = SIZE[0] + (SIZE[1] - SIZE[0]) * random();
-    drifter.pace = 0.5 + random() * 0.5;
-    drifter.spin = random() * Math.PI * 2;
+      .addScaledVector(up, 1.5 - Math.random() ** 0.7 * 3.5);
+    drifter.size = SIZE[0] + (SIZE[1] - SIZE[0]) * Math.random();
+    drifter.pace = 0.5 + Math.random() * 0.5;
+    drifter.spin = Math.random() * Math.PI * 2;
     drifter.age = 0;
     drifter.sinceLook = LOOK;
     drifter.hasGround = false;

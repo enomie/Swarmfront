@@ -31,7 +31,7 @@ interface Ribbon {
  * Ribbons of sand creeping over the ground on the wind: each head asks for the ground as it goes and the rest follows
  * the same way, so they bend over slopes and crests. All are one mesh.
  */
-export function createSandRibbons(groundBelow: GroundBelow, random: () => number = Math.random) {
+export function createSandRibbons(groundBelow: GroundBelow) {
   const positions = new BufferAttribute(new Float32Array(COUNT * NODES * 2 * 3), 3).setUsage(DynamicDrawUsage);
   const alphas = new BufferAttribute(new Float32Array(COUNT * NODES * 2), 1).setUsage(DynamicDrawUsage);
   const uvs = new BufferAttribute(new Float32Array(COUNT * NODES * 2 * 2), 2).setUsage(DynamicDrawUsage);
@@ -68,18 +68,18 @@ export function createSandRibbons(groundBelow: GroundBelow, random: () => number
   function start(ribbon: Ribbon, eye: Vector3, up: Vector3): void {
     windDirection(up, wind);
     side.crossVectors(wind, up);
-    const angle = random() * Math.PI * 2, far = Math.sqrt(random()) * WIND.ribbon.range;
+    const angle = Math.random() * Math.PI * 2, far = Math.sqrt(Math.random()) * WIND.ribbon.range;
     ribbon.head.copy(eye)
       .addScaledVector(wind, Math.cos(angle) * far - WIND.ribbon.range * 0.3)
       .addScaledVector(side, Math.sin(angle) * far);
     ribbon.length = 0;
     ribbon.since = 0;
-    ribbon.travelled = random() * 50;
+    ribbon.travelled = Math.random() * 50;
     // most hug the ground
-    ribbon.height = 0.08 + random() ** 2 * WIND.ribbon.height;
-    ribbon.width = WIND.ribbon.width * (0.4 + random());
-    ribbon.pace = 0.6 + random() * 0.6;
-    ribbon.phase = random() * Math.PI * 2;
+    ribbon.height = 0.08 + Math.random() ** 2 * WIND.ribbon.height;
+    ribbon.width = WIND.ribbon.width * (0.4 + Math.random());
+    ribbon.pace = 0.6 + Math.random() * 0.6;
+    ribbon.phase = Math.random() * Math.PI * 2;
   }
 
   /** follows the ground one node further; false where there is none */

@@ -30,7 +30,7 @@ function facePicture(position: Vector3, viewer: Vector3, out: Quaternion): Quate
 }
 
 /** those whose ground none of the craters has taken */
-export const standing = (spots: PlantSpot[], craters: readonly Crater[]): PlantSpot[] =>
+const standing = (spots: PlantSpot[], craters: readonly Crater[]): PlantSpot[] =>
   spots.filter(({ position }) => !craters.some((crater) => reaches(position, crater)));
 
 /** whether a plant shows as a picture: far enough, near enough for its size, and not damaged */

@@ -33,7 +33,7 @@ const isSame = (a: BufferGeometry, b: BufferGeometry): boolean => ['position', '
 });
 
 /** whether a crater changes a block, with the margin that smoothing reads beyond its border */
-export const reaches = (crater: Crater, block: Block): boolean =>
+const reaches = (crater: Crater, block: Block): boolean =>
   block.step <= FINE_STEP && distanceTo(block, [crater.x, crater.y, crater.z]) <= crater.radius + BLAST.craterRoughness + block.step * 8;
 
 /**

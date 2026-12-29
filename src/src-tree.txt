@@ -142,7 +142,6 @@ src/
 │   ├── boulders.ts
 │   ├── cells.ts
 │   ├── controls.ts
-│   ├── count-reads.ts
 │   ├── daytime.ts
 │   ├── density.test.ts
 │   ├── density.ts
