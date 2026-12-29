@@ -15,7 +15,7 @@ import { createPlantColliders } from './plant-colliders';
 import { blastWreck, clearPieces, createWreck, fellWreck, strikeWreck, woodOf, type LyingPiece, type Wreck } from './plant-damage';
 import type { PlantSpot } from './plant-spot';
 import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName, type PlantSpecies } from './plant-species';
-import { aimRay } from './rays';
+import { createGroundCast } from './rays';
 
 /** how much wider than grown the wood can be hit */
 const MARGIN = 0.03;
@@ -121,18 +121,16 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
   let standIns: { owner: object; mesh: PlantMesh; object: Group; until: number }[] = [];
   let falling: Falling[] = [];
 
-  const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   const from = new Vector3(), down = new Vector3();
-  /** the ray downwards from a point of plant space */
-  const downFrom = (x: number, y: number, z: number): RAPIER.Ray =>
-    aimRay(ray, toWorld({ x, y, z }, from), down.set(0, -1, 0).applyQuaternion(spaceTurn));
   const colliders = createPlantColliders(rapier, world, toWorld, spaceTurn);
   const { isPlant, isNotPlant } = colliders;
+  const castGround = createGroundCast(rapier, world, isNotPlant);
+  /** what lies below a point of plant space */
+  const castDown = (x: number, y: number, z: number) =>
+    castGround(toWorld({ x, y, z }, from), down.set(0, -1, 0).applyQuaternion(spaceTurn), REACH);
   /** the ground below a height, plants not counted; `rest` where there is no collision */
   const groundBelow = (x: number, y: number, z: number, rest: number): number => {
-    const hit = world.castRay(
-      downFrom(x, y, z), REACH, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, undefined, isNotPlant,
-    );
+    const hit = castDown(x, y, z);
     return hit ? y - hit.timeOfImpact : rest;
   };
   // chips rest where they came down
@@ -141,9 +139,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
   root.add(splinters.root);
 
   const juice = createJuice((x, y, z) => {
-    const hit = world.castRayAndGetNormal(
-      downFrom(x, y + 0.2, z), REACH, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, undefined, isNotPlant,
-    );
+    const hit = castDown(x, y + 0.2, z);
     return hit && { height: y + 0.2 - hit.timeOfImpact, normal: new Vector3(hit.normal.x, hit.normal.y, hit.normal.z).applyQuaternion(spaceBack) };
   }, { gravity: FALL_GRAVITY });
   root.add(juice.root);

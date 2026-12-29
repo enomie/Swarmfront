@@ -108,8 +108,7 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
     /** what the feet stand on */
     ground(): SurfaceKind {
       const hit = world.castRayAndGetNormal(aimRay(down, position, fallLine), halfHeight + radius + 0.5, true, solidOnly, undefined, collider);
-      const level = hit ? moved.copy(hit.normal).dot(up) : 1;
-      return surfaceKind(level, hit !== null && isBoulder(hit.collider));
+      return hit ? surfaceKind(position, hit.normal, isBoulder(hit.collider)) : 'sand';
     },
     /** `blend` leads from the place before the last update (0) to the one now (1) */
     eyePosition: (out: Vector3, blend = 1): Vector3 => out.lerpVectors(previous, position, blend).addScaledVector(up, eye),

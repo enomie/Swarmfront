@@ -89,7 +89,8 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       // a boulder takes only the mark
       const isHard = isBoulder(target);
       if (!isHard) dig(point, normal, shots);
-      const isSand = surfaceKind(normal.dot(upAt(point, up)), isHard) === 'sand';
+      upAt(point, up);
+      const isSand = surfaceKind(point, normal, isHard) === 'sand';
       fire.burst(point, normal, power);
       audio.playAt(isSand ? 'impactSand' : 'impactRock', point);
       // only rock throws a bullet off, and not every time
@@ -131,7 +132,8 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       const isHit = target !== null;
       const isOnWood = target === 'wood';
       const isOnBoulder = target !== null && target !== 'wood' && isBoulder(target);
-      const isSand = surfaceKind(normal.dot(upAt(point, up)), isOnBoulder || isOnWood) === 'sand';
+      upAt(point, up);
+      const isSand = surfaceKind(point, normal, isOnBoulder || isOnWood) === 'sand';
       const ground = isSand ? DUST_SAND : ROCK_DUST;
       // without a blast log the ground stays whole
       const radius = isHit && blasts ? BLAST.craterRadius : 0;

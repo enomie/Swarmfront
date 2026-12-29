@@ -21,7 +21,7 @@ import { createRockets } from '../weapon/rockets';
 import { createScope } from '../weapon/scope';
 import { createShotView } from '../weapon/shot-view';
 import { createShots } from '../weapon/shots';
-import { aimRay, createRockCheck, createSight } from '../world/rays';
+import { createGroundCast, createRockCheck, createSight } from '../world/rays';
 import type { Ground } from './ground';
 import type { PlanetWorld } from './planet-world';
 import type { Stage } from './stage';
@@ -47,7 +47,14 @@ export function createSoldier(
   const shotView = createShotView(shots);
   const shake = createShake();
   const rocketView = createRocketView(dust, audio);
-  const rockets = createRockets(RAPIER, physics, impacts, plants, rocketView.witness);
+  const eye = new Vector3();
+  const rockets = createRockets(RAPIER, physics, impacts, plants, {
+    ...rocketView.witness,
+    exploded(index, point, normal) {
+      rocketView.witness.exploded(index, point, normal);
+      startShake(shake, point.distanceTo(eye));
+    },
+  });
   scene.add(shotView.root, rocketView.root);
   const hud = createHud();
   const aiming = createAiming(camera, input);
@@ -57,9 +64,9 @@ export function createSoldier(
   const { footsteps, screenDust, sounds, walk, dimLamp, surround } = createSoldierFeedback({
     camera, input, walker, audio, dust, footprints, checkRock,
   });
-  const groundRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }), down = new Vector3();
+  const castGround = createGroundCast(RAPIER, physics, plants.isNotPlant), down = new Vector3();
   const storm = createStorm(world, (from, up, out) => {
-    const hit = physics.castRay(aimRay(groundRay, from, down.copy(up).negate()), 30, true, undefined, undefined, walker.collider, undefined, plants.isNotPlant);
+    const hit = castGround(from, down.copy(up).negate(), 30, walker.collider);
     if (hit) out.copy(from).addScaledVector(down, hit.timeOfImpact);
     return hit !== null;
   }, audio);
@@ -77,7 +84,7 @@ export function createSoldier(
   });
 
   const look = new Euler(0, 0, 0, 'YXZ'), turn = new Quaternion();
-  const eye = new Vector3(), tip = new Vector3(), muzzle = new Vector3(), guide = new Vector3();
+  const tip = new Vector3(), muzzle = new Vector3(), guide = new Vector3();
 
   const isAimingNow = (): boolean => !isAbove() && !walker.landing.isDown && input.isAiming()
     && arsenal.switching === 0 && arsenal.magazines[arsenal.current].reloading === 0;
@@ -124,8 +131,6 @@ export function createSoldier(
       if (isGuiding) sight(eye, camera.quaternion, WEAPONS.launcher.range, walker.collider, guide);
       rockets.update(seconds, walker.collider, isGuiding ? guide : null);
       meter.stop('tick.projectiles', at);
-      const detonation = rockets.takeDetonation();
-      if (detonation) startShake(shake, detonation.distanceTo(eye));
       input.endTick();
     },
     /** what is seen and heard, `blend` of the way from the tick before to the latest one */

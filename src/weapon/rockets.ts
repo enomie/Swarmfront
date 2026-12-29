@@ -29,17 +29,7 @@ export function createRockets(
   const fly = createFlight(rapier, world, plants);
   const target = new Vector3(), direction = new Vector3();
   const sight = createSight(rapier, world);
-  /** where the last rocket went off, until it is collected */
-  let detonation: Vector3 | null = null;
-  const where = new Vector3();
-
   return {
-    /** the point of a new explosion, once */
-    takeDetonation(): Vector3 | null {
-      const point = detonation;
-      detonation = null;
-      return point;
-    },
     /** `muzzle` leads from the eye to the launcher tip, in world directions */
     fire(eye: Vector3, aim: Quaternion, shooter: RAPIER.Collider, muzzle: Vector3, isGuided: boolean): void {
       // aim at what is under the crosshair, start at the tube
@@ -68,7 +58,6 @@ export function createRockets(
         witness.flew(index, position, direction);
         if (!wood && !hit && rocket.travelled <= WEAPONS.launcher.range) return;
         rocket.isFlying = false;
-        detonation = where.copy(position);
         witness.exploded(index, position, normal);
         impacts.explosion(position, normal, wood ? 'wood' : hit?.collider ?? null);
       });

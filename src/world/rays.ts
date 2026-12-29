@@ -36,3 +36,11 @@ export function createRockCheck(rapier: typeof RAPIER, world: RAPIER.World, isNo
   return (eye: Point, up: Point, soldier: RAPIER.Collider): boolean =>
     world.castRay(aimRay(ray, eye, up), COVER_RANGE, true, undefined, undefined, soldier, undefined, isNotPlant) !== null;
 }
+
+/** What lies below `from` along `down`, plants not counted; null if there is nothing within `reach`. */
+export function createGroundCast(rapier: typeof RAPIER, world: RAPIER.World, isNotPlant: (collider: RAPIER.Collider) => boolean) {
+  const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+  return (from: Point, down: Point, reach: number, except?: RAPIER.Collider): RAPIER.RayIntersection | null => world.castRayAndGetNormal(
+    aimRay(ray, from, down), reach, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, except, undefined, isNotPlant,
+  );
+}

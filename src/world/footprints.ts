@@ -136,10 +136,9 @@ export function createFootprints(
         if (!hit) continue;
         const { x: nx, y: ny, z: nz } = hit.normal;
         const { x, y, z } = from.addScaledVector(down, hit.timeOfImpact);
-        const level = -normal.set(nx, ny, nz).dot(down);
         log.add({
           x, y, z, nx, ny, nz, yaw, scale: foot.scale,
-          sky: skyAt(x, y, z, nx, ny, nz), isSoft: surfaceKind(level, isBoulder(hit.collider)) === 'sand',
+          sky: skyAt(x, y, z, nx, ny, nz), isSoft: surfaceKind(from, hit.normal, isBoulder(hit.collider)) === 'sand',
         });
       }
     },
