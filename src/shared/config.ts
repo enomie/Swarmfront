@@ -34,6 +34,8 @@ export const BLAST = {
   craterRoughness: 0.35,
   /** the hole of a shot; the ground is smoothed after blasting, which fills a much smaller one up again */
   shotRadius: 2,
+  /** how far behind the face that was hit its middle lies */
+  shotSink: 1,
   /** radius of the dark mark of a shot */
   markRadius: 0.25,
 } as const;

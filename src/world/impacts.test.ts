@@ -13,6 +13,7 @@ beforeAll(async () => {
 
 const UP = new Vector3(0, 1, 0);
 const DOWN = new Vector3(0, -1, 0);
+const GRAZING = new Vector3(1, -0.2, 0).normalize();
 const at = new Vector3(0, 0, 0);
 
 /** impacts whose dust clouds are only noted */
@@ -35,7 +36,9 @@ describe('a shot digs', () => {
     const audio = { playAt: () => null } as unknown as Audio;
     const impacts = createImpacts(RAPIER, world, dust, blasts, audio, () => isBoulder);
     const target = world.createCollider(RAPIER.ColliderDesc.ball(1));
-    return { blasts, shoot: (x: number) => impacts.bullet(new Vector3(x, 0, 0), UP, DOWN, 1, target) };
+    /** the holes ordered so far are in the ground now */
+    const rebuild = () => impacts.reshape([...blasts.craters], []);
+    return { blasts, rebuild, shoot: (x: number) => impacts.bullet(new Vector3(x, 0, 0), UP, GRAZING, 1, target) };
   };
 
   it('a hole into the ground, smaller than that of a rocket', () => {
@@ -46,6 +49,13 @@ describe('a shot digs', () => {
     expect(BLAST.shotRadius).toBeGreaterThanOrEqual(1);
   });
 
+  it('around a point behind the face that was hit, or smoothing would fill the floor up again', () => {
+    const { blasts, shoot } = digging(false);
+    shoot(0);
+    // straight into the face, however flat the shot comes in
+    expect(blasts.craters[0]!.y).toBeCloseTo(-BLAST.shotSink);
+  });
+
   it('nothing new while the hole there is already ordered, and on into its new face afterwards', () => {
     const { blasts, shoot } = digging(false);
     shoot(0);
@@ -53,6 +63,15 @@ describe('a shot digs', () => {
     expect(blasts.craters).toHaveLength(1);
     shoot(BLAST.shotRadius);
     expect(blasts.craters).toHaveLength(2);
+  });
+
+  it('again at the same spot, as often as the ground there has been rebuilt', () => {
+    const { blasts, shoot, rebuild } = digging(false);
+    for (let i = 0; i < 4; i++) {
+      shoot(0);
+      rebuild();
+    }
+    expect(blasts.craters).toHaveLength(4);
   });
 
   it('nothing into a boulder', () => {

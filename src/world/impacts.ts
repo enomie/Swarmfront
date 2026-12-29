@@ -57,12 +57,18 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
     audio.playAt('impactRock', point);
     cloud(point, normal, power, color, opacity);
   };
-  /** a hole already ordered at this spot takes further shots, until the ground is rebuilt and they reach its back */
-  const dig = (point: Vector3): void => {
+  /** holes of shots that are not in the ground yet */
+  const pending = new Set<Crater>();
+  const centre = new Vector3();
+  /** a hole ordered at this spot takes further shots, until it is in the ground and they reach its back */
+  const dig = (point: Vector3, normal: Vector3): void => {
     if (!blasts) return;
+    centre.copy(point).addScaledVector(normal, -BLAST.shotSink);
     const near = BLAST.shotRadius / 2;
-    if (blasts.craters.some((old) => Math.hypot(old.x - point.x, old.y - point.y, old.z - point.z) < near)) return;
-    blasts.add({ kind: 'crater', x: point.x, y: point.y, z: point.z, radius: BLAST.shotRadius, isShot: true });
+    for (const old of pending) if (Math.hypot(old.x - centre.x, old.y - centre.y, old.z - centre.z) < near) return;
+    const crater: Crater = { kind: 'crater', x: centre.x, y: centre.y, z: centre.z, radius: BLAST.shotRadius, isShot: true };
+    blasts.add(crater);
+    pending.add(crater);
   };
   const bounce = new Vector3(), upward = new Vector3(), up = new Vector3();
 
@@ -72,7 +78,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
     bullet(point: Vector3, normal: Vector3, incoming: Vector3, power: number, target: RAPIER.Collider): void {
       // a boulder takes only the mark
       const isHard = isBoulder(target);
-      if (!isHard) dig(point);
+      if (!isHard) dig(point, normal);
       const isSand = surfaceKind(normal.dot(upAt(point, up)), isHard) === 'sand';
       fire.burst(point, normal, power);
       audio.playAt(isSand ? 'impactSand' : 'impactRock', point);
@@ -149,6 +155,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
         particles.wake(position, reach * 1.3);
       }
       for (const crater of craters) {
+        pending.delete(crater);
         cover.reveal(crater);
         const reach = crater.radius + BLAST.craterRoughness;
         holes.reshape(crater, reach);
