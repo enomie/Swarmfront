@@ -23,7 +23,7 @@ const setUp = () => {
   const dust = { puff: ({ color }: { color: Color }) => colors.push(color.clone()) } as unknown as Dust;
   const sounds: string[] = [];
   const audio = { playAt: (name: string) => (sounds.push(name), null) } as unknown as Audio;
-  const impacts = createImpacts(RAPIER, world, dust, null, audio, () => true);
+  const impacts = createImpacts(RAPIER, world, dust, createBlastLog(), audio, () => true);
   const rock = world.createCollider(RAPIER.ColliderDesc.ball(1));
   return { impacts, colors, rock, sounds };
 };

@@ -3,8 +3,6 @@ import type { VoiceName } from '../audio/vendor/kit/engine.js';
 /** app-wide settings */
 export const SEED = 1337;
 
-/** edge length of a chunk in meters (one density cell is one meter) */
-export const CHUNK_SIZE = 32;
 /** how far the ground of the planet is seen from near the ground, in meters */
 export const VIEW_DISTANCE = 500;
 /**
@@ -38,12 +36,12 @@ export const BLAST = {
  */
 export const PLANT_FAR = { from: 90, tree: VIEW_DISTANCE, sprout: 350 } as const;
 
-/** plants: lengths in meters, ranges in chunks */
+/** plants, lengths in meters */
 export const PLANT = {
-  /** places tried per chunk, and the part of them that gets one */
+  /** places tried per cell, and the part of them that gets one */
   places: 8,
   share: 0.4 / 3,
-  /** part of the chunks with a tree, and what it keeps free */
+  /** part of the cells with a tree, and what it keeps free */
   treeShare: 0.12,
   treeRoom: 7,
   /** ground at least this level */
@@ -63,8 +61,6 @@ export const PLANT = {
   splinterColor: 0xc99c69,
   /** grown forms of each species */
   variants: 3,
-  /** chunks around the viewer whose plants are drawn */
-  range: 7,
   salt: 9000,
 } as const;
 
@@ -170,9 +166,8 @@ export const FOOTPRINT = {
   landingScale: 1.15,
   /** most prints drawn at once; all are remembered */
   drawn: 4000,
-  /** chunks this close carry real dents, and lose them beyond `releaseRange` */
+  /** prints this close are pressed into the ground */
   pressRange: 12,
-  releaseRange: 20,
   /** dents pressed per frame, so coming back to a trampled place does not stall */
   pressPerFrame: 1,
   /** farther prints are not drawn */

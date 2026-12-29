@@ -75,7 +75,7 @@ export function carve(
   for (const crater of craters) {
     const reach = crater.radius + BLAST.craterRoughness;
     const dx = x - crater.x, dy = y - crater.y, dz = z - crater.z;
-    // cheap rejection, this runs for every sample of a chunk
+    // cheap rejection, this runs for every sample of a block
     if (dx > reach + value || -dx > reach + value || dz > reach + value || -dz > reach + value) continue;
     const rough = noise3(x / 1.6, y / 1.6, z / 1.6, SEED + 30) * BLAST.craterRoughness;
     value = Math.min(value, Math.hypot(dx, dy, dz) - crater.radius - rough);

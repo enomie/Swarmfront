@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { CHUNK_SIZE, PLANT } from '../shared/config';
+import { PLANT } from '../shared/config';
 import type { PlantSpot } from '../world/plant-spot';
 import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from '../world/plant-species';
 import { diceOf, type Cell } from './cells';
@@ -8,7 +8,7 @@ import { surfacePlace } from './surface-place';
 const TREES = PLANT_SPECIES_NAMES.filter((name) => PLANT_SPECIES[name].isTree);
 const SPROUTS = PLANT_SPECIES_NAMES.filter((name) => !PLANT_SPECIES[name].isTree);
 /** edge of a cell of plants */
-export const PLANT_CELL = CHUNK_SIZE;
+export const PLANT_CELL = 32;
 /** other salts than the boulders use, so plants do not follow them */
 const SALT = PLANT.salt;
 

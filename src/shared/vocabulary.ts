@@ -3,7 +3,6 @@
 
 /** Domain terms. Key = canonical code name, value = meaning. */
 export const TERMS = {
-  chunk: 'A square column of terrain, meshed and loaded as one unit. Not: tile, sector; a block is a cube of the ground.',
   density: 'Signed field of the terrain: positive is rock, negative is air. Not: sdf, voxelValue.',
   cave: 'Hollow space inside rock. Not: cavern, hole.',
   tunnel: 'Elongated cave that can be walked through.',

@@ -4,7 +4,8 @@ import { meter } from '../measure/vendor/meter';
 import type { BlastLog, Crater } from '../terrain/blasts';
 import { FINE_STEP } from './blasted-density';
 import { blockKey, distanceTo, planetBlocks, urgency, type Block } from './blocks';
-import type { BlockMesh, Kept } from './block-mesh';
+import type { BlockMesh } from '../terrain/block-mesh-data';
+import type { Kept } from './block-mesh';
 import type { Position } from './density';
 import type { BlockJob } from './planet-worker';
 

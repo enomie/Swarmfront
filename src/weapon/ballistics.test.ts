@@ -4,7 +4,7 @@ import { advance, steer } from './ballistics';
 
 const fly = (frames: number): { position: Vector3; velocity: Vector3 } => {
   const position = new Vector3(), velocity = new Vector3(100, 0, 0), step = new Vector3();
-  for (let i = 0; i < frames; i++) position.add(advance(step, velocity, 10, 1 / frames));
+  for (let i = 0; i < frames; i++) position.add(advance(step, velocity, 10, 1 / frames, new Vector3(0, 1, 0)));
   return { position, velocity };
 };
 

@@ -1,17 +1,9 @@
 import type { Crater } from '../terrain/blasts';
 import type { Density, Position } from './density';
+import type { BlockMesh } from '../terrain/block-mesh-data';
 import { removeFloating } from './remove-floating';
 import { resample, sampleBlock, sampleCube } from './sample-block';
 import { netSurface, PAD } from '../terrain/surface-nets';
-
-export interface BlockMesh {
-  positions: Float32Array;
-  /** pointing into the air */
-  normals: Float32Array;
-  indices: Uint32Array;
-  /** share of the sky each vertex sees */
-  sky?: Float32Array;
-}
 
 /** what is kept of a block, so that blasting it does not compute all of it again */
 export interface Kept {

@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { CHUNK_SIZE } from '../shared/config';
 import { carve, createBlastLog, isBlasted, type Crater, type Dent } from './blasts';
 import { createDenter, sinkIntoDents } from './dents';
-import type { ChunkMesh } from './chunk-mesh';
+import type { BlockMesh } from './block-mesh-data';
 import { netSurface, PAD } from './surface-nets';
 
 const crater = (x: number, y: number, z: number): Crater => ({ kind: 'crater', x, y, z, radius: 2.2 });
+/** edge of the square pieces meshed here */
+const CHUNK_SIZE = 32;
 /** flat ground at height 8 */
 const flat = (_x: number, y: number): number => 8 - y;
 const dent = (x: number, z: number): Dent => ({ kind: 'dent', x, y: 8, z, radius: 0.08, depth: 0.04, nx: 0, ny: 1, nz: 0 });
 
 /** the mesh of a field on one chunk */
-function meshChunk(chunkX: number, _chunkZ: number, field: (x: number, y: number) => number): ChunkMesh {
+function meshChunk(chunkX: number, _chunkZ: number, field: (x: number, y: number) => number): BlockMesh {
   const wide = CHUNK_SIZE + PAD * 2 + 1, high = 16;
   const samples = new Float32Array(wide * high * wide);
   for (let k = 0; k < wide; k++) {
@@ -26,10 +27,10 @@ function meshChunk(chunkX: number, _chunkZ: number, field: (x: number, y: number
   return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices) };
 }
 
-const dentMesh = (mesh: ChunkMesh, dents: Dent[]): ChunkMesh => createDenter(mesh)(dents);
+const dentMesh = (mesh: BlockMesh, dents: Dent[]): BlockMesh => createDenter(mesh)(dents);
 
 /** edges used by one triangle only, away from the outer rim of the given chunks */
-function openEdges(meshes: ChunkMesh[], isInside: (x: number, z: number) => boolean): number {
+function openEdges(meshes: BlockMesh[], isInside: (x: number, z: number) => boolean): number {
   const uses = new Map<string, number>();
   for (const { positions, indices } of meshes) {
     const key = (i: number): string => [positions[i * 3]!, positions[i * 3 + 1]!, positions[i * 3 + 2]!].map((v) => v.toFixed(3)).join(' ');
@@ -92,7 +93,7 @@ describe('dents', () => {
 
   it('keeps the surface closed, also across chunks', () => {
     const dents = [dent(CHUNK_SIZE - 0.02, 16.5), dent(CHUNK_SIZE + 0.05, 16.52)];
-    const meshes = [0, 1].map((x): ChunkMesh => dentMesh(meshChunk(x, 0, flat), dents));
+    const meshes = [0, 1].map((x): BlockMesh => dentMesh(meshChunk(x, 0, flat), dents));
     expect(openEdges(meshes, (x, z) => Math.abs(x - CHUNK_SIZE) < 4 && z > 2 && z < CHUNK_SIZE - 2)).toBe(0);
   });
 
@@ -100,7 +101,7 @@ describe('dents', () => {
     const [a, b] = [dent(at.x, at.z), dent(at.x + 0.05, at.z)];
     const ground = meshChunk(0, 0, flat);
     // only the numbering of the vertices may differ
-    const points = ({ positions }: ChunkMesh): string[] =>
+    const points = ({ positions }: BlockMesh): string[] =>
       Array.from({ length: positions.length / 3 }, (_, i) => [0, 1, 2].map((n) => positions[i * 3 + n]!.toFixed(3)).join(' ')).sort();
     expect(points(dentMesh(dentMesh(ground, [a]), [b]))).toEqual(points(dentMesh(ground, [a, b])));
   });

@@ -64,15 +64,15 @@ export function createPlantCells(plants: Plants) {
           const key = open[i]!.join();
           const spots = found.get(key) ?? placeCell(open[i]!, isBoulderNear);
           found.set(key, spots);
-          plants.add(key, 0, 0, spots, craters);
+          plants.add(key, spots, craters);
           const [x, y, z] = open[i]!.map((v) => (v + 0.5) * PLANT_CELL);
           shown.set(key, new Vector3(x, y, z));
           version++;
           open.splice(i, 1);
         }
       }
-      plants.update(0, 0, seconds);
-      if (isBare) plants.finish(0, 0);
+      plants.update(seconds);
+      if (isBare) plants.finish();
     },
     /** makes the plants around the viewer solid for the physics, and those left behind not */
     solidify(viewer: Vector3): void {

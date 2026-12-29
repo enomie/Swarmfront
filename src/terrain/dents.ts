@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { frameAt, upAt } from '../shared/up';
 import type { Dent } from './blasts';
 import { shoeProfile } from './shoe';
-import type { ChunkMesh } from './chunk-mesh';
+import type { BlockMesh } from './block-mesh-data';
 import { clamp } from '../shared/math';
 
 /** a dent only moves surfaces that face roughly the same way, never the far side of a thin wall */
@@ -69,11 +69,11 @@ export function sinkIntoDents(point: Point, dents: readonly Dent[]): void {
 /**
  * Refines the triangles around each dent and presses them in. Applying dents one after another
  * gives the same mesh as applying them at once. Edges are split by a rule that only looks at the
- * edge itself, so neighbouring triangles and chunks stay closed.
+ * edge itself, so neighbouring triangles and blocks stay closed.
  *
  * Keeps the refined mesh and its lookup, so a further dent costs only what lies around it.
  */
-export function createDenter(mesh: ChunkMesh) {
+export function createDenter(mesh: BlockMesh) {
   const positions = Array.from(mesh.positions);
   const normals = Array.from(mesh.normals);
   const indices = Array.from(mesh.indices);
@@ -231,7 +231,7 @@ export function createDenter(mesh: ChunkMesh) {
     }
   };
 
-  return (dents: readonly Dent[]): ChunkMesh => {
+  return (dents: readonly Dent[]): BlockMesh => {
     for (const dent of dents) press(dent);
     return {
       positions: new Float32Array(positions),

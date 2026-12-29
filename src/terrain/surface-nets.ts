@@ -114,7 +114,7 @@ export function netSurface({ samples, size, stride, origin, step, from, to }: Sa
 
   /**
    * Normal of the faces around a cell's vertex, pointing into the air. It includes faces of the
-   * neighbour chunk, so both sides of a seam are shaded alike.
+   * neighbour block, so both sides of a seam are shaded alike.
    */
   const addNormal = (cell: number): void => {
     let x = 0, y = 0, z = 0;

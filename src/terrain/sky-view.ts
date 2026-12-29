@@ -28,13 +28,13 @@ const DIRECTIONS: readonly (readonly [number, number, number])[] = [
 export function skyView(
   x: number, y: number, z: number, nx: number, ny: number, nz: number,
   isRock: (x: number, y: number, z: number) => boolean,
-  /** turns the up of flat ground into that of the place */
-  turn?: Quaternion,
+  /** turns the y axis into the up of the place */
+  turn: Quaternion,
 ): number {
   const px = x + nx * OFF_SURFACE, py = y + ny * OFF_SURFACE, pz = z + nz * OFF_SURFACE;
   let free = 0, total = 0;
   for (const way of DIRECTIONS) {
-    const [dx, dy, dz] = turn ? direction.set(...way).applyQuaternion(turn).toArray() : way;
+    const [dx, dy, dz] = direction.set(...way).applyQuaternion(turn).toArray();
     const weight = dx * nx + dy * ny + dz * nz + 0.15;
     if (weight <= 0) continue;
     total += weight;

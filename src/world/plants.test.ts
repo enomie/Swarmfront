@@ -23,7 +23,7 @@ describe('plants', () => {
     const plants = createPlants(RAPIER, world, planetRock);
     const [spot] = spots() as [PlantSpot];
     const load = (): void => {
-      plants.add('tree', x, z, spots(), []);
+      plants.add('tree', spots(), []);
       plants.setSolid('tree', true);
       world.step();
     };
@@ -32,7 +32,7 @@ describe('plants', () => {
     const stem = spot.position.clone().add(new Vector3(0, 0.8, 0));
     const isSolid = (point: Vector3): boolean => world.projectPoint(point, true)?.isInside ?? false;
     const run = (seconds: number): void => {
-      for (let time = 0; time < seconds; time += 1 / 30) plants.update(x, z, 1 / 30);
+      for (let time = 0; time < seconds; time += 1 / 30) plants.update(1 / 30);
       world.step();
     };
     const shoot = () => plants.hit(stem.clone().add(new Vector3(8, 0, 0)), new Vector3(-1, 0, 0), 20);
@@ -74,7 +74,7 @@ describe('plants', () => {
     expect(balls().length).toBeLessThan(before.length);
   });
 
-  it('breaks under enough shots and stays broken when the chunk comes back', () => {
+  it('breaks under enough shots and stays broken when its patch comes back', () => {
     const { world, plants, load, stem, isSolid, shoot, run } = create();
     // some wood well above the foot, where the soldier's shot can still reach
     const high = stem.clone().add(new Vector3(8, 3.5, 0));
@@ -136,12 +136,12 @@ describe('plants', () => {
     const { plants } = create();
     expect(plants.isDrawn('tree')).toBe(false);
     const before = plants.fieldsShown;
-    plants.finish(x, z);
+    plants.finish();
     expect(plants.isDrawn('tree')).toBe(true);
     expect(plants.fieldsShown).toBeGreaterThan(before);
     // loaded anew: the field on show does not have it yet
     plants.remove('tree');
-    plants.add('tree', x, z, spots(), []);
+    plants.add('tree', spots(), []);
     expect(plants.isDrawn('tree')).toBe(false);
   });
 });

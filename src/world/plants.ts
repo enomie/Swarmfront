@@ -45,7 +45,7 @@ const ORIGIN = new Vector3(), UP = new Vector3(0, 1, 0);
 export const reaches = (position: Vector3, crater: Crater): boolean =>
   Math.hypot(position.x - crater.x, position.y - crater.y, position.z - crater.z) < crater.radius + PLANT.room / 2;
 
-/** a plant of a chunk */
+/** a plant of a patch */
 interface Tree {
   spot: PlantSpot;
   /** of its foot, in plant space */
@@ -57,8 +57,6 @@ interface Tree {
 }
 
 interface Patch {
-  x: number;
-  z: number;
   trees: Tree[];
   isSolid: boolean;
   /** around all its trees, for quick misses; worked out when first asked for after a change */
@@ -86,9 +84,9 @@ export interface PlantStrike {
 }
 
 /**
- * The plants of all chunks. Those near the viewer share one plant field, so their number costs no draw calls. A change
+ * The plants of all patches. Those near the viewer share one plant field, so their number costs no draw calls. A change
  * builds the next field over several frames while the old one stays; meanwhile the changed plant is drawn on its own.
- * Damage is kept for the whole match, so it survives the reloading of chunks.
+ * Damage is kept for the whole match, so it survives the reloading of patches.
  *
  * Plants grow, break and fall with +y as up, in plant space. On flat ground that is the world itself; on a planet it
  * is laid against the ground around the viewer and laid anew after a long way (`recenter`).
@@ -114,7 +112,6 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
   let building: ReturnType<typeof plantFieldSteps> | null = null;
   let builds = 0;
   let isDirty = false;
-  let drawnX = 0, drawnZ = 0;
   /** changed since the drawn field was begun: not to be shown by it, until the build of this number */
   const hidden = new Map<object, number>();
   /** plants drawn on their own until a field that has them is shown */
@@ -146,7 +143,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
   /** fruits burst since the drawn field was begun, hidden again in the field of this build */
   let burstOrgans: { key: object; organ: PlantOrgan; until: number }[] = [];
   const burstAt = new Vector3(), juiceColor = new Color();
-  /** shots the fruits have taken, by tree and node, so they count on when a chunk comes back */
+  /** shots the fruits have taken, by tree and node, so they count on when its patch comes back */
   const fruitShots = new Map<string, number>();
 
   const splash = (organs: readonly PlantOrgan[], along?: Vector3): void => {
@@ -337,16 +334,13 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
     if (next) root.add(next.object);
   };
 
-  const rebuild = (centerX: number, centerZ: number): void => {
+  const rebuild = (): void => {
     isDirty = false;
-    drawnX = centerX;
-    drawnZ = centerZ;
     builds++;
     const list: FieldPlant[] = [];
     buildingKeys = [];
     buildingPatches = new Set(patches.values());
-    for (const { x, z, trees } of patches.values()) {
-      if (Math.max(Math.abs(x - centerX), Math.abs(z - centerZ)) > PLANT.range) continue;
+    for (const { trees } of patches.values()) {
       for (const tree of trees) {
         const { plant, pieces } = tree.wreck;
         if (plant) {
@@ -365,8 +359,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
 
   const axis = new Line3(), onAxis = new Vector3(), end = new Vector3();
 
-  /** `x` and `z` are those of a chunk; only flat ground is drawn by their distance */
-  function add(key: string, x: number, z: number, spots: readonly PlantSpot[], craters: readonly Crater[]): void {
+  function add(key: string, spots: readonly PlantSpot[], craters: readonly Crater[]): void {
     const trees = spots.flatMap((spot): Tree[] => {
       const foot = toLocal(spot.position);
       let wreck = wrecks.get(spot.id);
@@ -378,7 +371,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
       }
       return [{ spot, foot, wreck, bounds: boundsOf(wreck), colliders: [] }];
     });
-    patches.set(key, { x, z, trees, isSolid: false, bounds: null });
+    patches.set(key, { trees, isSolid: false, bounds: null });
     isDirty = true;
   }
 
@@ -529,7 +522,7 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
       burstOrgans = [];
       show(null, [], new Set());
     },
-    update(centerX: number, centerZ: number, seconds: number): void {
+    update(seconds: number): void {
       for (const one of falling) {
         one.wait -= seconds;
         if (one.wait > 0) continue;
@@ -541,15 +534,15 @@ export function createPlants(rapier: typeof RAPIER, world: RAPIER.World, rock: R
       }
       splinters.update(seconds);
       juice.update(seconds);
-      if (!building && (isDirty || centerX !== drawnX || centerZ !== drawnZ)) rebuild(centerX, centerZ);
+      if (!building && isDirty) rebuild();
       const step = building?.next();
       if (!step?.done) return;
       building = null;
       show(step.value, buildingKeys, buildingPatches);
     },
     /** builds what is still to be drawn at once */
-    finish(centerX: number, centerZ: number): void {
-      do this.update(centerX, centerZ, 0);
+    finish(): void {
+      do this.update(0);
       while (building);
     },
   };

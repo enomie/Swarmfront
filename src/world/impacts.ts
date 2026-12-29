@@ -21,15 +21,14 @@ const SPOTS = 32;
 const RICOCHETS = ['ricochetHigh1', 'ricochetHigh2', 'ricochetLow1', 'ricochetLow2', 'ricochetBuzz'];
 
 /** What shots and explosions leave behind, depending on sand or rock. */
-export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, blasts: BlastLog | null, audio: Audio, isBoulder: (collider: RAPIER.Collider) => boolean) {
+export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, blasts: BlastLog, audio: Audio, isBoulder: (collider: RAPIER.Collider) => boolean) {
   const root = new Group();
   const particles = createParticles(rapier, world);
   const sink = (point: Vector3): void => {
-    if (!blasts) return;
     sinkIntoDents(point, blasts.dentsAt(point));
   };
   // fine enough to follow a dent
-  const blastCount = (): number => blasts?.all.length ?? 0;
+  const blastCount = (): number => blasts.all.length;
   const holes = createDecals(rapier, world, 80, 8, 14, sink, blastCount);
   const scorches = createDecals(rapier, world, 8, 10, 30, sink, blastCount);
   const fire = createFire();
@@ -62,7 +61,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
   /** every hole in the ground is made here: ordered, and hidden by dust until the ground is rebuilt */
   const blast = (point: Vector3, normal: Vector3, radius: number, isShot?: boolean): void => {
     const crater: Crater = { kind: 'crater', x: point.x, y: point.y, z: point.z, radius, ...(isShot && { isShot }) };
-    blasts!.add(crater);
+    blasts.add(crater);
     cover.hide(crater, normal);
   };
   /** spots that shots have hit, but not often enough for a hole */
@@ -70,7 +69,6 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
   const centre = new Vector3();
   /** `shots` hits on one spot make a hole */
   const dig = (point: Vector3, normal: Vector3, shots: number): void => {
-    if (!blasts) return;
     let spot = spots.find((old) => old.at.distanceTo(point) < BLAST.shotSpot);
     if (!spot) {
       spots.push((spot = { at: point.clone(), hits: 0 }));
@@ -135,9 +133,8 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       upAt(point, up);
       const isSand = surfaceKind(point, normal, isOnBoulder || isOnWood) === 'sand';
       const ground = isSand ? DUST_SAND : ROCK_DUST;
-      // without a blast log the ground stays whole
-      const radius = isHit && blasts ? BLAST.craterRadius : 0;
-      if (isHit && blasts) blast(point, normal, radius);
+      const radius = isHit ? BLAST.craterRadius : 0;
+      if (isHit) blast(point, normal, radius);
       fire.explode(point, normal, radius);
       audio.playAt('rocketExplosion', point);
       // only a little dust, the flames are the show

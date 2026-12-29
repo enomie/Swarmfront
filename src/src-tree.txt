@@ -272,7 +272,7 @@ src/
 ├── terrain/
 │   ├── blasts.test.ts
 │   ├── blasts.ts
-│   ├── chunk-mesh.ts
+│   ├── block-mesh-data.ts
 │   ├── dents.ts
 │   ├── footprint-dent.test.ts
 │   ├── noise.ts

@@ -13,7 +13,7 @@ Kinds, shapes, colors and how many shots a fruit takes: `src/world/plant-species
 - Shots and rockets take out the hit part; what was above falls. A blast breaks or fells the plants it reaches and blows away low growth whose ground it takes.
 - Fruits burst into juice that lands on the terrain.
 - Thick wood is solid, thin wood is walked through; the fruits of the great tree carry a soldier.
-- Damage is kept for the match and survives the reloading of chunks.
+- Damage is kept for the match and survives the reloading of patches.
 
 ## Distance
 
