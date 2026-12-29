@@ -12,7 +12,7 @@ const TAPS = Array.from({ length: 12 }, (_, i) => {
 });
 
 /** Where the glass lies on the screen: middle from the top left, `radius` in screen heights. */
-export function glassOnScreen(lens: Optic['lens'], camera: PerspectiveCamera, at: Vector2): number {
+function glassOnScreen(lens: Optic['lens'], camera: PerspectiveCamera, at: Vector2): number {
   lens.group.updateWorldMatrix(true, false);
   const middle = new Vector3().setFromMatrixPosition(lens.group.matrixWorld);
   const slope = halfSlope(camera.fov) * -middle.z;

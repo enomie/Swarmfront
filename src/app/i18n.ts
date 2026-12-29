@@ -4,7 +4,7 @@ import en from './locales/en.json';
 export type TextKey = keyof typeof en;
 export type Locale = 'en' | 'de';
 
-export const LOCALES: Record<Locale, Record<TextKey, string>> = { en, de };
+const LOCALES: Record<Locale, Record<TextKey, string>> = { en, de };
 
 const STORAGE_KEY = 'locale';
 const listeners: (() => void)[] = [];

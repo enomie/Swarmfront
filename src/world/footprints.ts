@@ -18,7 +18,7 @@ interface FootPlacement {
 }
 
 /** Where the soles touch down: one foot for a step, both for a landing. */
-export function footPlacements(x: number, z: number, yaw: number, footfall: 'step' | 'land', isLeft: boolean): FootPlacement[] {
+function footPlacements(x: number, z: number, yaw: number, footfall: 'step' | 'land', isLeft: boolean): FootPlacement[] {
   const isLanding = footfall === 'land';
   const feet = isLanding ? [true, false] : [isLeft];
   return feet.map((left) => {

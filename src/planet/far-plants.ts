@@ -23,7 +23,7 @@ const SINK_FROM = 150;
 const ground = new Quaternion(), spin = new Quaternion(), toViewer = new Vector3();
 
 /** how the picture of a plant stands: upright on the ground, its face towards the viewer */
-export function facePicture(position: Vector3, viewer: Vector3, out: Quaternion): Quaternion {
+function facePicture(position: Vector3, viewer: Vector3, out: Quaternion): Quaternion {
   out.setFromUnitVectors(Y_AXIS, toViewer.copy(position).normalize());
   toViewer.copy(viewer).sub(position).applyQuaternion(ground.copy(out).invert());
   return out.multiply(spin.setFromAxisAngle(Y_AXIS, Math.atan2(toViewer.x, toViewer.z)));
@@ -34,7 +34,7 @@ export const standing = (spots: PlantSpot[], craters: readonly Crater[]): PlantS
   spots.filter(({ position }) => !craters.some((crater) => reaches(position, crater)));
 
 /** whether a plant shows as a picture: far enough, near enough for its size, and not damaged */
-export function isSeenFar(
+function isSeenFar(
   { id, species, position }: PlantSpot, viewer: Vector3, isDamaged: (id: string) => boolean,
 ): boolean {
   const reach = PLANT_SPECIES[species].isTree ? PLANT_FAR.tree : PLANT_FAR.sprout;

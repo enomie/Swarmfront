@@ -4,7 +4,7 @@ import type { BenchmarkOptions as KitOptions, Scene } from '../measure/vendor/be
 import { MEASURE } from '../shared/config';
 import { openYaw, startPlace } from '../planet/start-place';
 
-export interface BenchmarkOptions extends KitOptions {
+interface BenchmarkOptions extends KitOptions {
   /** a view link (`#view=...`); without one the start of the match */
   view?: string;
   /** the soldier walks a circle, fires, or both; without it stands still */

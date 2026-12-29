@@ -10,7 +10,7 @@ interface Sway {
   wasGrounded: boolean;
 }
 
-export interface SwayInput {
+interface SwayInput {
   /** turn of the view since the last step */
   turnYaw: number;
   turnPitch: number;

@@ -87,7 +87,7 @@ function createCoreMaterial(): MeshBasicNodeMaterial {
 const TINTED_GLOW = 3;
 
 /** the flash in the color of what was hit */
-export const flashColorFor = (tint: Color): Color =>
+const flashColorFor = (tint: Color): Color =>
   tint.clone().multiplyScalar(TINTED_GLOW / Math.max(tint.r, tint.g, tint.b, 1e-3));
 
 export function createFire() {

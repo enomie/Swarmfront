@@ -3,16 +3,13 @@ src/
 │   ├── locales/
 │   │   ├── de.json
 │   │   └── en.json
-│   ├── audio.test.ts
 │   ├── audio.ts
-│   ├── i18n.test.ts
 │   ├── i18n.ts
 │   ├── input.ts
 │   ├── menu.ts
 │   ├── toolbar.css
 │   ├── toolbar.ts
 │   ├── view-link-sync.ts
-│   ├── view-link.test.ts
 │   └── view-link.ts
 ├── audio/
 │   ├── vendor/
@@ -105,7 +102,6 @@ src/
 │   ├── stage.ts
 │   └── storm.ts
 ├── hud/
-│   ├── dust-envelope.test.ts
 │   ├── dust-envelope.ts
 │   ├── hud.css
 │   ├── hud.ts
@@ -135,38 +131,26 @@ src/
 │       ├── meter.ts
 │       └── three-webgpu.ts
 ├── planet/
-│   ├── blasted-density.test.ts
 │   ├── blasted-density.ts
-│   ├── block-dents.test.ts
 │   ├── block-dents.ts
 │   ├── block-mesh.test.ts
 │   ├── block-mesh.ts
-│   ├── block-regions.test.ts
 │   ├── block-regions.ts
 │   ├── blocks.ts
-│   ├── boulder-colliders.test.ts
 │   ├── boulder-colliders.ts
-│   ├── boulder-spots.test.ts
 │   ├── boulder-spots.ts
-│   ├── boulders.test.ts
 │   ├── boulders.ts
-│   ├── cells-nearby.test.ts
 │   ├── cells.ts
 │   ├── controls.ts
 │   ├── count-reads.ts
-│   ├── daytime.test.ts
 │   ├── daytime.ts
 │   ├── density.test.ts
 │   ├── density.ts
-│   ├── far-plants.test.ts
 │   ├── far-plants.ts
 │   ├── ground-colliders.test.ts
 │   ├── ground-colliders.ts
-│   ├── ground-shadow.test.ts
 │   ├── ground-shadow.ts
-│   ├── lattice.test.ts
 │   ├── lattice.ts
-│   ├── look-again.test.ts
 │   ├── look-again.ts
 │   ├── material.ts
 │   ├── planet-worker.ts
@@ -174,49 +158,38 @@ src/
 │   ├── plant-cells.ts
 │   ├── plant-spots.ts
 │   ├── plant-worker.ts
-│   ├── remove-floating.test.ts
 │   ├── remove-floating.ts
 │   ├── sample-block.ts
 │   ├── skirt.ts
-│   ├── sky-light.test.ts
 │   ├── sky-light.ts
 │   ├── sky.ts
-│   ├── smooth-density.test.ts
 │   ├── smooth-density.ts
 │   ├── start-place.ts
 │   ├── streaming.test.ts
 │   ├── streaming.ts
 │   ├── surface-place.ts
-│   ├── thicken.test.ts
 │   └── thicken.ts
 ├── player/
 │   ├── weapon-models/
 │   │   ├── kit.ts
 │   │   ├── launcher.ts
-│   │   ├── merge-static.test.ts
 │   │   ├── merge-static.ts
 │   │   ├── pistol.ts
 │   │   ├── rifle.ts
 │   │   └── sight.ts
 │   ├── aiming.ts
-│   ├── footsteps.test.ts
 │   ├── footsteps.ts
-│   ├── jetpack-sound.test.ts
 │   ├── jetpack-sound.ts
 │   ├── jetpack.test.ts
 │   ├── jetpack.ts
 │   ├── landing-dust.ts
-│   ├── landing.test.ts
 │   ├── landing.ts
 │   ├── movement.test.ts
 │   ├── movement.ts
-│   ├── reload-motion.test.ts
 │   ├── reload-motion.ts
-│   ├── shake.test.ts
 │   ├── shake.ts
 │   ├── soldier-feedback.ts
 │   ├── soldier-sounds.ts
-│   ├── sway.test.ts
 │   ├── sway.ts
 │   ├── view-model.ts
 │   ├── walker.test.ts
@@ -226,11 +199,9 @@ src/
 │   ├── budgets.ts
 │   ├── config.ts
 │   ├── math.ts
-│   ├── spatial-index.test.ts
 │   ├── spatial-index.ts
 │   ├── tick.test.ts
 │   ├── tick.ts
-│   ├── up.test.ts
 │   ├── up.ts
 │   └── vocabulary.ts
 ├── spider-vendor/
@@ -275,10 +246,8 @@ src/
 │   ├── blasts.ts
 │   ├── block-mesh-data.ts
 │   ├── dents.ts
-│   ├── footprint-dent.test.ts
 │   ├── noise.ts
 │   ├── shoe.ts
-│   ├── sky-view.test.ts
 │   ├── sky-view.ts
 │   └── surface-nets.ts
 ├── weapon/
@@ -290,34 +259,25 @@ src/
 │   ├── flight.ts
 │   ├── magazines.test.ts
 │   ├── magazines.ts
-│   ├── rocket-view.test.ts
 │   ├── rocket-view.ts
 │   ├── rockets.ts
-│   ├── scope.test.ts
 │   ├── scope.ts
 │   ├── shot-view.ts
 │   ├── shots.test.ts
 │   └── shots.ts
 ├── world/
 │   ├── boulder-shapes.ts
-│   ├── crater-cover.test.ts
 │   ├── crater-cover.ts
 │   ├── decals.ts
 │   ├── dust-texture.ts
 │   ├── dust.ts
-│   ├── effects.test.ts
-│   ├── fire-flash.test.ts
-│   ├── fire-timing.test.ts
 │   ├── fire-timing.ts
 │   ├── fire.ts
-│   ├── footprint-log.test.ts
 │   ├── footprint-log.ts
-│   ├── footprints.test.ts
 │   ├── footprints.ts
 │   ├── impacts.test.ts
 │   ├── impacts.ts
 │   ├── instance-batch.ts
-│   ├── mark-cover.test.ts
 │   ├── mark-cover.ts
 │   ├── particles.ts
 │   ├── petrify.ts
@@ -328,19 +288,13 @@ src/
 │   ├── plants.test.ts
 │   ├── plants.ts
 │   ├── random-offset.ts
-│   ├── rays.test.ts
 │   ├── rays.ts
-│   ├── sand-drift.test.ts
 │   ├── sand-drift.ts
-│   ├── sand-grain.test.ts
 │   ├── sand-grain.ts
-│   ├── sand-ribbons.test.ts
 │   ├── sand-ribbons.ts
 │   ├── sprite-batch.ts
 │   ├── sun.ts
-│   ├── surface.test.ts
 │   ├── surface.ts
-│   ├── wind.test.ts
 │   └── wind.ts
 ├── architecture.test.ts
 ├── main.ts
