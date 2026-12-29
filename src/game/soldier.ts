@@ -36,7 +36,7 @@ export function createSoldier(
   input.look.yaw = yaw;
   input.look.pitch = link?.pitch ?? -0.08;
   const walker = createWalker(RAPIER, physics, input, isHard, planetFooting(start));
-  syncViewLink({ input, camera, walker, isFlying: () => false, setFlying: () => {}, clock: world.clock });
+  syncViewLink({ input, walker, clock: world.clock });
   let isLampOn = true;
 
   const viewModel = createViewModel();

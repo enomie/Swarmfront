@@ -73,7 +73,7 @@ export function sinkIntoDents(point: Point, dents: readonly Dent[]): void {
  *
  * Keeps the refined mesh and its lookup, so a further dent costs only what lies around it.
  */
-export function createDenter(mesh: ChunkMesh, originX: number, originZ: number) {
+export function createDenter(mesh: ChunkMesh) {
   const positions = Array.from(mesh.positions);
   const normals = Array.from(mesh.normals);
   const indices = Array.from(mesh.indices);
@@ -105,8 +105,7 @@ export function createDenter(mesh: ChunkMesh, originX: number, originZ: number) 
   for (let t = 0; t < indices.length / 3; t++) file(t);
 
   const press = (dent: Dent): void => {
-    const center = [dent.x - originX, dent.y, dent.z - originZ] as const;
-    const local: Dent = { ...dent, x: center[0], z: center[2] };
+    const center = [dent.x, dent.y, dent.z] as const;
     const nearby = (pad: number): Set<number> => {
       const found = new Set<number>();
       const range = dent.radius + pad;
@@ -195,15 +194,15 @@ export function createDenter(mesh: ChunkMesh, originX: number, originZ: number) 
         if (moved.has(v)) continue;
         moved.add(v);
         const x = positions[v * 3]!, y = positions[v * 3 + 1]!, z = positions[v * 3 + 2]!;
-        const u = rim(local, x, y, z);
+        const u = rim(dent, x, y, z);
         const facing = normals[v * 3]! * dent.nx + normals[v * 3 + 1]! * dent.ny + normals[v * 3 + 2]! * dent.nz;
-        if (facing < MIN_FACING || sinking(local, x, y, z) === 0) continue;
+        if (facing < MIN_FACING || sinking(dent, x, y, z) === 0) continue;
         const point = { x, y, z };
-        sinkIntoDents(point, [local]);
+        sinkIntoDents(point, [dent]);
         positions.splice(v * 3, 3, point.x, point.y, point.z);
 
         // the slope of the dent tilts the normal towards its middle
-        const dx = x - local.x, dy = y - local.y, dz = z - local.z;
+        const dx = x - dent.x, dy = y - dent.y, dz = z - dent.z;
         const along = dx * dent.nx + dy * dent.ny + dz * dent.nz;
         const out = [dx - along * dent.nx, dy - along * dent.ny, dz - along * dent.nz] as const;
         const distance = Math.hypot(...out);
@@ -211,13 +210,13 @@ export function createDenter(mesh: ChunkMesh, originX: number, originZ: number) 
         if (dent.shoe) {
           // the outline is no circle, so the slope is read from the profile itself
           const step = 0.02;
-          const { right, ahead } = shoeAxes(local, dent.shoe.yaw);
+          const { right, ahead } = shoeAxes(dent, dent.shoe.yaw);
           // copied, as reading the depth uses the same vectors
           const directions = [right.clone(), ahead.clone()];
           tilt = [0, 0, 0];
           for (const way of directions) {
-            const slope = (sinking(local, x + way.x * step, y + way.y * step, z + way.z * step)
-              - sinking(local, x - way.x * step, y - way.y * step, z - way.z * step)) / (2 * step);
+            const slope = (sinking(dent, x + way.x * step, y + way.y * step, z + way.z * step)
+              - sinking(dent, x - way.x * step, y - way.y * step, z - way.z * step)) / (2 * step);
             tilt = [tilt[0]! + way.x * slope, tilt[1]! + way.y * slope, tilt[2]! + way.z * slope];
           }
         } else {
@@ -241,9 +240,4 @@ export function createDenter(mesh: ChunkMesh, originX: number, originZ: number) 
       sky: sky && new Float32Array(sky),
     };
   };
-}
-
-export function dentMesh(mesh: ChunkMesh, originX: number, originZ: number, dents: readonly Dent[]): ChunkMesh {
-  if (dents.length === 0 || mesh.indices.length === 0) return mesh;
-  return createDenter(mesh, originX, originZ)(dents);
 }

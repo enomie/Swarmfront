@@ -5,13 +5,6 @@ export const SEED = 1337;
 
 /** edge length of a chunk in meters (one density cell is one meter) */
 export const CHUNK_SIZE = 32;
-/** chunks along each side of the square that is drawn with one mesh */
-export const REGION_SIZE = 3;
-export const MIN_Y = -32;
-export const MAX_Y = 64;
-
-/** chunks visible in every direction */
-export const VIEW_RADIUS = 7;
 /** how far the ground of the planet is seen from near the ground, in meters */
 export const VIEW_DISTANCE = 500;
 /**
@@ -24,7 +17,7 @@ export type LodGrading = keyof typeof LOD_GRADINGS;
 /** chunks around the viewer that get a physics collider */
 export const COLLIDER_RADIUS = 2;
 
-/** bottom layer that no blast removes, in meters above MIN_Y */
+/** bottom layer of the planet that no blast removes, in meters above the deepest ground */
 export const BEDROCK_HEIGHT = 2;
 
 /** holes in the terrain, in meters */
@@ -40,32 +33,6 @@ export const BLAST = {
   shotSpot: 1,
   /** radius of the dark mark of a shot */
   markRadius: 0.25,
-} as const;
-
-/** where the soldier starts; boulders keep this far off */
-export const SPAWN = { x: 0, z: 8, clearance: 5 } as const;
-
-/** groups of boulders, lengths in meters, ranges in chunks */
-export const BOULDER = {
-  /** places tried per chunk for a large one */
-  groups: 30,
-  /** part of the places that gets one, on open ground and at the foot of a wall */
-  openShare: 0.42,
-  wallShare: 0.8,
-  wallDistance: 7,
-  wallHeight: 4,
-  /** smallest and largest scale */
-  size: { block: [0.7, 4.2], slab: [0.8, 4], pillar: [0.8, 3.2], rubble: [0.12, 0.65] },
-  /** most extra rubble pieces around a large one */
-  rubble: 8,
-  /** part of the height that is under ground */
-  sunk: 0.22,
-  nearRange: 1,
-  rubbleRange: 2,
-  nearDetail: 5,
-  farDetail: 1,
-  nearCapacity: 3000,
-  farCapacity: 6000,
 } as const;
 
 /**
@@ -289,9 +256,6 @@ export const AIM = {
 } as const satisfies Record<WeaponId, { fov: number; sway: number }>;
 /** how fast a guided rocket turns, in radians per second */
 export const GUIDE_TURN_RATE = 2.2;
-
-export const FLY_SPEED = 14;
-export const FLY_BOOST = 3;
 
 /** the start fails if its preparation does not move on for this long */
 export const PREPARE_STALL_SECONDS = 60;

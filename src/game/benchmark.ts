@@ -30,7 +30,7 @@ export function createBenchmarkScene({ input, walker, clock, isAbove, setClouds 
     const time = clock.timeOfDay;
     const start = view ? null : startPlace();
     const link = view ?? formatViewLink({
-      x: start!.x, y: start!.y, z: start!.z, yaw: openYaw(start!), pitch: -0.08, isFlying: false, timeOfDay: MEASURE.timeOfDay,
+      x: start!.x, y: start!.y, z: start!.z, yaw: openYaw(start!), pitch: -0.08, timeOfDay: MEASURE.timeOfDay,
     });
     // the page follows its address, as for any view link
     location.hash = link;

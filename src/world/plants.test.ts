@@ -9,10 +9,10 @@ import { planetRock } from '../planet/material';
 import { createPlants } from './plants';
 
 /** where the group of the tests is looked at from */
-const x = 16, z = 16;
+const x = 16, z = 16, ground = 7000;
 /** a great tree and some low growth on flat ground */
 const spots = (): PlantSpot[] => (['greatTree', 'drySprout'] as const).map((species, i) => ({
-  id: species, species, variant: 0, position: new Vector3(x, 0, z + i * 12), turn: 4.7724,
+  id: species, species, variant: 0, position: new Vector3(x, ground, z + i * 12), turn: 4.7724,
 }));
 
 describe('plants', () => {

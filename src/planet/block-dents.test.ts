@@ -1,13 +1,11 @@
 import { Group, Mesh, PlaneGeometry, Vector3 } from 'three';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { makeWorldRound } from '../shared/up';
+import { describe, expect, it, vi } from 'vitest';
 import { createBlastLog } from '../terrain/blasts';
 import { createFootprintLog } from '../world/footprint-log';
 import { createBlockDents } from './block-dents';
 
 /** level ground on the side of the planet, where up is +x */
 function setUp() {
-  makeWorldRound();
   const mesh = new Mesh(new PlaneGeometry(4, 4, 4, 4).rotateY(Math.PI / 2).translate(1900, 0, 0));
   mesh.userData.block = { origin: [1870, -32, -32], step: 1 };
   const blasts = createBlastLog(), footprints = createFootprintLog();
@@ -22,8 +20,6 @@ function setUp() {
 }
 
 describe('block dents', () => {
-  afterEach(() => makeWorldRound(false));
-
   it('presses the hole of a shot into the ground', () => {
     const { blasts, dents, depth } = setUp();
     blasts.add({ kind: 'dent', x: 1900, y: 0, z: 0, nx: 1, ny: 0, nz: 0, radius: 0.25, depth: 0.15 });

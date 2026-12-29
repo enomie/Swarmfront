@@ -1,4 +1,4 @@
-import { CHUNK_SIZE, FOOTPRINT } from '../shared/config';
+import { FOOTPRINT } from '../shared/config';
 import type { Dent } from '../terrain/blasts';
 
 interface Print {
@@ -19,7 +19,7 @@ interface Print {
 }
 
 export interface LoggedPrint extends Print {
-  /** rises with every print, so a chunk knows which ones it has pressed */
+  /** rises with every print, in the order they were made */
   id: number;
   /** the drawn terrain has the dent of this print */
   isPressed: boolean;
@@ -45,7 +45,6 @@ function file(lists: Map<string, LoggedPrint[]>, key: string, print: LoggedPrint
 export function createFootprintLog() {
   const cells = new Map<string, LoggedPrint[]>();
   const cellOf = (value: number): number => Math.floor(value / CELL);
-  const chunks = new Map<string, LoggedPrint[]>();
   let lastId = 0, version = 0;
 
   return {
@@ -58,16 +57,7 @@ export function createFootprintLog() {
       const logged = { ...print, id: ++lastId, isPressed: false };
       file(cells, `${cellOf(print.x)},${cellOf(print.y)},${cellOf(print.z)}`, logged);
       version++;
-      if (!print.isSoft) return;
-      const reach = (FOOTPRINT.length / 2) * print.scale;
-      for (let x = Math.floor((print.x - reach) / CHUNK_SIZE); x <= Math.floor((print.x + reach) / CHUNK_SIZE); x++) {
-        for (let z = Math.floor((print.z - reach) / CHUNK_SIZE); z <= Math.floor((print.z + reach) / CHUNK_SIZE); z++) {
-          file(chunks, `${x},${z}`, logged);
-        }
-      }
     },
-    /** soft prints that reach into a chunk, oldest first */
-    forChunk: (x: number, z: number): LoggedPrint[] => chunks.get(`${x},${z}`) ?? NONE,
     within({ x, y, z }: { x: number; y: number; z: number }, range: number): LoggedPrint[] {
       const found: LoggedPrint[] = [];
       for (let i = cellOf(x - range); i <= cellOf(x + range); i++) {
@@ -83,10 +73,8 @@ export function createFootprintLog() {
     },
     /** removes the prints where the ground has been blasted away */
     erase(center: { x: number; y: number; z: number }, radius: number): void {
-      for (const lists of [cells, chunks]) {
-        for (const [key, list] of lists) {
-          lists.set(key, list.filter((p) => Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) >= radius));
-        }
+      for (const [key, list] of cells) {
+        cells.set(key, list.filter((p) => Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) >= radius));
       }
       version++;
     },

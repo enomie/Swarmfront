@@ -13,14 +13,12 @@ import { createViewAbove } from './planet/controls';
 import { MAX_TICKS, TICK_SECONDS } from './shared/config';
 import { meter } from './measure/vendor/meter';
 import { createTicker } from './shared/tick';
-import { makeWorldRound } from './shared/up';
 import './measure/vendor/display.css';
 import './style.css';
 
 async function start(): Promise<void> {
   // from the first job on, so those of building the world are seen
   meter.isOn = isMeasuringWanted();
-  makeWorldRound();
   const hint = document.querySelector<HTMLElement>('#hint')!;
   let loading = '';
   onLocaleChange(() => {

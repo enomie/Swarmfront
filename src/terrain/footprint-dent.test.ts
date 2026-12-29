@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Dent } from './blasts';
-import { dentMesh, sinkIntoDents } from './dents';
+import { createDenter, sinkIntoDents } from './dents';
 
 const print: Dent = { kind: 'dent', x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, radius: 0.2, depth: 0.06, shoe: { yaw: 0, halfWidth: 0.1 } };
 const depthAt = (x: number, z: number, dent = print): number => {
@@ -30,7 +30,7 @@ describe('dent inside a large triangle', () => {
       indices: new Uint32Array([0, 1, 2]),
     };
     const small: Dent = { ...print, x: 0.43, z: 0.43 };
-    const { positions } = dentMesh(flat, 0, 0, [small]);
+    const { positions } = createDenter(flat)([small]);
     expect(Math.min(...positions.filter((_, i) => i % 3 === 1))).toBeCloseTo(-0.06, 2);
   });
 });
