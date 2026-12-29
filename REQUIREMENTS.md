@@ -187,6 +187,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Three.js for rendering, Rapier for physics.
 - Rates (frames, ticks, physics, workers) follow one documented guideline with a safety margin.
 - Built-in measurements give quick, trustworthy figures without improvising.
+- Tests only cover what matters: the rules of the match and what breaks the game; no test for every trifle, looks or sounds.
 - The game is built for 60 frames per second, with 30 % of each frame kept spare.
 
 ## Open questions
