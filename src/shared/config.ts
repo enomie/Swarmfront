@@ -225,6 +225,8 @@ export interface WeaponSpec {
   range: number;
   /** of a projectile leaving the barrel, in m/s */
   muzzleSpeed: number;
+  /** hits on one spot that make a hole, for weapons that fire bullets */
+  shotsPerHole?: number;
   /** how hard a projectile is pulled down, in m/s² */
   gravity: number;
   /** random deviation of a shot in radians */
@@ -233,8 +235,8 @@ export interface WeaponSpec {
 
 /** in the order of the number keys */
 export const WEAPONS = {
-  pistol: { roundsPerMagazine: 24, magazines: 6, roundsPerSecond: 7, isAutomatic: false, reloadSeconds: 1.3, range: 120, muzzleSpeed: 250, gravity: 9.81, spread: 0.01 },
-  rifle: { roundsPerMagazine: 130, magazines: 4, roundsPerSecond: 11, isAutomatic: true, reloadSeconds: 2.3, range: 300, muzzleSpeed: 450, gravity: 9.81, spread: 0.008 },
+  pistol: { roundsPerMagazine: 24, magazines: 6, roundsPerSecond: 7, shotsPerHole: 6, isAutomatic: false, reloadSeconds: 1.3, range: 120, muzzleSpeed: 250, gravity: 9.81, spread: 0.01 },
+  rifle: { roundsPerMagazine: 130, magazines: 4, roundsPerSecond: 11, shotsPerHole: 10, isAutomatic: true, reloadSeconds: 2.3, range: 300, muzzleSpeed: 450, gravity: 9.81, spread: 0.008 },
   launcher: { roundsPerMagazine: 5, magazines: 5, roundsPerSecond: 1.2, isAutomatic: false, reloadSeconds: 3, range: 300, muzzleSpeed: 45, gravity: 2.5, spread: 0 },
 } as const satisfies Record<string, WeaponSpec>;
 

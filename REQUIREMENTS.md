@@ -47,7 +47,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 ## Destructible terrain
 
 - Rockets blast real holes into the terrain, up to whole tunnels.
-- Pistol and rifle shots burst in small explosions and blast real holes that are worth it, not tiny ones; shot after shot digs ever deeper into the rock. A rocket hole has a good size.
+- Pistol and rifle shots burst in small explosions and blast real holes that are worth it, not tiny ones; shot after shot digs ever deeper into the rock. A rocket blasts its hole at once, bullets need several hits on one spot. A rocket hole has a good size.
 - Repeated rocket hits form tubes a soldier can walk through.
 - Holes are permanent and shared by all players in coop.
 - An indestructible base layer remains at the very bottom.

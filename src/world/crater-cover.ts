@@ -21,6 +21,7 @@ const LONGEST_HOLD = 8;
 /** A dust cloud over a new crater until the rebuilt ground is shown. */
 export function createCraterCover() {
   const root = new Group();
+  root.name = 'craterCover';
   const batch = createSpriteBatch(PUFFS * CLOUDS);
   root.add(batch.sprite);
   const clouds = Array.from({ length: CLOUDS }, () => ({

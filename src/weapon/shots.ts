@@ -70,7 +70,7 @@ export function createShots(
           normal.set(hit.normal.x, hit.normal.y, hit.normal.z);
           // a triangle hit from behind reports the normal away from the shooter
           if (normal.dot(direction) > 0) normal.negate();
-          impacts.bullet(position, normal, direction, spec.isAutomatic ? 1 : 0.8, hit.collider);
+          impacts.bullet(position, normal, direction, spec.isAutomatic ? 1 : 0.8, hit.collider, spec.shotsPerHole!);
         } else if (round.travelled > spec.range) round.spec = null;
       }
     },

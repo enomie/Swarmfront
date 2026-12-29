@@ -36,9 +36,9 @@ describe('a shot digs', () => {
     const audio = { playAt: () => null } as unknown as Audio;
     const impacts = createImpacts(RAPIER, world, dust, blasts, audio, () => isBoulder);
     const target = world.createCollider(RAPIER.ColliderDesc.ball(1));
-    /** the holes ordered so far are in the ground now */
-    const rebuild = () => impacts.reshape([...blasts.craters], []);
-    return { blasts, rebuild, shoot: (x: number) => impacts.bullet(new Vector3(x, 0, 0), UP, GRAZING, 1, target) };
+    /** one hit, as many of which as `shots` make a hole */
+    const shoot = (x: number, shots = 1) => impacts.bullet(new Vector3(x, 0, 0), UP, GRAZING, 1, target, shots);
+    return { blasts, impacts, shoot };
   };
 
   it('a hole into the ground, smaller than that of a rocket', () => {
@@ -56,22 +56,33 @@ describe('a shot digs', () => {
     expect(blasts.craters[0]!.y).toBeCloseTo(-BLAST.shotSink);
   });
 
-  it('nothing new while the hole there is already ordered, and on into its new face afterwards', () => {
+  it('a hole only once enough shots hit the same spot, and then the next one', () => {
     const { blasts, shoot } = digging(false);
-    shoot(0);
-    shoot(0.1);
+    for (let i = 0; i < 9; i++) shoot(i % 2 / 10, 10);
+    expect(blasts.craters).toHaveLength(0);
+    shoot(0, 10);
     expect(blasts.craters).toHaveLength(1);
-    shoot(BLAST.shotRadius);
+    for (let i = 0; i < 10; i++) shoot(0, 10);
     expect(blasts.craters).toHaveLength(2);
   });
 
-  it('again at the same spot, as often as the ground there has been rebuilt', () => {
-    const { blasts, shoot, rebuild } = digging(false);
-    for (let i = 0; i < 4; i++) {
-      shoot(0);
-      rebuild();
-    }
-    expect(blasts.craters).toHaveLength(4);
+  it('counts each spot by itself', () => {
+    const { blasts, shoot } = digging(false);
+    shoot(0, 2);
+    shoot(BLAST.shotRadius, 2);
+    expect(blasts.craters).toHaveLength(0);
+  });
+
+  it('under a dust cloud, as a rocket does', () => {
+    const { impacts, shoot } = digging(false);
+    const clouds = () => {
+      impacts.update(0.1);
+      return impacts.root.getObjectByName('craterCover')!.children[0]!.visible;
+    };
+    shoot(0, 2);
+    expect(clouds()).toBe(false);
+    shoot(0, 2);
+    expect(clouds()).toBe(true);
   });
 
   it('nothing into a boulder', () => {
@@ -84,7 +95,7 @@ describe('a shot digs', () => {
 describe('the cloud of a hit takes the color of what was hit', () => {
   it('is beige on rock', () => {
     const { impacts, colors, rock } = setUp();
-    impacts.bullet(at, UP, DOWN, 1, rock);
+    impacts.bullet(at, UP, DOWN, 1, rock, 1);
     const { r, g, b } = colors[0]!;
     expect(r).toBeGreaterThan(g);
     expect(g).toBeGreaterThan(b);

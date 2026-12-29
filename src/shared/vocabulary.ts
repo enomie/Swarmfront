@@ -22,7 +22,7 @@ export const TERMS = {
   fruit: 'A ball, or a pair of pods, hanging on a plant; it bursts when hit. Not: berry, orb (that is a fruit shape).',
   juice: 'The small balls a burst fruit scatters.',
   hitCloud: 'The small cloud where a shot lands, colored by what was hit; blood on a body.',
-  craterCover: 'The dust cloud over a new crater until the rebuilt ground is shown.',
+  craterCover: 'The dust cloud over a new crater, of a rocket or of shots, until the rebuilt ground is shown.',
   splat: 'A drop of juice lying flat where it landed. Not: decal, mark.',
   species: 'A kind of plant of this world, defined for the plant system.',
   openGround: 'Surface outside caves and clear of the start, where things may stand.',
