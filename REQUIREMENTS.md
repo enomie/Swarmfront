@@ -28,6 +28,12 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Ground that cannot be seen is not computed.
 - Loading times do not matter much.
 
+## Storm and wind
+
+- The planet is hostile: nothing but desert, clouds and storm.
+- Wind, with really cool sand clouds flying past; faked cheaply with particles or overlays is fine.
+- Ambient wind sound, louder the faster one moves.
+
 ## Landscape, rocks and caves
 
 - Landscape with mountains and canyons, mostly sandy colors, going round the whole planet.
