@@ -8,6 +8,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The game is called Swarmfront.
 - The world of the game is a very large round planet with a canyon landscape and caves; the old flat landscape lives on as a demo on its own page.
 - A first person shooter on that planet: futuristic human soldiers against spiders and other creatures.
+- The game starts in a coordinated way: everything, audio included, is prepared before play, so nothing stutters because it is needed for the first time.
 - Names, creatures, soldiers and weapons are its own; reference pictures only guide the mood.
 
 ## Planet, sky and clouds
