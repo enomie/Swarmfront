@@ -14,9 +14,6 @@ export const VIEW_DISTANCE = 500;
 export const LOD_GRADINGS = { fine: 1.8, coarse: 1 } as const;
 export type LodGrading = keyof typeof LOD_GRADINGS;
 
-/** chunks around the viewer that get a physics collider */
-export const COLLIDER_RADIUS = 2;
-
 /** bottom layer of the planet that no blast removes, in meters above the deepest ground */
 export const BEDROCK_HEIGHT = 2;
 
@@ -241,6 +238,13 @@ export const WEAPONS = {
   launcher: { roundsPerMagazine: 5, magazines: 5, roundsPerSecond: 1.2, isAutomatic: false, reloadSeconds: 3, range: 300, muzzleSpeed: 45, gravity: 2.5, spread: 0 },
 } as const satisfies Record<string, WeaponSpec>;
 
+/** how far around the soldier things are solid for the physics, in meters */
+export const SOLID_REACH = {
+  /** as far as the rifle shoots, so shots and rockets hit the ground */
+  ground: WEAPONS.rifle.range as number,
+  boulder: 96,
+  plant: 96,
+};
 export type WeaponId = keyof typeof WEAPONS;
 
 export const VIEW_FOV = 70;

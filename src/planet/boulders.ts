@@ -54,6 +54,8 @@ export function createBoulders(material: Material) {
   })) as Record<BoulderKind, InstancedMesh>;
 
   let obstacles: Obstacle[] = [];
+  /** counts the changes of the obstacles */
+  let version = 0;
   /** by cell */
   const placed = new Map<string, Boulder[]>();
   let wanted: Cell[] = [];
@@ -78,7 +80,10 @@ export function createBoulders(material: Material) {
       const mesh = meshes[kind];
       if (mesh.count >= CAPACITY) continue;
       mesh.setMatrixAt(mesh.count++, matrix);
-      if (obstacle) obstacles.push(obstacle);
+      if (obstacle) {
+        obstacles.push(obstacle);
+        version++;
+      }
     }
   };
 
@@ -97,6 +102,7 @@ export function createBoulders(material: Material) {
 
   const draw = (): void => {
     obstacles = [];
+    version++;
     for (const kind of BOULDER_KINDS) meshes[kind].count = 0;
     send(() => wanted.forEach(append));
   };
@@ -105,6 +111,9 @@ export function createBoulders(material: Material) {
     root,
     get obstacles(): readonly Obstacle[] {
       return obstacles;
+    },
+    get version(): number {
+      return version;
     },
     /** all boulders around the viewer are placed */
     get isComplete(): boolean {

@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { CHUNK_SIZE, COLLIDER_RADIUS, SLICE_MS } from '../shared/config';
+import { SLICE_MS, SOLID_REACH } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
 import type { PlantSpot } from '../world/plant-spot';
 import type { Plants } from '../world/plants';
@@ -71,9 +71,12 @@ export function createPlantCells(plants: Plants) {
           open.splice(i, 1);
         }
       }
-      for (const [key, center] of shown) plants.setSolid(key, center.distanceTo(viewer) <= (COLLIDER_RADIUS + 1) * CHUNK_SIZE);
       plants.update(0, 0, seconds);
       if (isBare) plants.finish(0, 0);
+    },
+    /** makes the plants around the viewer solid for the physics, and those left behind not */
+    solidify(viewer: Vector3): void {
+      for (const [key, center] of shown) plants.setSolid(key, center.distanceTo(viewer) <= SOLID_REACH.plant);
     },
     blast(fresh: readonly Crater[]): void {
       if (fresh.length === 0) return;

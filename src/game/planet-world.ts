@@ -5,6 +5,7 @@ import { createAtmosphere } from '../clouds/vendor/atmosphere.js';
 import { createClouds } from '../clouds/vendor/clouds.js';
 import { createBlockDents } from '../planet/block-dents';
 import { createBlockRegions } from '../planet/block-regions';
+import { createBoulderColliders } from '../planet/boulder-colliders';
 import { createBoulders } from '../planet/boulders';
 import { advanceTime, isSunSet } from '../planet/daytime';
 import { MAX_DEPTH, PLANET_RADIUS } from '../planet/density';
@@ -53,7 +54,8 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
   // no gravity of its own: down is different everywhere on a planet
   const physics = new RAPIER.World({ x: 0, y: 0, z: 0 });
   physics.timestep = TICK_SECONDS;
-  const colliders = createGroundColliders(RAPIER, physics, streaming.root);
+  const groundColliders = createGroundColliders(RAPIER, physics, streaming.root);
+  const boulderColliders = createBoulderColliders(RAPIER, physics);
 
   const plants = createPlants(RAPIER, physics, planetRock);
   const plantCells = createPlantCells(plants);
@@ -63,7 +65,7 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
   plantCells.update(ground.start, false, 0);
   if (import.meta.env.DEV) console.debug(`plants at the spawn point: ${Math.round(performance.now() - before)} ms`);
   /** hard like rock: boulders and the petrified wood of plants */
-  const isHard = (collider: RAPIER.Collider): boolean => colliders.isBoulder(collider) || plants.isPlant(collider);
+  const isHard = (collider: RAPIER.Collider): boolean => boulderColliders.isBoulder(collider) || plants.isPlant(collider);
 
   const footprintLog = createFootprintLog();
   const dust = createDust();
@@ -80,6 +82,15 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
 
   /** the god rays have drawn once, so their shaders are ready */
   let isWarm = false;
+
+  /** what new craters do to all that lies and grows around them; the boulders are gone already */
+  const settleCraters = (fresh: Crater[], gone: ReturnType<typeof boulders.blast>): void => {
+    impacts.reshape(fresh, gone);
+    for (const { position, reach } of gone) footprintLog.erase(position, reach * 1.3);
+    for (const crater of fresh) footprintLog.erase(crater, crater.radius + BLAST.craterRoughness);
+    plantCells.blast(fresh);
+    farPlants.blast(fresh);
+  };
 
   return {
     physics, sky, clouds, clock, streaming, blasts, boulders, plants, plantCells, farPlants,
@@ -102,20 +113,19 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
     tick(walkerPosition: Vector3): void {
       const fresh = craters;
       craters = [];
-      let at = meter.start();
-      // first, so that nothing settles onto a boulder that is gone
+      // first, so that nothing becomes solid or settles onto a boulder that is gone
       const gone = boulders.blast(fresh);
-      colliders.update(walkerPosition.toArray(), boulders.obstacles);
+      let at = meter.start();
+      const viewer = walkerPosition.toArray();
+      groundColliders.update(viewer);
+      boulderColliders.update(viewer, boulders);
+      plantCells.solidify(walkerPosition);
       meter.stop('tick.colliders', at);
       at = meter.start();
       physics.step();
       meter.stop('tick.physics', at);
-      // what lies around a crater settles once its new ground is solid
-      impacts.reshape(fresh, gone);
-      for (const { position, reach } of gone) footprintLog.erase(position, reach * 1.3);
-      plantCells.blast(fresh);
-      farPlants.blast(fresh);
-      for (const crater of fresh) footprintLog.erase(crater, crater.radius + BLAST.craterRoughness);
+      // once the new ground is solid
+      settleCraters(fresh, gone);
     },
     /** marks and effects, after the soldier has moved and fired */
     update(seconds: number, eye: Vector3): void {

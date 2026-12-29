@@ -17,7 +17,7 @@ The one home for this topic. Values are in `src/shared/config.ts` (rates, `BUDGE
 One loop, in `src/main.ts`, in this order every frame:
 
 1. Frame time since the last frame, capped to what the ticks can follow (`MAX_TICKS`).
-2. The ticks that are due (`src/shared/tick.ts`). Each tick: first the world (boulders that new craters take, colliders around the soldier, physics step, what the craters do), then the soldier (walking, weapons, rounds and rockets).
+2. The ticks that are due (`src/shared/tick.ts`). Each tick: first the world (boulders that new craters take, colliders of ground, boulders and plants around the soldier, physics step, what the craters do), then the soldier (walking, weapons, rounds and rockets).
 3. The soldier's frame: camera, footsteps, sounds, aiming, helmet, weapon in the hands.
 4. World effects and marks.
 5. World view: boulders, plants, time of day, sky, streaming of the ground, clouds.

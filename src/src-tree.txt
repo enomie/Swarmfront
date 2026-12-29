@@ -144,6 +144,8 @@ src/
 │   ├── block-regions.test.ts
 │   ├── block-regions.ts
 │   ├── blocks.ts
+│   ├── boulder-colliders.test.ts
+│   ├── boulder-colliders.ts
 │   ├── boulder-spots.test.ts
 │   ├── boulder-spots.ts
 │   ├── boulders.test.ts

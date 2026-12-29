@@ -2,17 +2,17 @@ import type { Object3D } from 'three';
 import type { Position } from './density';
 
 /**
- * Tells when the drawn blocks have to be looked through again: the first time, after the terrain has gained or lost
+ * Tells when what is near the viewer, such as the drawn blocks of `terrain`, has to be looked through again: the first time, after the terrain has gained or lost
  * a block, after `markStale`, and after the viewer has gone `distance` meters.
  */
-export function createLookAgain(terrain: Object3D, distance: number) {
+export function createLookAgain(terrain: Object3D | null, distance: number) {
   let isStale = true;
   let from: Position = [0, 0, 0];
   const markStale = (): void => {
     isStale = true;
   };
-  terrain.addEventListener('childadded', markStale);
-  terrain.addEventListener('childremoved', markStale);
+  terrain?.addEventListener('childadded', markStale);
+  terrain?.addEventListener('childremoved', markStale);
 
   return {
     markStale,

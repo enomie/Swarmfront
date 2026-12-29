@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
-import { BoxGeometry, Group, Mesh, Vector3 } from 'three';
+import { BoxGeometry, Group, Mesh } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { WEAPONS } from '../shared/config';
 import { BLOCK_CELLS } from './blocks';
@@ -50,18 +50,6 @@ describe('ground colliders', () => {
     expect(ground()).toBeCloseTo(1901, 2);
   });
 
-  it('makes near boulders solid and lets far ones go', () => {
-    const { world, colliders, ground } = setUp();
-    const points = new BoxGeometry(2, 2, 2).translate(5, 1902, 5).getAttribute('position').array as Float32Array;
-    const boulder = { center: new Vector3(5, 1902, 5), points };
-    colliders.update([5, 1904, 5], [boulder]);
-    expect(ground()).toBeCloseTo(1903, 2);
-    const [rock] = world.colliders.getAll();
-    expect(colliders.isBoulder(rock!)).toBe(true);
-    colliders.update([500, 1904, 5], [boulder]);
-    expect(world.colliders.len()).toBe(0);
-  });
-
   it('takes a collider away when its block goes or is left behind', () => {
     const { world, terrain, colliders } = setUp(block(1));
     colliders.update([5, 1902, 5]);
@@ -71,24 +59,6 @@ describe('ground colliders', () => {
     terrain.clear();
     colliders.update([5, 1902, 5]);
     expect(world.colliders.len()).toBe(0);
-  });
-
-  it('looks through the boulders only after a few steps or a change of them', () => {
-    const { colliders } = setUp();
-    let reads = 0;
-    const center = new Vector3(5, 1902, 5);
-    const points = new BoxGeometry(2, 2, 2).translate(5, 1902, 5).getAttribute('position').array as Float32Array;
-    const obstacles = [{ get center() { reads++; return center; }, points }];
-    colliders.update([5, 1904, 5], obstacles);
-    reads = 0;
-    colliders.update([5.5, 1904, 5], obstacles);
-    expect(reads).toBe(0);
-    colliders.update([12, 1904, 5], obstacles);
-    expect(reads).toBeGreaterThan(0);
-    reads = 0;
-    obstacles.push(obstacles[0]!);
-    colliders.update([12, 1904, 5], obstacles);
-    expect(reads).toBeGreaterThan(0);
   });
 
   it('looks through the blocks only after a step or a change of them', () => {
