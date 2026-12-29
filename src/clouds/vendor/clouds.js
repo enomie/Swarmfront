@@ -18,7 +18,7 @@ export const CLOUD_DEFAULTS = {
   radius: 1900,
   centre: [0, 0, 0],
   base: 120,
-  top: 220,
+  top: 160,
   /** size of the large holes; the whole cloud pattern scales with it */
   holeSize: 1400,
   /** shapes that fray the rim, and those that break up the flat tops */
@@ -26,8 +26,14 @@ export const CLOUD_DEFAULTS = {
   lumpSize: 260,
   /** more (up to 1) or less (down to -1) cloud */
   coverage: 0,
+  /** how much the weather is wound into swirls: 1 as seen on a whole world, 0 plain patches */
+  swirl: 0,
   /** 0 crisp; larger widens the rim and thins the cloud, so it looks softer */
-  softness: 0,
+  softness: 0.8,
+  /** 0: every cloud fills the layer; 1: flat, smooth ones between tall, billowy ones */
+  variety: 1,
+  /** size of the areas that are one kind or the other */
+  kindSize: 600,
   seed: 88675123,
   /** texels of the weather map round the planet */
   mapWidth: 2048,
@@ -46,6 +52,11 @@ export const CLOUD_DEFAULTS = {
 
 const FRAY = 0.5;
 const SINK = 0.5;
+/** height of a flat cloud as a share of the layer, and how strongly flat and billowy ones are broken up */
+const FLAT_HEIGHT = 0.5;
+const LUMPS = [0.3, 1];
+/** spread of the noise over which flat turns into billowy */
+const KIND_EDGE = 0.2;
 /** height in the layer up to which the ground's colour reaches */
 const TINT_HEIGHT = 0.75;
 /** optical depth of a full cloud straight through the layer */
@@ -57,7 +68,7 @@ export function createClouds(renderer, options = {}) {
   const set = { ...CLOUD_DEFAULTS, ...options };
   const isFlat = set.shape === 'flat';
   const { map, round } = bakeWeather(renderer, {
-    seed: set.seed, width: set.mapWidth, holeSize: set.holeSize, radius: set.radius, coverage: set.coverage,
+    seed: set.seed, width: set.mapWidth, holeSize: set.holeSize, radius: set.radius, coverage: set.coverage, swirl: set.swirl,
   });
 
   const thickness = set.top - set.base;
@@ -93,6 +104,12 @@ export function createClouds(renderer, options = {}) {
     const m = texture(map.texture, at).level(lod);
     return vec2(m.x, sqrt(max(m.y.sub(m.x.mul(m.x)), 0)));
   };
+  /** 0 flat, 1 billowy; the same at every height */
+  const billowAt = (p) => {
+    const foot = isFlat ? vec3(p.x, 0, p.z) : normalize(p).mul(set.radius + set.base);
+    return smoothstep(-KIND_EDGE, KIND_EDGE, roundNoise(round, foot, set.kindSize));
+  };
+  const heightShare = (billow) => mix(float(1), mix(float(FLAT_HEIGHT), float(1), billow), set.variety);
   const shaped = (c, h, spread) => {
     const wide = spread.mul(Math.sqrt(3));
     const soft = 1 + set.softness;
@@ -104,6 +121,7 @@ export function createClouds(renderer, options = {}) {
     const h = layerHeight(p);
     If(h.greaterThan(0).and(h.lessThan(1)), () => {
       const w = weatherAt(mapAt(p), wide).toVar();
+      const billow = billowAt(p).toVar();
       const c = w.x.toVar();
       // the fine level works only at the rim, the coarse one only on the dense core
       const rim = c.mul(float(1).sub(c)).mul(4)
@@ -114,18 +132,22 @@ export function createClouds(renderer, options = {}) {
       });
       If(core.greaterThan(0.01), () => {
         const coarse = float(1).sub(smoothstep(set.lumpSize * 0.25, set.lumpSize * 0.55, wide));
-        c.subAssign(roundNoise(round, p, set.lumpSize).mul(coarse).add(0.5).mul(SINK).mul(core));
+        c.subAssign(roundNoise(round, p, set.lumpSize).mul(coarse).add(0.5).mul(SINK).mul(core)
+          .mul(mix(float(1), mix(float(LUMPS[0]), float(LUMPS[1]), billow), set.variety)));
       });
-      result.assign(shaped(c, h, w.y));
+      const own = h.div(heightShare(billow)).toVar();
+      result.assign(shaped(c, own, w.y).mul(own.lessThan(1).select(1, 0)));
     });
     return result;
   });
 
   const sunDepth = Fn(([p, wide]) => {
     const sum = float(0).toVar();
+    // the looks stay within one cloud, so its kind is asked once
+    const share = heightShare(billowAt(p)).toVar();
     for (const [distance, weight] of SUN_LOOKS) {
       const q = p.add(sunDirection.mul(distance * thickness));
-      const h = layerHeight(q);
+      const h = layerHeight(q).div(share);
       const w = weatherAt(mapAt(q), wide);
       sum.addAssign(shaped(w.x, h, w.y).mul(h.lessThan(1).select(1, 0)).mul(weight * thickness));
     }

@@ -11,7 +11,10 @@ export interface CloudOptions {
   detailSize?: number;
   lumpSize?: number;
   coverage?: number;
+  swirl?: number;
   softness?: number;
+  variety?: number;
+  kindSize?: number;
   seed?: number;
   mapWidth?: number;
   steps?: number;

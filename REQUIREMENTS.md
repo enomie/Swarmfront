@@ -17,7 +17,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - A sun disc with sunshine and god rays, taken from the `spider` project and built so that other games can use it too.
 - Stars in the sky at night and seen from space.
 - Volumetric clouds; the clouds made for Swarmfront are the ones all future projects use.
-- The clouds look soft; some are flat, some billowy.
+- The clouds look soft and simple in shape, without swirls or streaks inside; some are flat, some billowy.
 - The undersides of the clouds take the beige of the ground.
 - The clouds are built so that any other Three.js WebGPU game can integrate them.
 - One atmosphere for sky, landscape and clouds: they look like one picture, the clouds do not stand on top of the haze.

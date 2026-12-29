@@ -50,7 +50,7 @@ function createPass(target, fragment, renderer) {
   material.dispose();
 }
 
-export function bakeWeather(renderer, { seed, width, holeSize, radius, coverage }) {
+export function bakeWeather(renderer, { seed, width, holeSize, radius, coverage, swirl }) {
   const raw = createNoiseTexture(randomVolume(NOISE_SIZE, seed));
   const round = createNoiseTexture(soften(randomVolume(NOISE_SIZE, seed), NOISE_SIZE));
   const eddies = createEddies(EDDIES, seed + 1);
@@ -116,7 +116,7 @@ export function bakeWeather(renderer, { seed, width, holeSize, radius, coverage 
   map.texture.generateMipmaps = true;
   createPass(map, Fn(() => {
     const off = directionOf(screenUV).mul(virtualRadius);
-    const m = texture(marble.texture, screenUV);
+    const m = texture(marble.texture, screenUV).mul(swirl);
     const calm = noise(off, 2 ** 21, 5).add(noise(off, 2 ** 20, 11).mul(0.5));
     const cover = noise(off, 2 ** 22, 23).add(noise(off, 2 ** 20, 31).mul(0.5));
     const carried = off.add(m.xyz.mul(virtualRadius).mul(clamp(calm.mul(1.5).add(0.9), 0.3, 1.4)));

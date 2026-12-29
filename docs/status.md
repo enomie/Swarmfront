@@ -23,7 +23,6 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 ## Differs from the requirements
 
 - Shots are meant to blast real holes; built are shallow dents pressed into the drawn mesh only ([terrain.md](terrain.md)).
-- The clouds are still about a fifth too thick (bottom to top), and they should be a mix of flat and billowy ones. The layer is set in `src/shared/config.ts`, the cloud shapes come from the shared cloud kit ([planet.md](planet.md)).
 - The limit of draw calls is shown while developing; no test enforces it.
 
 ## Planned, on hold
