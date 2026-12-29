@@ -1,6 +1,6 @@
 import type { Crater } from '../terrain/blasts';
 import type { Density, Position } from './density';
-import type { BlockMesh } from '../terrain/block-mesh-data';
+import { toMesh, type BlockMesh } from '../terrain/block-mesh-data';
 import { removeFloating } from './remove-floating';
 import { resample, sampleBlock, sampleCube } from './sample-block';
 import { netSurface, PAD } from '../terrain/surface-nets';
@@ -49,9 +49,3 @@ export function meshBlock(
   });
   return toMesh(positions, normals, indices);
 }
-
-export const toMesh = (positions: number[], normals: number[], indices: number[]): BlockMesh => ({
-  positions: new Float32Array(positions),
-  normals: new Float32Array(normals),
-  indices: new Uint32Array(indices),
-});

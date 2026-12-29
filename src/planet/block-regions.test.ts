@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicNodeMaterial } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { createBlockRegions } from './block-regions';
+import { countReads } from './count-reads';
 
 const material = new MeshBasicNodeMaterial();
 
@@ -59,20 +60,18 @@ describe('block regions', () => {
 
   it('looks through the blocks only after a change or a few steps', () => {
     const mesh = block(256);
-    let reads = 0;
-    const place = mesh.userData.block;
-    Object.defineProperty(mesh.userData, 'block', { get: () => (reads++, place) });
+    const reads = countReads(mesh);
     const { terrain, regions, update } = setUp(mesh, block(320));
     update(0);
-    reads = 0;
+    reads.reset();
     update(0);
     regions.update([0.5, 0, 0]);
-    expect(reads).toBe(0);
+    expect(reads.count).toBe(0);
     regions.update([8, 0, 0]);
-    expect(reads).toBeGreaterThan(0);
-    reads = 0;
+    expect(reads.count).toBeGreaterThan(0);
+    reads.reset();
     terrain.add(block(384));
     regions.update([8, 0, 0]);
-    expect(reads).toBeGreaterThan(0);
+    expect(reads.count).toBeGreaterThan(0);
   });
 });

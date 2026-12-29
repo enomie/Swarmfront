@@ -1,5 +1,4 @@
-import type { BlockMesh } from '../terrain/block-mesh-data';
-import { toMesh } from './block-mesh';
+import { toMesh, type BlockMesh } from '../terrain/block-mesh-data';
 
 /**
  * Hangs a strip below every open rim, which hides the gaps between blocks of different cell sizes.

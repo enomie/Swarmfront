@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { frameAt, upAt } from '../shared/up';
 import type { Dent } from './blasts';
 import { shoeProfile } from './shoe';
-import type { BlockMesh } from './block-mesh-data';
+import { toMesh, type BlockMesh } from './block-mesh-data';
 import { clamp } from '../shared/math';
 
 /** a dent only moves surfaces that face roughly the same way, never the far side of a thin wall */
@@ -233,11 +233,6 @@ export function createDenter(mesh: BlockMesh) {
 
   return (dents: readonly Dent[]): BlockMesh => {
     for (const dent of dents) press(dent);
-    return {
-      positions: new Float32Array(positions),
-      normals: new Float32Array(normals),
-      indices: new Uint32Array(indices),
-      sky: sky && new Float32Array(sky),
-    };
+    return toMesh(positions, normals, indices, sky);
   };
 }

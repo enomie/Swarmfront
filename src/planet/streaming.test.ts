@@ -26,6 +26,13 @@ class FakeWorker {
 
 afterEach(() => vi.unstubAllGlobals());
 
+/** lets streaming run on fake workers, as on a machine with this many threads */
+function fakeWorkers(threads = 2): void {
+  FakeWorker.all = [];
+  vi.stubGlobal('Worker', FakeWorker);
+  vi.stubGlobal('navigator', { hardwareConcurrency: threads });
+}
+
 describe('streaming', () => {
   it('looks at each crater only once for a block', () => {
     const blasts = createBlastLog();
@@ -48,9 +55,7 @@ describe('streaming', () => {
   });
 
   it('gives the block of a failed worker to a new one', () => {
-    FakeWorker.all = [];
-    vi.stubGlobal('Worker', FakeWorker);
-    vi.stubGlobal('navigator', { hardwareConcurrency: 2 });
+    fakeWorkers();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     createStreaming(new MeshBasicMaterial(), createBlastLog()).update([0, 7010, 0], [0, 0, -1]);
     const [first] = FakeWorker.all as [FakeWorker];
@@ -63,9 +68,7 @@ describe('streaming', () => {
   });
 
   it('hands the kept data of a block over to the worker instead of copying it', () => {
-    FakeWorker.all = [];
-    vi.stubGlobal('Worker', FakeWorker);
-    vi.stubGlobal('navigator', { hardwareConcurrency: 2 });
+    fakeWorkers();
     const blasts = createBlastLog();
     const streaming = createStreaming(new MeshBasicMaterial(), blasts);
     const eye = [0, PLANET_RADIUS + 2, 0] as const, ahead = [0, 0, -1] as const;
@@ -87,9 +90,7 @@ describe('streaming', () => {
   });
 
   it('shows a crater although further ones keep coming', () => {
-    FakeWorker.all = [];
-    vi.stubGlobal('Worker', FakeWorker);
-    vi.stubGlobal('navigator', { hardwareConcurrency: 9 });
+    fakeWorkers(9);
     const blasts = createBlastLog();
     const streaming = createStreaming(new MeshBasicMaterial(), blasts);
     const eye = [0, PLANET_RADIUS + 2, 0] as const, ahead = [0, 0, -1] as const;
@@ -122,9 +123,7 @@ describe('streaming', () => {
   });
 
   it('keeps the mesh of a block that a crater did not change, so it is not made solid again', () => {
-    FakeWorker.all = [];
-    vi.stubGlobal('Worker', FakeWorker);
-    vi.stubGlobal('navigator', { hardwareConcurrency: 2 });
+    fakeWorkers();
     const blasts = createBlastLog();
     const streaming = createStreaming(new MeshBasicMaterial(), blasts);
     const eye = [0, PLANET_RADIUS + 2, 0] as const, ahead = [0, 0, -1] as const;
@@ -150,9 +149,7 @@ describe('streaming', () => {
   });
 
   it('leaves the shown blocks alone while nothing changes', () => {
-    FakeWorker.all = [];
-    vi.stubGlobal('Worker', FakeWorker);
-    vi.stubGlobal('navigator', { hardwareConcurrency: 2 });
+    fakeWorkers();
     const streaming = createStreaming(new MeshBasicMaterial(), createBlastLog());
     const eye = [0, PLANET_RADIUS + 2, 0] as const, ahead = [0, 0, -1] as const;
     streaming.update(eye, ahead);

@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { WEAPONS } from '../shared/config';
 import { BLOCK_CELLS } from './blocks';
 import { createGroundColliders } from './ground-colliders';
+import { countReads } from './count-reads';
 
 beforeAll(() => RAPIER.init());
 
@@ -63,20 +64,18 @@ describe('ground colliders', () => {
 
   it('looks through the blocks only after a step or a change of them', () => {
     const mesh = block(1);
-    let reads = 0;
-    const place = mesh.userData.block;
-    Object.defineProperty(mesh.userData, 'block', { get: () => (reads++, place) });
+    const reads = countReads(mesh);
     const { colliders, terrain } = setUp(mesh);
     colliders.update([5, 1902, 5]);
     colliders.update([5, 1902, 5]);
-    reads = 0;
+    reads.reset();
     colliders.update([5.2, 1902, 5]);
-    expect(reads).toBe(0);
+    expect(reads.count).toBe(0);
     colliders.update([9, 1902, 5]);
-    expect(reads).toBeGreaterThan(0);
-    reads = 0;
+    expect(reads.count).toBeGreaterThan(0);
+    reads.reset();
     terrain.add(block(2));
     colliders.update([9, 1902, 5]);
-    expect(reads).toBeGreaterThan(0);
+    expect(reads.count).toBeGreaterThan(0);
   });
 });
