@@ -9,7 +9,24 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The world of the game is a very large round planet with a canyon landscape and caves; the old flat landscape lives on as a demo on its own page.
 - A first person shooter on that planet: futuristic human soldiers against spiders and other creatures.
 
-## Features
+## Planet, sky and clouds
+
+- Walking on it, gravity points to its centre.
+- Mood: sand colors, sun, sky, day and night.
+- A sun disc with sunshine and god rays, taken from the `spider` project and built so that other games can use it too.
+- Stars in the sky at night and seen from space.
+- Volumetric clouds, the same as in Reclaim 2073.
+- The cloud layer is flat rather than towering, and the clouds look soft.
+- The undersides of the clouds take the beige of the ground.
+- The clouds are built so that any other Three.js WebGPU game can integrate them.
+- One atmosphere for sky, landscape and clouds: they look like one picture, the clouds do not stand on top of the haze.
+- The planet has a radius of 7 km.
+- The terrain has levels of detail: distant ground is coarser; far away it may be very coarse.
+- Near the ground the planet looks like the flat landscape, in the same detail.
+- Ground that cannot be seen is not computed.
+- Loading times do not matter much.
+
+## Landscape, rocks and caves
 
 - Landscape with mountains and canyons, mostly sandy colors, going round the whole planet.
 - Generated rock never floats in the air; rock bridges and thin slabs have a minimum thickness.
@@ -17,44 +34,65 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Rock walls have no thin skins, pinholes or narrow tears; cave openings are rounded generously.
 - The terrain has no jagged corners; smoothing it must not cost frame rate.
 - Sand has a near grain, and wind ripples with relief where it is flat; this must be fast in the first person view.
-- Destructible plants from the node-based plant system of the `spider` project: far fewer than there, strange alien ones that fit the terrain.
-- The plants are alien ones of a science fiction planet, not earthly kinds.
-- Scattered, very large trees with large branches, like old withered olive trees; no leaves.
-- The low shrubs between the trees are sparse and bushy, with many branches and fruits.
-- The low shrubs between the trees stay, but much larger, a few metres high, with longer branches. They carry long, plump red drop-shaped fruits in pairs that stick out from the branches that work like the tree fruits; a pair is one instance, to save draw calls.
-- Plants are subtle and take the beige cast of the biome; the trunk blends into the terrain.
-- Plants spend no triangles that add nothing to the picture.
-- Each kind of hostile spider has its own kind of tree, whose fruits belong to it; larger spider, larger tree.
-- The great tree carries pale glowing round fruits. The medium tree looks alike, has violet-red fruits and spreads out more horizontally. The small tree, for the smallest spider, has blue fruits that are pressed flat a little, an umbrella shaped crown and a dark beige trunk.
-- Plants have joint balls at every joint, flush with the stem: same edges, no bulge. Their stems look as good as in `spider`.
-- Broken plants show no splinters at the break; the joint ball closes it.
-- A shot into a fruit looks like any hit, with flash and cloud in the fruit color, so it is told apart from a hit on the stem; on bodies both take the blood color. Tree fruits take two or three shots, shrub fruits one.
-- Fruits burst when hit, by shots, rockets or the fall of their branch, into small balls that land on the terrain; the splats disappear again. This costs hardly any draw calls.
-- A hit breaks a plant where it struck: only the hit piece vanishes, what was above it falls, the rest stays standing.
-- Thick stems and limbs of plants are solid; thin parts are walked through.
-- The soldier can stand and walk on the fruits of the great tree.
-- Fruits and the balls they burst into are somewhat see-through.
-- A plant whose ground is blasted away falls.
-- Plants are visible much farther away.
-- A far plant is one flat picture, not several; flat pictures are only for distant plants.
-- The spawn point is what everything is built around, terrain and flora alike: around it plants stand as 3D models from the start.
-- The plant system is maintained in `spider`; Swarmfront only uses it, and code improvements benefit every project.
 - Many rocks, large ones too.
 - Much cooler rocks that fit the terrain, lying and standing: at least three different instanced shapes, rotated and resized.
 - Rocks are solid, so soldiers can walk on them.
 - Rocket explosions blow rocks away.
 - Rocks must be cheap on frame rate.
-- At most 100 draw calls per frame.
 - Real caves; a spider can crawl on walls and ceilings.
 - Caves are darker than the open ground.
-- Cooperative play with up to 12 soldiers; NPC comrades fill every open slot, so single player has 11.
-- One player hosts, the others connect directly (WebRTC).
-- Creatures keep spawning, never visibly.
-- Enemies, hostile animals included, bleed glowing green, humans bleed red; bleeding works like the bursting of the tree fruits.
-- Three kinds of hostile spiders: a sci-fi fighter, a tank and a harvestman; fast to slow and large to small.
-- Animals live in the world, some of them attack the soldiers.
-- Spiders and animals come from the separate `spider` project.
-- For now the sci-fi warrior spider from `spider` is shown in the game, so that it is easy to remove again and to update when it changes there.
+
+## Destructible terrain
+
+- Rockets blast real holes into the terrain, up to whole tunnels.
+- Pistol and rifle shots burst in small explosions and blast real holes about half a meter across.
+- Repeated rocket hits form tubes a soldier can walk through.
+- Holes are permanent and shared by all players in coop.
+- An indestructible base layer remains at the very bottom.
+- Impact effects and marks sit on the holes, never in mid air.
+
+## Plants: look
+
+- Destructible plants from the node-based plant system of the `spider` project: far fewer than there, strange alien ones that fit the terrain.
+- The plants are alien ones of a science fiction planet, not earthly kinds.
+- Scattered, very large trees with large branches, like old withered olive trees; no leaves.
+- Each kind of hostile spider has its own kind of tree, whose fruits belong to it; larger spider, larger tree.
+- The great tree carries pale glowing round fruits. The medium tree looks alike, has violet-red fruits and spreads out more horizontally. The small tree, for the smallest spider, has blue fruits that are pressed flat a little, an umbrella shaped crown and a dark beige trunk.
+- The low shrubs between the trees are sparse and bushy, with many branches and fruits; they are much larger than at first, a few metres high, with longer branches. They carry long, plump red drop-shaped fruits in pairs that stick out from the branches that work like the tree fruits; a pair is one instance, to save draw calls.
+- Plants are subtle and take the beige cast of the biome; the trunk blends into the terrain.
+- Plants have joint balls at every joint, flush with the stem: same edges, no bulge. Their stems look as good as in `spider`.
+- Broken plants show no splinters at the break; the joint ball closes it.
+- Fruits and the balls they burst into are somewhat see-through.
+- The plant system is maintained in `spider`; Swarmfront only uses it, and code improvements benefit every project.
+
+## Plants: behavior
+
+- A shot into a fruit looks like any hit, with flash and cloud in the fruit color, so it is told apart from a hit on the stem; on bodies both take the blood color. Tree fruits take two or three shots, shrub fruits one.
+- Fruits burst when hit, by shots, rockets or the fall of their branch, into small balls that land on the terrain; the splats disappear again. This costs hardly any draw calls.
+- A hit breaks a plant where it struck: only the hit piece vanishes, what was above it falls, the rest stays standing.
+- Thick stems and limbs of plants are solid; thin parts are walked through.
+- The soldier can stand and walk on the fruits of the great tree.
+- A plant whose ground is blasted away falls.
+
+## Plants: distance and cost
+
+- Plants are visible much farther away.
+- A far plant is one flat picture, not several; flat pictures are only for distant plants.
+- The spawn point is what everything is built around, terrain and flora alike: around it plants stand as 3D models from the start.
+- Plants spend no triangles that add nothing to the picture.
+- At most 100 draw calls per frame.
+
+## Effects
+
+- Impacts: small explosions, sparks and chips on rock, sand spurts on sand, bullet holes; rockets with fireball, rubble, scorch mark and view shake.
+- A shot raises a small cloud in the color of what it hit: beige on rock, the splinter color on wood, the fruit color on a fruit, red on humans, green on hostile spiders.
+- While a new crater is still being built, a beige dust cloud a little larger than it hides the spot and then dies away.
+- Rocket explosions show flames with a short solid fireball in the middle (white, yellow, red), with very little dust apart from that cloud; effects must not look generic.
+- Every soldier, team and enemies alike, leaves shoe-shaped footprints, turned the right way, also on landing after a jump: pressed into the sand like the bullet holes, only flat on other ground. All prints stay; they need not be visible from far, and the terrain may be optimised for that.
+- Dust on landings, in the world and as a cheap full screen overlay.
+
+## Weapons
+
 - Futuristic ballistic weapons: rifle, pistol, rocket launcher.
 - Right mouse button: the rifle gets a better scope to look through, the pistol cooler sights to aim over, the launcher a guided missile.
 - Aiming the rifle zooms the whole view, and what lies around the glass of the scope is blurred.
@@ -68,39 +106,27 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Launcher: 5 rockets per magazine, 5 magazines.
 - Empty magazines are reloaded automatically; without ammunition the soldier restocks at a supply point.
 - Reloading is visibly a change of magazine, with uneven, lively timing.
+- Muzzle flash sits at the barrel tip, in line with the barrel.
+
+## Soldier and controls
+
+- First person with visible weapon and hands.
+- Hands grip anatomically correctly: the supporting hand on the rifle has its thumb on the left.
 - Jetpack: at most 5 seconds of fuel, 10 seconds to recharge; once empty the soldier falls.
 - Landing animation; a fall from too high knocks the soldier down for 3 seconds, with a swing on impact.
-- Dust on landings, in the world and as a cheap full screen overlay.
-- Impacts: small explosions, sparks and chips on rock, sand spurts on sand, bullet holes; rockets with fireball, rubble, scorch mark and view shake.
-- A shot raises a small cloud in the color of what it hit: beige on rock, the splinter color on wood, the fruit color on a fruit, red on humans, green on hostile spiders.
-- While a new crater is still being built, a beige dust cloud a little larger than it hides the spot and then dies away.
-- Rocket explosions show flames with a short solid fireball in the middle (white, yellow, red), with very little dust apart from that cloud; effects must not look generic.
-- Rockets blast real holes into the terrain, up to whole tunnels.
-- Pistol and rifle shots burst in small explosions and blast real holes about half a meter across.
-- Repeated rocket hits form tubes a soldier can walk through.
-- Holes are permanent and shared by all players in coop.
-- An indestructible base layer remains at the very bottom.
-- Impact effects and marks sit on the holes, never in mid air.
+- WASD to move, Space to jump, hold Space for the jetpack, Shift to run.
+- Keys 1, 2, 3 choose pistol, rifle, launcher; the mouse wheel too.
 
-## Planet
+## Coop and creatures
 
-- Walking on it, gravity points to its centre.
-- Mood: sand colors, sun, sky, day and night.
-- A sun disc with sunshine and god rays, taken from the `spider` project and built so that other games can use it too.
-- Volumetric clouds, the same as in Reclaim 2073.
-- Stars in the sky at night and seen from space.
-- One atmosphere for sky, landscape and clouds: they look like one picture, the clouds do not stand on top of the haze.
-- The undersides of the clouds take the beige of the ground.
-- The planet has a radius of 7 km.
-- The terrain has levels of detail: distant ground is coarser; far away it may be very coarse.
-- Loading times do not matter much.
-- Ground that cannot be seen is not computed.
-- Near the ground the planet looks like the flat landscape, in the same detail.
-
-## Clouds
-
-- The cloud layer is flat rather than towering, and the clouds look soft.
-- The clouds are built so that any other Three.js WebGPU game can integrate them.
+- Cooperative play with up to 12 soldiers; NPC comrades fill every open slot, so single player has 11.
+- One player hosts, the others connect directly (WebRTC).
+- Creatures keep spawning, never visibly.
+- Three kinds of hostile spiders: a sci-fi fighter, a tank and a harvestman; fast to slow and large to small.
+- Animals live in the world, some of them attack the soldiers.
+- Enemies, hostile animals included, bleed glowing green, humans bleed red; bleeding works like the bursting of the tree fruits.
+- Spiders and animals come from the separate `spider` project.
+- For now the sci-fi warrior spider from `spider` is shown in the game, so that it is easy to remove again and to update when it changes there.
 
 ## Audio
 
@@ -115,33 +141,24 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The jetpack is audible: ignition, a deep, powerful thrust and a cut-out; it sputters audibly shortly before the fuel runs out.
 - Footsteps are heard in step with the movement of the weapon.
 - Footsteps and landings sound like the ground underfoot (sand, stone, metal, glass and so on), after Ragdoll Fun; the bank lives in Beat Studio.
-- Every soldier, team and enemies alike, leaves shoe-shaped footprints, turned the right way, also on landing after a jump: pressed into the sand like the bullet holes, only flat on other ground. All prints stay; they need not be visible from far, and the terrain may be optimised for that.
 - The soldier grunts on jumping off and landing (harder when the landing is hard); the player may be a man or a woman, with several voices of each.
 - Every sound respects mute; audio starts only after a user gesture.
 
-## Look and layout
+## Interface
 
-- First person with visible weapon and hands.
-- Hands grip anatomically correctly: the supporting hand on the rifle has its thumb on the left.
 - Icons for jetpack, pistol, rifle, rocket launcher, ammunition and lamp.
 - The interface is built into the helmet.
 - The helmet interface is all in one style: jetpack bottom left, weapon selection bottom middle, ammunition bottom right.
-- Muzzle flash sits at the barrel tip, in line with the barrel.
 - No flickering surfaces.
 - Top right menu as described in the General Project Guidelines.
 - The menu reaches the other pages, in the same tab, with the same navigation on every page.
-
-## Controls
-
-- WASD to move, Space to jump, hold Space for the jetpack, Shift to run.
-- Keys 1, 2, 3 choose pistol, rifle, launcher; the mouse wheel too.
+- UI texts in English and German.
+- The URL carries the current view, so the same sight can be opened again.
 
 ## Technical
 
 - The code is clean, modular and fit for the future.
 - Three.js for rendering, Rapier for physics.
-- UI texts in English and German.
-- The URL carries the current view, so the same sight can be opened again.
 
 ## Open questions
 

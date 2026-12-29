@@ -56,6 +56,6 @@ Full guidelines: https://github.com/enomie/General-Project-Guidelines (README.md
 - `main` always works; branches `feat/`, `fix/`, `chore/`. Small English commits with prefix (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`). Never commit secrets, `.env`, `node_modules/`, `.backups/`, build output.
 
 ## Project-specific (fill in)
-- Purpose: Swarmfront, a first person shooter on a round planet of sandy canyons and caves, see [docs/project-goal.md](docs/project-goal.md) and [docs/game-concept.md](docs/game-concept.md)
+- Purpose: Swarmfront, a first person shooter on a round planet of sandy canyons and caves; start at [docs/README.md](docs/README.md)
 - Entry points: `src/main.ts`
 - Dev port: see `vite.config.ts`
