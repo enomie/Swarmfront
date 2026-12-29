@@ -73,7 +73,7 @@ interface Falling {
   wait: number;
 }
 
-export interface PlantStrike {
+interface PlantStrike {
   distance: number;
   point: Vector3;
   isFruit: boolean;

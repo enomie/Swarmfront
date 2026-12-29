@@ -17,7 +17,7 @@ export function rockBelow(direction: Vector3, from: number, to: number, step: nu
   }
 }
 
-export interface SurfacePlace {
+interface SurfacePlace {
   point: Vector3;
   /** pointing into the air */
   normal: Vector3;

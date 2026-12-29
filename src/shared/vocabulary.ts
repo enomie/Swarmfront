@@ -107,5 +107,3 @@ export const TERMS = {
   spatialIndex: 'Things filed by the cubes of space they reach into, to find those near a place.',
   slice: 'Long work done a little per frame, within a time budget.',
 } as const;
-
-export type Term = keyof typeof TERMS;

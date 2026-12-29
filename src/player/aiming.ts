@@ -4,7 +4,7 @@ import { AIM, SCOPE, VIEW_FOV, type WeaponId } from '../shared/config';
 import { halfSlope } from '../shared/math';
 import { createSway, updateSway } from './sway';
 
-export interface AimState {
+interface AimState {
   isAiming: boolean;
   weapon: WeaponId;
   speed: number;

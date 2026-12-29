@@ -1,5 +1,5 @@
 /** Where the viewer stands and looks, kept in the URL so the same sight can be opened again. */
-export interface ViewLink {
+interface ViewLink {
   /** of the soldier */
   x: number;
   y: number;

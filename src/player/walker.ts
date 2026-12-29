@@ -22,7 +22,7 @@ export interface Footing {
 }
 
 /** what the walker is told to do; the keyboard in the game, anyone else for a comrade */
-export interface WalkerControls {
+interface WalkerControls {
   look: { yaw: number };
   isDown: (code: string) => boolean;
   isShift: () => boolean;

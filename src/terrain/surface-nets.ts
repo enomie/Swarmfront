@@ -7,7 +7,7 @@ export const PAD = SMOOTHING.length + 2;
 
 type Triple = readonly [number, number, number];
 
-export interface SampledField {
+interface SampledField {
   /** positive is solid */
   samples: Float32Array;
   /** samples along x, y and z */
@@ -22,7 +22,7 @@ export interface SampledField {
   to: Triple;
 }
 
-export interface SurfaceMesh {
+interface SurfaceMesh {
   positions: number[];
   /** pointing into the air */
   normals: number[];
