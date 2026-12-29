@@ -53,6 +53,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Three kinds of hostile spiders: a sci-fi fighter, a tank and a harvestman; fast to slow and large to small.
 - Animals live in the world, some of them attack the soldiers.
 - Spiders and animals come from the separate `spider` project.
+- For now the sci-fi warrior spider from `spider` is shown in the game, so that it is easy to remove again and to update when it changes there.
 - Futuristic ballistic weapons: rifle, pistol, rocket launcher.
 - Right mouse button: the rifle gets a better scope to look through, the pistol cooler sights to aim over, the launcher a guided missile.
 - Aiming the rifle zooms the whole view, and what lies around the glass of the scope is blurred.
