@@ -1,6 +1,6 @@
-import { Vector3 } from 'three';
+import { Matrix3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { advanceTime, daylight, sunDirection } from './daytime';
+import { advanceTime, daylight, starTurn, sunDirection } from './daytime';
 
 describe('time of day', () => {
   const pole = new Vector3(0, 1, 0);
@@ -18,5 +18,10 @@ describe('time of day', () => {
 
   it('comes round after a day', () => {
     expect(advanceTime(0.9, 20, 100)).toBeCloseTo(0.1);
+  });
+
+  it('keeps the stars still beside the sun', () => {
+    const seen = sunDirection(0.3, new Vector3()).applyMatrix3(starTurn(0.3, new Matrix3()));
+    expect(seen.distanceTo(sunDirection(0, new Vector3()))).toBeCloseTo(0);
   });
 });
