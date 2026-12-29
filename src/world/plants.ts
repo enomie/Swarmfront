@@ -16,12 +16,14 @@ import type { PlantSpot } from './plant-spot';
 import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpecies } from './plant-species';
 import { createGroundCast } from './rays';
 import { createPlantDrawing } from './plant-drawing';
-import { CHIPS, createPlantFalls } from './plant-falls';
+import { createPlantFalls } from './plant-falls';
 import { firstHit, FRUIT_REACH } from './plant-hit';
 import type { Patch, Tree } from './plant-tree';
 
 /** seconds a plant without ground waits, until the crater is in the collision it falls onto */
 const UNDERMINED = 0.7;
+/** chips of a hit */
+const HIT_CHIPS = 6;
 /** how far below a falling piece the ground is looked for */
 const REACH = 60;
 const ORIGIN = new Vector3();
@@ -132,7 +134,7 @@ export function createPlants(
     if (tree.wreck.plant !== before) {
       drawing.hide(tree);
       const { plant } = tree.wreck;
-      if (plant) drawing.standIn(tree, fieldPlant(tree.spot.species, plant));
+      if (plant) drawing.standIn(tree, createPlantField([fieldPlant(tree.spot.species, plant)]));
     }
     refresh(tree);
     for (const piece of broken) falls.start(tree, piece, push, piece.isRooted ? UNDERMINED : 0);
@@ -251,7 +253,7 @@ export function createPlants(
         isFruit: false,
         strike: () => {
           floorFrom = met.point.y + 1;
-          splinters.burst(met.point, way, part.nodes[node]!.baseRadius, CHIPS.hit);
+          splinters.burst(met.point, way, part.nodes[node]!.baseRadius, HIT_CHIPS);
           if (tree.wreck.plant === part) damage(tree, way, (wreck) => strikeWreck(wreck, node, 1));
         },
       };

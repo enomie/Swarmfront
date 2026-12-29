@@ -1,6 +1,6 @@
 import type { Group } from 'three/webgpu';
 import type { PlantOrgan } from '../spider-vendor/plants/core';
-import { createPlantField, plantFieldSteps, type FieldPlant, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
+import { plantFieldSteps, type FieldPlant, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
 import { fieldPlant } from './plant-forms';
 import type { Patch } from './plant-tree';
 
@@ -101,11 +101,9 @@ export function createPlantDrawing(root: Group, patches: ReadonlyMap<string, Pat
       burstOrgans.push({ key, organ, until: builds + 1 });
     },
     /** draws `mesh` on its own until a field has it */
-    standIn(owner: object, plant: FieldPlant | PlantMesh, object?: Group): void {
-      const mesh = 'object' in plant ? plant : createPlantField([plant]);
-      const shown = object ?? mesh.object;
-      root.add(shown);
-      standIns.push({ owner, mesh, object: shown, until: builds + 1 });
+    standIn(owner: object, mesh: PlantMesh, object: Group = mesh.object): void {
+      root.add(object);
+      standIns.push({ owner, mesh, object, until: builds + 1 });
       isDirty = true;
     },
     update(): void {

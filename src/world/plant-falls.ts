@@ -8,8 +8,8 @@ import { fieldPlant } from './plant-forms';
 import type { createPlantFruits } from './plant-fruits';
 import type { Tree } from './plant-tree';
 
-/** chips of a hit, and of a break */
-export const CHIPS = { hit: 6, break: 20 };
+/** chips of a break */
+const BREAK_CHIPS = 20;
 
 interface Falling {
   tree: Tree;
@@ -58,7 +58,7 @@ export function createPlantFalls(
   return {
     start(tree: Tree, piece: LyingPiece, push: Vector3, wait: number): void {
       const { nodes } = piece.plant;
-      splinters.burst(nodes[0]!.position, push, nodes[0]!.radius, CHIPS.break);
+      splinters.burst(nodes[0]!.position, push, nodes[0]!.radius, BREAK_CHIPS);
       if (nodes.length < PLANT.pieceNodes) {
         fruits.splash(piece.plant.organs ?? [], push);
         return;

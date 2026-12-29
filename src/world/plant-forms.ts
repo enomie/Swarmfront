@@ -2,13 +2,14 @@ import { Box3, Sphere, Vector3 } from 'three/webgpu';
 import { growPlant, placeLeaves, placeOrgans, type GrownPlant } from '../spider-vendor/plants/core';
 import type { FieldPlant } from '../spider-vendor/plants/render/plant-field';
 import { PLANT } from '../shared/config';
+import { Y_AXIS } from '../shared/up';
 import { woodOf, type Wreck } from './plant-damage';
 import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from './plant-species';
 
 /** growing costs far more than copying, so a few forms of each species are grown once */
 function growVariants(name: PlantSpeciesName): GrownPlant[] {
   const { definition, scale } = PLANT_SPECIES[name];
-  const mount = { point: new Vector3(), up: new Vector3(0, 1, 0), scale };
+  const mount = { point: new Vector3(), up: Y_AXIS, scale };
   return Array.from({ length: PLANT.variants }, (_, i) => {
     const seed = i + 1;
     const nodes = growPlant(definition, seed, mount);
