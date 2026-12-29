@@ -37,6 +37,9 @@ async function start(): Promise<void> {
   const soldier = createSoldier(stage, world, ground, audio, () => above.isOn);
   const { walker, input, arsenal } = soldier;
   const { streaming } = world;
+  input.onPress((code) => {
+    if (code === 'KeyM') above.toggle();
+  });
   const measuring = meter.isOn ? createMeasuring(stage, input, {
     walker, clock: world.clock,
     isBuilt: () => world.prepared === 1,

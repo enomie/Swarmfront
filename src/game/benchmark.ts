@@ -1,4 +1,4 @@
-import { formatViewLink } from '../app/view-link';
+import { applyView, formatViewLink, parseViewLink } from '../app/view-link';
 import type { Input } from '../app/input';
 import type { BenchmarkOptions as KitOptions, Scene } from '../measure/vendor/benchmark';
 import { MEASURE } from '../shared/config';
@@ -32,8 +32,8 @@ export function createBenchmarkScene({ input, walker, clock, isAbove, setClouds 
     const link = view ?? formatViewLink({
       x: start!.x, y: start!.y, z: start!.z, yaw: openYaw(start!), pitch: -0.08, timeOfDay: MEASURE.timeOfDay,
     });
-    // the page follows its address, as for any view link
-    location.hash = link;
+    const shown = parseViewLink(link);
+    if (shown) applyView({ input, walker, clock }, shown);
     setClouds(clouds);
     let wasAbove = false;
 

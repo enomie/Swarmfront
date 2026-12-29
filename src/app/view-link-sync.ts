@@ -1,6 +1,6 @@
 import type { Vector3 } from 'three/webgpu';
 import type { Input } from './input';
-import { formatViewLink, parseViewLink } from './view-link';
+import { applyView, formatViewLink, parseViewLink } from './view-link';
 
 const WRITE_EVERY_MS = 500;
 
@@ -13,16 +13,11 @@ interface Viewer {
 
 /** Keeps the URL and the view alike, in both directions. */
 export function syncViewLink({ input, walker, clock }: Viewer): void {
-  const open = (): void => {
+  // the view the page was opened with is already where the match begins
+  window.addEventListener('hashchange', () => {
     const view = parseViewLink(location.hash);
-    if (!view) return;
-    input.look.yaw = view.yaw;
-    input.look.pitch = view.pitch;
-    if (clock && view.timeOfDay !== undefined) clock.timeOfDay = view.timeOfDay;
-    walker.teleport(view.x, view.y, view.z);
-  };
-  open();
-  window.addEventListener('hashchange', open);
+    if (view) applyView({ input, walker, clock }, view);
+  });
   // replacing the entry neither fills the history nor fires hashchange
   setInterval(() => {
     const { x, y, z } = walker.position;
