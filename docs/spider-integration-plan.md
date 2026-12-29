@@ -25,6 +25,30 @@ One sync script copies all shared parts from the committed state of `spider` and
 
 Plants and creatures follow the same idea (nodes, tapered segments, joint balls) but keep their own data: a plant is a static tree, a creature is a body chain with limbs solved every tick. Shared are only the blocks underneath: segment geometry, hit test, collision capsule and, if the comparison supports it, drawing.
 
+## First creature: the sci-fi warrior on display
+
+Status: planned, on hold until the owner says the work on getting up in `spider` is finished. No code before that.
+
+The warrior is the sci-fi spider preset of that name (`src/shared/scifi-bugs.ts` in `spider`), not a human soldier. It is shown near the spawn point, ahead of the creature steps below.
+
+To do:
+
+1. **Copy.** `scripts/sync-spider.mjs` also copies what the warrior needs: the creature motion, its ragdoll and getting up, its drawing and the shared data they import. Follow the imports, do not copy the demo actors in `src/app/`; `src/app/creature-actor.ts` shows how the parts are used together. The drawing also imports from `src/plants/render/`.
+2. **Own folder.** `src/spider-demo/` places, moves and draws the warrior. The game includes it in one place.
+3. **Round planet.** The creature code takes +y as up. It runs in its own small flat physics world, with the ground sampled around the spawn point, and its drawing is placed onto the planet. `spider` needs no change for this.
+4. **Check.** Look, light (sun direction, environment), feet on the ground, draw calls against the limit, camera distance level.
+
+Open: a key that throws the warrior over, so getting up can be seen in the game (proposed, not decided).
+
+Remove: delete `src/spider-demo/`, the line that includes it and the added part of the sync script, then sync again.
+
+Update: `npm run sync:spider`. It copies the committed state of `main`, so work on a branch of `spider` arrives after its merge, and it updates plants and sun along the way. If the way to call the creature code changed there, `src/spider-demo/` follows.
+
+Notes for the start:
+
+- Check how the warrior gets up in `spider` then: when this was written, only the wolf spider did it by its own strength, the others were blended into standing.
+- Check `git worktree list` in `spider` and the imports again; both change quickly.
+
 ## Steps: plants first
 
 Decided by the owner: plants come into Swarmfront first, creatures and animals later. The draw call limit of [REQUIREMENTS.md](../REQUIREMENTS.md) holds in every step.
