@@ -2,48 +2,28 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Line3, Vector3 } from 'three/webgpu';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { growPlant, movePlant, placeOrgans } from '../spider-vendor/plants/core';
-import { CHUNK_SIZE, PLANT } from '../shared/config';
-import { column } from '../flat/density';
-import { placePlants } from '../flat/plant-placement';
+import { PLANT } from '../shared/config';
 import type { PlantSpot } from './plant-spot';
 import { PLANT_SPECIES } from './plant-species';
-import { rockColor } from '../flat/material';
+import { planetRock } from '../planet/material';
 import { createPlants } from './plants';
 
-/** flat ground of one chunk, at the height the columns report */
-function flatChunk(chunkX: number, chunkZ: number) {
-  const positions: number[] = [];
-  for (let x = 0; x <= CHUNK_SIZE; x++) {
-    for (let z = 0; z <= CHUNK_SIZE; z++) positions.push(x, column(x + chunkX * CHUNK_SIZE, z + chunkZ * CHUNK_SIZE).height, z);
-  }
-  const normals = positions.map((_, i) => (i % 3 === 1 ? 1 : 0));
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array() };
-}
-
-/** the first chunk with a great tree on it */
-function findTree(): { x: number; z: number; spot: PlantSpot } {
-  for (let x = 0; x < 40; x++) {
-    for (let z = 0; z < 40; z++) {
-      const spot = placePlants(x, z, flatChunk(x, z), []).find(({ species }) => species === 'greatTree');
-      if (spot) return { x, z, spot };
-    }
-  }
-  throw new Error('no tree');
-}
+/** where the group of the tests is looked at from */
+const x = 16, z = 16;
+/** a great tree and some low growth on flat ground */
+const spots = (): PlantSpot[] => (['greatTree', 'drySprout'] as const).map((species, i) => ({
+  id: species, species, variant: 0, position: new Vector3(x, 0, z + i * 12), turn: 4.7724,
+}));
 
 describe('plants', () => {
-  let found: ReturnType<typeof findTree>;
-  beforeAll(async () => {
-    await RAPIER.init();
-    found = findTree();
-  });
+  beforeAll(() => RAPIER.init());
 
   const create = () => {
     const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
-    const plants = createPlants(RAPIER, world, rockColor);
-    const { x, z, spot } = found;
+    const plants = createPlants(RAPIER, world, planetRock);
+    const [spot] = spots() as [PlantSpot];
     const load = (): void => {
-      plants.add('tree', x, z, placePlants(x, z, flatChunk(x, z), []), []);
+      plants.add('tree', x, z, spots(), []);
       plants.setSolid('tree', true);
       world.step();
     };
@@ -122,7 +102,7 @@ describe('plants', () => {
 
   it('bursts a fruit that is shot, and it stays gone', () => {
     const { plants, load } = create();
-    const { spot } = found;
+    const [spot] = spots() as [PlantSpot];
     const { definition, scale } = PLANT_SPECIES.greatTree;
     const seed = spot.variant + 1;
     const nodes = growPlant(definition, seed, { point: new Vector3(), up: new Vector3(0, 1, 0), scale });
@@ -144,7 +124,7 @@ describe('plants', () => {
 
   it('falls when its ground is blasted away, instead of vanishing', () => {
     const { plants, stem, isSolid, run, world } = create();
-    const { position } = found.spot;
+    const [{ position }] = spots() as [PlantSpot];
     plants.blast([{ kind: 'crater', x: position.x, y: position.y, z: position.z, radius: 2.9 }]);
     run(8);
     // higher than the lying stem is thick
@@ -154,7 +134,6 @@ describe('plants', () => {
 
   it('counts a group as drawn only once the field with it is shown', () => {
     const { plants } = create();
-    const { x, z } = found;
     expect(plants.isDrawn('tree')).toBe(false);
     const before = plants.fieldsShown;
     plants.finish(x, z);
@@ -162,7 +141,7 @@ describe('plants', () => {
     expect(plants.fieldsShown).toBeGreaterThan(before);
     // loaded anew: the field on show does not have it yet
     plants.remove('tree');
-    plants.add('tree', x, z, [found.spot], []);
+    plants.add('tree', x, z, spots(), []);
     expect(plants.isDrawn('tree')).toBe(false);
   });
 });

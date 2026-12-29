@@ -22,5 +22,4 @@ Near plants stand in full; farther ones are flat pictures (`PLANT_FAR` in `src/s
 ## Files
 
 - `src/world/plants.ts`: grown plants, hits, falling; `plant-damage.ts`: what is left of a damaged plant; `plant-colliders.ts`: what is solid
-- `src/world/plant-rules.ts`: what grows, in the game and the demo
 - `src/planet/plant-spots.ts`, `plant-worker.ts`: where plants grow; `plant-cells.ts`: which stand in full; `far-plants.ts`: the pictures

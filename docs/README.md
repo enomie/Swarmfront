@@ -39,7 +39,6 @@ Start here. Each piece of information has one home; other documents point to it 
 | Folder | Content |
 |---|---|
 | `src/planet/` | the planet: ground with levels of detail built in workers, its look, sky and time of day |
-| `src/flat/` | the demo of the flat landscape (`flat.html`), for walking, flying and looking |
 | `src/game/` | puts the game together: stage, ground, planet world, soldier; joined in `src/main.ts` |
 | `src/terrain/` | density, meshing, blasts and dents |
 | `src/world/` | what lies, grows and flies on the ground: boulder shapes, plants, footprints, dust, fire, impacts |

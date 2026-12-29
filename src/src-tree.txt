@@ -9,8 +9,6 @@ src/
 │   ├── i18n.ts
 │   ├── input.ts
 │   ├── menu.ts
-│   ├── pages.test.ts
-│   ├── pages.ts
 │   ├── toolbar.css
 │   ├── toolbar.ts
 │   ├── view-link-sync.ts
@@ -95,34 +93,6 @@ src/
 │       ├── clouds.d.ts
 │       ├── clouds.js
 │       └── noise.js
-├── flat/
-│   ├── boulder-placement.test.ts
-│   ├── boulder-placement.ts
-│   ├── chunk-build.test.ts
-│   ├── chunk-build.ts
-│   ├── chunks.ts
-│   ├── density.test.ts
-│   ├── density.ts
-│   ├── fly-camera.ts
-│   ├── footing.ts
-│   ├── footprint-sky.ts
-│   ├── main.ts
-│   ├── material.ts
-│   ├── mesh-worker.ts
-│   ├── open-ground.ts
-│   ├── plant-placement.test.ts
-│   ├── plant-placement.ts
-│   ├── props.test.ts
-│   ├── props.ts
-│   ├── sand.ts
-│   ├── settle.test.ts
-│   ├── settle.ts
-│   ├── sky-bake.ts
-│   ├── sky.ts
-│   ├── smooth-walls.test.ts
-│   ├── smooth-walls.ts
-│   ├── surface-nets.test.ts
-│   └── surface-nets.ts
 ├── game/
 │   ├── benchmark.ts
 │   ├── ground.ts
@@ -323,7 +293,6 @@ src/
 │   ├── shots.test.ts
 │   └── shots.ts
 ├── world/
-│   ├── boulder-geometry.ts
 │   ├── boulder-shapes.ts
 │   ├── chunk-regions.test.ts
 │   ├── chunk-regions.ts
@@ -341,7 +310,6 @@ src/
 │   ├── footprint-log.ts
 │   ├── footprints.test.ts
 │   ├── footprints.ts
-│   ├── ground-look.ts
 │   ├── impacts.test.ts
 │   ├── impacts.ts
 │   ├── instance-batch.ts
@@ -351,7 +319,6 @@ src/
 │   ├── petrify.ts
 │   ├── plant-colliders.ts
 │   ├── plant-damage.ts
-│   ├── plant-rules.ts
 │   ├── plant-species.ts
 │   ├── plant-spot.ts
 │   ├── plants.test.ts

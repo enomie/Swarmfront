@@ -26,13 +26,9 @@ const game = reachedFrom('main.ts');
 const SIMULATION = ['player/walker.ts', 'weapon/shots.ts', 'weapon/rockets.ts', 'weapon/flight.ts', 'weapon/ballistics.ts', 'weapon/magazines.ts', 'weapon/arsenal.ts', 'terrain/blasts.ts', 'shared/tick.ts', 'measure/vendor/meter.ts'];
 
 describe('architecture', () => {
-  it('keeps the flat demo and its ground out of the game', () => {
-    expect(game.filter((file) => file.startsWith('flat/') || file === 'terrain/density.ts')).toEqual([]);
-  });
-
-  it('lets no shared part know the game or the demo', () => {
-    const shared = game.filter((file) => !/^(main\.ts$|game\/|flat\/)/.test(file));
-    expect(shared.filter((file) => importsOf(file).some((next) => /^(game|flat)\//.test(next)))).toEqual([]);
+  it('lets no shared part know the game', () => {
+    const shared = game.filter((file) => !/^(main\.ts$|game\/)/.test(file));
+    expect(shared.filter((file) => importsOf(file).some((next) => next.startsWith('game/')))).toEqual([]);
   });
 
   it('runs the rules of the match without keyboard, camera or screen', () => {

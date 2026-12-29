@@ -4,7 +4,7 @@ Why it is this way. "Wish" means the owner asked for it ([REQUIREMENTS.md](../RE
 
 | Decision | Reason | Rejected or replaced | Source |
 |---|---|---|---|
-| The game is on a round planet; the flat landscape stays as a demo | wish; why the demo is kept: unknown | flat landscape as the game | `b62260a`, `c4167a3` |
+| The game is on a round planet; one code, the flat landscape demo is archived in the tag `archive/flat-demo` | wish | flat landscape as the game | `b62260a`, `c4167a3` |
 | The rules of the match run on a fixed tick, what is seen is interpolated | the same at any screen speed; runs without screen, as a host or comrade needs | rules per frame | `c262eb0`, `src/shared/tick.ts`, `src/architecture.test.ts` |
 | One base tick, other simulation rates derived from it; budgets with a spare share; measurements built in, without a library | wish: one guideline with a safety margin and quick, trustworthy figures | free rates per system; measuring by hand | [performance.md](performance.md), `src/measure/vendor/meter.ts` |
 | Coop is hosted by one player, the others connect directly (WebRTC); PHP only brokers. Not built | wish; why no dedicated server from the start: unknown (deployment allows only Apache and PHP, see CLAUDE.md). Accepted limits: a match ends with its host, some networks need a relay | dedicated server, kept possible by an exchangeable network layer | `301d679` |

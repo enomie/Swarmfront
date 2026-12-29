@@ -2,7 +2,7 @@
 
 ## Ground
 
-The ground comes from a density field: positive is rock, negative is air (`src/planet/density.ts`; the flat demo has its own, `src/flat/density.ts`). Before meshing, thin walls are smoothed and thin slabs thickened, craters are then cut out of that, and floating pieces removed. How it is cut into blocks: [planet.md](planet.md). Cave light is baked into the finer blocks (`src/terrain/sky-view.ts`). Colors, grain and wind lines of sand and rock are shared by game and demo (`src/world/ground-look.ts`); grain and ripples are shading only, laid on by `src/planet/material.ts` and `src/flat/sand.ts`. Boulder meshes: `src/world/boulder-geometry.ts`.
+The ground comes from a density field: positive is rock, negative is air (`src/planet/density.ts`). Before meshing, thin walls are smoothed and thin slabs thickened, craters are then cut out of that, and floating pieces removed. How it is cut into blocks: [planet.md](planet.md). Cave light is baked into the finer blocks (`src/terrain/sky-view.ts`). Sand grain and ripples are shading only (`src/world/sand-grain.ts`, `src/planet/material.ts`).
 
 ## Blasts
 

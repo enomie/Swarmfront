@@ -1,6 +1,6 @@
 # Planet
 
-The world of the game: the landscape with its caves wrapped into a round planet. `index.html` opens it; `flat.html` is the demo of the old flat landscape. Ground and rocks: [terrain.md](terrain.md), plants: [plants.md](plants.md).
+The world of the game: the landscape with its caves wrapped into a round planet. `index.html` opens it. Ground and rocks: [terrain.md](terrain.md), plants: [plants.md](plants.md).
 
 ## Levels of detail
 

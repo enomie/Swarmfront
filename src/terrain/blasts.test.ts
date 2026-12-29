@@ -1,14 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { BEDROCK_HEIGHT, CHUNK_SIZE, MIN_Y } from '../shared/config';
 import { carve, createBlastLog, isBlasted, type Crater, type Dent } from './blasts';
-import { buildChunk } from '../flat/chunk-build';
 import { dentMesh, sinkIntoDents } from './dents';
-import { meshChunk, type ChunkMesh } from '../flat/surface-nets';
+import type { ChunkMesh } from './chunk-mesh';
+import { netSurface, PAD } from './surface-nets';
 
 const crater = (x: number, y: number, z: number): Crater => ({ kind: 'crater', x, y, z, radius: 2.2 });
 /** flat ground at height 8 */
 const flat = (_x: number, y: number): number => 8 - y;
 const dent = (x: number, z: number): Dent => ({ kind: 'dent', x, y: 8, z, radius: 0.08, depth: 0.04, nx: 0, ny: 1, nz: 0 });
+
+/** the mesh of a field on one chunk */
+function meshChunk(chunkX: number, _chunkZ: number, field: (x: number, y: number) => number): ChunkMesh {
+  const wide = CHUNK_SIZE + PAD * 2 + 1, high = 16;
+  const samples = new Float32Array(wide * high * wide);
+  for (let k = 0; k < wide; k++) {
+    for (let i = 0; i < wide; i++) {
+      for (let j = 0; j < high; j++) samples[i + wide * (k + wide * j)] = field(chunkX * CHUNK_SIZE + i - PAD, j);
+    }
+  }
+  const { positions, normals, indices } = netSurface({
+    samples, size: [wide, high, wide], stride: [1, wide * wide, wide], origin: [-PAD, 0, -PAD], step: 1,
+    from: [PAD, 1, PAD], to: [PAD + CHUNK_SIZE, high - 1, PAD + CHUNK_SIZE],
+  });
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices) };
+}
 
 /** edges used by one triangle only, away from the outer rim of the given chunks */
 function openEdges(meshes: [ChunkMesh, number][], isInside: (x: number, z: number) => boolean): number {
@@ -57,13 +73,6 @@ describe('blasts', () => {
     expect(log.craters).toEqual([log.all[1]]);
   });
 
-  it('builds the same crater again after a reload, without cracks at the seam', () => {
-    const log = createBlastLog();
-    log.add(crater(CHUNK_SIZE, 10, 16));
-    const [left, right] = [0, 1].map((x) => buildChunk(x, 0, log.forChunk(x, 0))) as [ReturnType<typeof buildChunk>, ReturnType<typeof buildChunk>];
-    expect(buildChunk(0, 0, log.forChunk(0, 0)).solid).toEqual(left.solid);
-    expect(openEdges([[left.solid, 0], [right.solid, CHUNK_SIZE]], (x, z) => Math.abs(x - CHUNK_SIZE) < 4 && z > 2 && z < CHUNK_SIZE - 2)).toBe(0);
-  }, 30_000); // builds real ground several times, slow on a busy machine
 });
 
 describe('dents', () => {

@@ -1,4 +1,4 @@
-/** Surface nets on a sampled field, for any box of samples: the game's blocks and the demo's chunks. */
+/** Surface nets on a sampled field, for any box of samples: the blocks of the planet. */
 
 /** one entry per smoothing pass: how far a vertex moves towards the middle of its neighbours */
 const SMOOTHING = [0.6, 0.6];

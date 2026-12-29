@@ -22,7 +22,7 @@ interface Surroundings {
   checkRock: ReturnType<typeof createRockCheck>;
 }
 
-/** What the own soldier sees and hears of their body, in the game and in the flat demo. */
+/** What the own soldier sees and hears of their body. */
 export function createSoldierFeedback({ camera, input, walker, audio, dust, footprints, checkRock }: Surroundings) {
   const lamp = new PointLight(0xffd9a0, LAMP_INTENSITY, 40, 1.6);
   camera.add(lamp);

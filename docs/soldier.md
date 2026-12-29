@@ -1,6 +1,6 @@
 # Soldier and weapons
 
-Numbers of movement, jetpack, landing and weapons: `src/shared/config.ts`. The same soldier walks the planet and the flat demo (`src/player/walker.ts`, told where up is). Controls are listed in the menu of each page.
+Numbers of movement, jetpack, landing and weapons: `src/shared/config.ts`. Walking: `src/player/walker.ts`, told where up is. Controls are listed in the menu.
 
 ## Controls
 
@@ -13,7 +13,7 @@ Numbers of movement, jetpack, landing and weapons: `src/shared/config.ts`. The s
 - Landing: a short knee bend; after too high a fall the soldier falls over and needs time to get up. Braking with the jetpack avoids it.
 - Gravity points to the centre of the planet.
 - Footsteps, weapon bob and sway follow one walk cycle (`src/player/footsteps.ts`).
-- What the soldier sees and hears of their body is wired once for game and demo (`src/player/soldier-feedback.ts`).
+- What the soldier sees and hears of their body is wired in one place (`src/player/soldier-feedback.ts`).
 
 ## Weapons
 
