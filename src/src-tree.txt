@@ -326,6 +326,7 @@ src/
 │   ├── plant-spot.ts
 │   ├── plants.test.ts
 │   ├── plants.ts
+│   ├── random-offset.ts
 │   ├── rays.test.ts
 │   ├── rays.ts
 │   ├── sand-drift.test.ts

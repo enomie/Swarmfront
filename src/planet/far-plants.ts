@@ -10,6 +10,7 @@ import { reaches, type Plants } from '../world/plants';
 import { createCellsNearby, type Cell } from './cells';
 import { PLANT_CELL } from './plant-spots';
 import type { FoundCell } from './plant-worker';
+import { Y_AXIS } from '../shared/up';
 
 const CAPACITY = 4000;
 /** tint and brightness of the pictures, matched by eye to the full plants of this world, which shade themselves */
@@ -18,15 +19,14 @@ const SHADE = [0.62, 0.56, 0.5] as const;
 const SINK = 0.6;
 /** from here on the coarser ground begins to matter */
 const SINK_FROM = 150;
-const UP = new Vector3(0, 1, 0);
 
 const ground = new Quaternion(), spin = new Quaternion(), toViewer = new Vector3();
 
 /** how the picture of a plant stands: upright on the ground, its face towards the viewer */
 export function facePicture(position: Vector3, viewer: Vector3, out: Quaternion): Quaternion {
-  out.setFromUnitVectors(UP, toViewer.copy(position).normalize());
+  out.setFromUnitVectors(Y_AXIS, toViewer.copy(position).normalize());
   toViewer.copy(viewer).sub(position).applyQuaternion(ground.copy(out).invert());
-  return out.multiply(spin.setFromAxisAngle(UP, Math.atan2(toViewer.x, toViewer.z)));
+  return out.multiply(spin.setFromAxisAngle(Y_AXIS, Math.atan2(toViewer.x, toViewer.z)));
 }
 
 /** those whose ground none of the craters has taken */

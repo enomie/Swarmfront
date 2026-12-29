@@ -3,6 +3,7 @@ import {
   MeshStandardNodeMaterial, Path, Quaternion, Shape, Vector3,
 } from 'three/webgpu';
 import type { createLens } from './sight';
+import { Y_AXIS } from '../../shared/up';
 
 export type Point = [number, number, number];
 
@@ -50,7 +51,6 @@ export const MATERIALS = {
   olive: material(0x6d7350, 0.65, 0.15),
 };
 
-const UP = new Vector3(0, 1, 0);
 
 /**
  * A side profile of (forward or back, height) points, extruded across to `width` with chamfered edges. It lies in the
@@ -91,7 +91,7 @@ export function createParts() {
     const direction = b.clone().sub(a);
     const mesh = add(new CapsuleGeometry(radius, direction.length(), 4, 10), surface, [0, 0, 0]);
     mesh.position.copy(a).add(b).multiplyScalar(0.5);
-    mesh.quaternion.copy(new Quaternion().setFromUnitVectors(UP, direction.normalize()));
+    mesh.quaternion.copy(new Quaternion().setFromUnitVectors(Y_AXIS, direction.normalize()));
   };
 
   return {

@@ -2,10 +2,11 @@ import { Matrix3, Matrix4, Vector3 } from 'three';
 import { SUN } from '../shared/config';
 import { smoothstep } from '../shared/math';
 import { PLANET_RADIUS } from './density';
+import { Y_AXIS } from '../shared/up';
 
 const START = new Vector3(...SUN.direction).normalize();
 /** the sun circles through the zenith of the north pole */
-const AXIS = new Vector3(0, 1, 0).cross(START).normalize();
+const AXIS = Y_AXIS.clone().cross(START).normalize();
 
 /** towards the sun at a time of day, given as a share of a day from 0 to 1 */
 export const sunDirection = (timeOfDay: number, out: Vector3): Vector3 =>

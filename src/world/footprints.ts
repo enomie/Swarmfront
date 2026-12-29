@@ -7,7 +7,7 @@ import { CAVE_LIGHT, FOOTPRINT, SOLDIER } from '../shared/config';
 import { shoeProfile } from '../terrain/shoe';
 import type { FootprintLog, LoggedPrint } from './footprint-log';
 import { surfaceKind } from './surface';
-import { frameAt, upAt } from '../shared/up';
+import { frameAt, upAt, Y_AXIS } from '../shared/up';
 import { aimRay } from './rays';
 
 interface FootPlacement {
@@ -98,7 +98,7 @@ export function createFootprints(
 
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   const reach = SOLDIER.halfHeight + SOLDIER.radius + 0.6;
-  const at = new Vector3(), normal = new Vector3(), scale = new Vector3(), up = new Vector3(0, 1, 0);
+  const at = new Vector3(), normal = new Vector3(), scale = new Vector3();
   const turn = new Quaternion(), tilt = new Quaternion();
   const down = new Vector3(), from = new Vector3(), offset = new Vector3(), place = new Vector3();
   const frame = new Quaternion();
@@ -113,7 +113,7 @@ export function createFootprints(
     at.set(print.x, print.y, print.z).addScaledVector(normal, FOOTPRINT.lift);
     // the toes as seen on arrival at this place, then laid onto the ground
     upAt(place.set(print.x, print.y, print.z), offset);
-    frameAt(place, frame).multiply(turn.setFromAxisAngle(up, print.yaw));
+    frameAt(place, frame).multiply(turn.setFromAxisAngle(Y_AXIS, print.yaw));
     tilt.setFromUnitVectors(offset, normal).multiply(frame);
     look = {
       matrix: new Matrix4().compose(at, tilt, scale.setScalar(print.scale)),

@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { SOLDIER } from '../shared/config';
 import type { Footing } from '../player/walker';
-import { upAt } from '../shared/up';
+import { upAt, Y_AXIS } from '../shared/up';
 import { ground, MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS } from './density';
 import { rockBelow } from './surface-place';
 
@@ -32,7 +32,7 @@ export function startPlace(): Vector3 {
 /** the yaw towards which the ground ahead is lowest, so the start looks into the open */
 export function openYaw(position: Vector3): number {
   const up = position.clone().normalize();
-  const frame = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), up);
+  const frame = new Quaternion().setFromUnitVectors(Y_AXIS, up);
   const ahead = new Vector3(), point = new Vector3();
   let best = 0, lowest = Infinity;
   for (let n = 0; n < 24; n++) {

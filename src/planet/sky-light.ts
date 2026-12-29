@@ -3,8 +3,8 @@ import { BLAST } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
 import { SKY_REACH, skyView } from '../terrain/sky-view';
 import { blastedDensity } from './blasted-density';
+import { Y_AXIS } from '../shared/up';
 
-const Y = new Vector3(0, 1, 0);
 
 /**
  * How much sky a point of the planet's ground sees, from 0 (deep in a cave) to 1. `near` is a place close to all
@@ -12,7 +12,7 @@ const Y = new Vector3(0, 1, 0);
  */
 export function createSkyLight(craters: readonly Crater[], near: readonly [number, number, number]) {
   const density = blastedDensity(1, craters);
-  const turn = new Quaternion().setFromUnitVectors(Y, new Vector3(...near).normalize());
+  const turn = new Quaternion().setFromUnitVectors(Y_AXIS, new Vector3(...near).normalize());
   /** looked up per whole meter and remembered, rays cross often */
   const samples = new Map<number, boolean>();
   const isRock = (fx: number, fy: number, fz: number): boolean => {

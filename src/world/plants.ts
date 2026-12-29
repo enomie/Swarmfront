@@ -8,7 +8,7 @@ import { createJuice } from '../spider-vendor/plants/render/juice';
 import { createPlantField, plantFieldSteps, stemMaterials, type FieldPlant, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
 import { createSplinters } from '../spider-vendor/plants/render/splinters';
 import { FALL_GRAVITY, PLANT, TICK_SECONDS } from '../shared/config';
-import { upAt } from '../shared/up';
+import { upAt, Y_AXIS } from '../shared/up';
 import type { Crater } from '../terrain/blasts';
 import { petrify, type RockColor } from './petrify';
 import { createPlantColliders } from './plant-colliders';
@@ -39,7 +39,7 @@ function growVariants(name: PlantSpeciesName): GrownPlant[] {
   });
 }
 
-const ORIGIN = new Vector3(), UP = new Vector3(0, 1, 0);
+const ORIGIN = new Vector3();
 
 /** whether a crater takes the ground of a plant that stands here */
 export const reaches = (position: Vector3, crater: Crater): boolean =>
@@ -377,7 +377,7 @@ export function createPlants(
       if (!wreck) {
         if (craters.some((crater) => reaches(spot.position, crater))) return [];
         const upright = movePlant(variants[spot.species][spot.variant]!, ORIGIN, spot.turn);
-        const lean = new Quaternion().setFromUnitVectors(UP, upAt(spot.position, new Vector3()).applyQuaternion(spaceBack));
+        const lean = new Quaternion().setFromUnitVectors(Y_AXIS, upAt(spot.position, new Vector3()).applyQuaternion(spaceBack));
         wreck = createWreck(turnPlant(upright, ORIGIN, lean, foot));
       }
       return [{ spot, foot, wreck, bounds: boundsOf(wreck), colliders: [] }];
@@ -508,7 +508,7 @@ export function createPlants(
     /** lays plant space against the ground at `at`; all patches are dropped and have to be added again */
     recenter(at: Vector3): void {
       for (const key of [...patches.keys()]) this.remove(key);
-      const turn = new Quaternion().setFromUnitVectors(UP, upAt(at, new Vector3()));
+      const turn = new Quaternion().setFromUnitVectors(Y_AXIS, upAt(at, new Vector3()));
       const next = new Matrix4().compose(at, turn, new Vector3(1, 1, 1));
       // what was damaged keeps its place in the world
       const shift = new Matrix4().copy(next).invert().multiply(space);

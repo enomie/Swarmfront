@@ -5,16 +5,16 @@ import {
   attribute, dot, float, mix, mx_fractal_noise_float, normalView, positionGeometry, positionLocal, positionViewDirection,
   smoothstep, varying, vec3,
 } from 'three/tsl';
-import { upAt } from '../shared/up';
+import { upAt, Y_AXIS } from '../shared/up';
 import { FIREBALL_SECONDS, swell } from './fire-timing';
 import { createInstanceBatch } from './instance-batch';
 import { createSpriteBatch } from './sprite-batch';
+import { randomOffset } from './random-offset';
 
 /** billow: the rolling fireball, tongue: a jet of flame shooting out, lick: a small flame left burning,
  *  core: the solid ball of fire in the middle */
 type FlameKind = 'billow' | 'tongue' | 'lick' | 'core';
 
-const UP = new Vector3(0, 1, 0);
 /** how many flames and flashes can burn at once */
 const FLAMES = 90;
 const FLASHES = 10;
@@ -136,11 +136,11 @@ export function createFire() {
     flame.progress = 0;
     flame.detail = kind === 'lick' ? 0.4 : 1;
     flame.body.quaternion.identity();
-    if (kind === 'tongue' || kind === 'lick') flame.body.quaternion.setFromUnitVectors(UP, velocity.clone().normalize());
+    if (kind === 'tongue' || kind === 'lick') flame.body.quaternion.setFromUnitVectors(Y_AXIS, velocity.clone().normalize());
   };
 
   const at = new Vector3(), velocity = new Vector3(), up = new Vector3();
-  const random = (): Vector3 => new Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+  const random = (): Vector3 => randomOffset(new Vector3()).normalize();
 
   return {
     root,

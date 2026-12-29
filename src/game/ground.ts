@@ -4,6 +4,7 @@ import { createPlanetMaterial } from '../planet/material';
 import { openYaw, startPlace } from '../planet/start-place';
 import { createStreaming } from '../planet/streaming';
 import { createBlastLog } from '../terrain/blasts';
+import { Y_AXIS } from '../shared/up';
 
 /** Where the match begins, and its ground: the workers build it while the renderer starts up. */
 export function createGround() {
@@ -14,7 +15,7 @@ export function createGround() {
   const link = parseViewLink(location.hash);
   const start = link ? new Vector3(link.x, link.y, link.z) : startPlace();
   const yaw = link ? link.yaw : openYaw(start);
-  const frame = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), start.clone().normalize());
+  const frame = new Quaternion().setFromUnitVectors(Y_AXIS, start.clone().normalize());
   streaming.update(start.toArray(), new Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)).applyQuaternion(frame).toArray());
   return { material, blasts, streaming, link, start, yaw };
 }

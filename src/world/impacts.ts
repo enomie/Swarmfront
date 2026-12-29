@@ -11,6 +11,7 @@ import { DUST_BEIGE, DUST_SAND, type Dust } from './dust';
 import { createFire } from './fire';
 import { createParticles, type ParticleKind } from './particles';
 import { surfaceKind } from './surface';
+import { randomOffset } from './random-offset';
 
 const ROCK_DUST = new Color(0x9a7455);
 /** the small cloud where a shot hits, by what was hit */
@@ -41,7 +42,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
     kind: ParticleKind, from: Vector3, direction: Vector3, count: number, speed: number, scatter: number, size: number, life: number,
   ): void => {
     for (let i = 0; i < count; i++) {
-      velocity.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(2 * scatter)
+      randomOffset(velocity).multiplyScalar(2 * scatter)
         .add(direction).normalize().multiplyScalar(speed * (0.4 + Math.random() * 0.8));
       at.copy(from).addScaledVector(direction, 0.05);
       particles.emit(kind, at, velocity, size * (0.5 + Math.random()), life * (0.6 + Math.random() * 0.7));
@@ -140,7 +141,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       audio.playAt('rocketExplosion', point);
       // only a little dust, the flames are the show
       for (let i = 0; i < 5; i++) {
-        velocity.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).projectOnPlane(up).normalize().multiplyScalar(6).addScaledVector(normal, 1);
+        randomOffset(velocity).projectOnPlane(up).normalize().multiplyScalar(6).addScaledVector(normal, 1);
         dust.puff({ at: point, velocity, size: [0.5, 2.2], life: 0.9, opacity: 0.3, color: ground });
       }
       // embers

@@ -12,8 +12,8 @@ import { mergeStatic } from './weapon-models/merge-static';
 import { createLauncher } from './weapon-models/launcher';
 import { createPistol } from './weapon-models/pistol';
 import { createRifle } from './weapon-models/rifle';
+import { Y_AXIS } from '../shared/up';
 
-const UP = new Vector3(0, 1, 0);
 /** distance at which the barrel line meets the line of sight */
 const AIM_DISTANCE = 12;
 const SCALE: Record<WeaponId, number> = { rifle: 1.15, pistol: 0.9, launcher: 0.9 };
@@ -48,7 +48,7 @@ function createFlash(): Mesh {
   for (let i = 0; i < 6; i++) {
     const angle = (i / 6) * Math.PI * 2;
     const out = new Vector3(Math.cos(angle), Math.sin(angle), i % 2 ? -0.7 : -1.4).normalize();
-    const turn = new Quaternion().setFromUnitVectors(UP, out);
+    const turn = new Quaternion().setFromUnitVectors(Y_AXIS, out);
     spikes.push(new ConeGeometry(0.018, 0.11, 5).translate(0, 0.055, 0).applyQuaternion(turn));
   }
   flash.add(new Mesh(mergeGeometries(spikes)!, flame));

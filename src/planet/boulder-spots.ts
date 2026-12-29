@@ -3,10 +3,10 @@ import { LOOKS, type BoulderKind } from '../world/boulder-shapes';
 import { diceOf, isAtSandLevel, type Cell } from './cells';
 import { PLANET_RADIUS } from './density';
 import { surfacePlace } from './surface-place';
+import { Y_AXIS } from '../shared/up';
 
 /** edge of the cells that hold at most one group of boulders */
 export const BOULDER_CELL = 14;
-const UP = new Vector3(0, 1, 0);
 /** flat enough to lie on, as in the game */
 const FLAT = 0.85;
 
@@ -44,7 +44,7 @@ function spot(kind: BoulderKind, direction: Vector3, size: number, angle: number
   const half = LOOKS[kind].extent.map((value) => value * size) as [number, number, number];
   const position = restingPlace(direction, Math.min(half[0], half[2]) * 0.7);
   if (!position) return null;
-  const turn = new Quaternion().setFromUnitVectors(UP, direction).multiply(new Quaternion().setFromAxisAngle(UP, angle));
+  const turn = new Quaternion().setFromUnitVectors(Y_AXIS, direction).multiply(new Quaternion().setFromAxisAngle(Y_AXIS, angle));
   position.addScaledVector(direction, half[1] * 0.4);
   return { kind, position, half, reach: Math.max(...half), matrix: new Matrix4().compose(position, turn, new Vector3(size, size, size)) };
 }

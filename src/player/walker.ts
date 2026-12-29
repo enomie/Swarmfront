@@ -7,6 +7,7 @@ import { createJetpack, updateJetpack } from './jetpack';
 import { createLanding, land, updateLanding } from './landing';
 import { steer } from './movement';
 import { aimRay } from '../world/rays';
+import { Y_AXIS } from '../shared/up';
 
 /** what the walker needs to know about the world it stands on */
 export interface Footing {
@@ -28,7 +29,6 @@ export interface WalkerControls {
   axis: (positive: string, negative: string) => number;
 }
 
-const UPRIGHT = new Vector3(0, 1, 0);
 
 /** A soldier on foot: a capsule moved by Rapier's character controller. */
 export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: WalkerControls, isBoulder: (collider: RAPIER.Collider) => boolean, footing: Footing) {
@@ -72,7 +72,7 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
     body.setTranslation(position, false);
     // the frame a place has on arrival, so a view link means the same every time
     footing.upAt(position, up);
-    frame.setFromUnitVectors(UPRIGHT, up);
+    frame.setFromUnitVectors(Y_AXIS, up);
     settle();
     fall = 0;
     isWaiting = true;
@@ -89,8 +89,8 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
     up,
     /** a yaw as seen from the frame a place has on arrival */
     heading(yaw: number): number {
-      upright.setFromUnitVectors(UPRIGHT, up).invert().multiply(frame);
-      wish.set(0, 0, -1).applyAxisAngle(UPRIGHT, yaw).applyQuaternion(upright);
+      upright.setFromUnitVectors(Y_AXIS, up).invert().multiply(frame);
+      wish.set(0, 0, -1).applyAxisAngle(Y_AXIS, yaw).applyQuaternion(upright);
       return Math.atan2(-wish.x, -wish.z);
     },
     jetpack,
