@@ -129,7 +129,7 @@ export const WIND = {
    * far around the eye they are; `reach` is how far above itself a ribbon looks for the ground
    */
   ribbon: { count: 140, nodes: 16, spacing: 0.7, width: 0.9, height: 1.2, range: 32, reach: 6 },
-  ribbonOpacity: 0.64,
+  ribbonOpacity: 0.51,
   /**
    * what drifts close around the player, as small motes like snow and as soft puffs: how many, how far around the
    * eye, their size, the height over the ground below which they thicken, `lift` the height they are kept above it,
