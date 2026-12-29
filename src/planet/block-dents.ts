@@ -1,4 +1,4 @@
-import { BufferAttribute, type BufferGeometry, type Vector3, type Mesh, type Object3D } from 'three';
+import { BufferAttribute, BufferGeometry, type Vector3, type Mesh, type Object3D } from 'three';
 import { FOOTPRINT } from '../shared/config';
 import type { BlastLog, Dent } from '../terrain/blasts';
 import { createDenter } from '../terrain/dents';
@@ -33,12 +33,11 @@ export function createBlockDents(terrain: Object3D, blasts: BlastLog, footprints
       sky: old.getAttribute('sky')?.array as Float32Array | undefined,
     }, 0, 0);
     const { positions, normals, indices, sky } = state.press(dents);
-    const geometry = old.clone() as BufferGeometry;
+    const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(normals, 3));
     if (sky) geometry.setAttribute('sky', new BufferAttribute(sky, 1));
     geometry.setIndex(new BufferAttribute(indices, 1));
-    geometry.boundingSphere = geometry.boundingBox = null;
     mesh.geometry = geometry;
     old.dispose();
   };

@@ -240,6 +240,7 @@ src/
 │   ├── reload-motion.ts
 │   ├── shake.test.ts
 │   ├── shake.ts
+│   ├── soldier-feedback.ts
 │   ├── soldier-sounds.ts
 │   ├── sway.test.ts
 │   ├── sway.ts
@@ -348,6 +349,7 @@ src/
 │   ├── petrify.ts
 │   ├── plant-colliders.ts
 │   ├── plant-damage.ts
+│   ├── plant-rules.ts
 │   ├── plant-species.ts
 │   ├── plant-spot.ts
 │   ├── plants.test.ts

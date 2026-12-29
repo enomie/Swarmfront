@@ -106,6 +106,8 @@ export const TERMS = {
   preparation: 'The coordinated start: everything is built and drawn once before the match runs. Not: preload, warmup (that is its last part, warm up).',
   groundLook: 'Colors, grain and wind lines of sand and rock, shared by the game and the flat demo.',
   lookAgain: 'The test whether the drawn blocks have to be looked through again (planet only).',
+  plantRules: 'What grows in a chunk or cell: at most one tree and some low growth.',
+  soldierFeedback: 'What the own soldier sees and hears of their body: footfalls, grunts, lamp, jetpack and landing dust.',
   slice: 'Long work done a little per frame, within a time budget.',
 } as const;
 

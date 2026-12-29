@@ -1,23 +1,19 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Euler, PointLight, Quaternion, Vector3 } from 'three/webgpu';
+import { Euler, Quaternion, Vector3 } from 'three/webgpu';
 import { createInput } from '../app/input';
 import { syncViewLink } from '../app/view-link-sync';
 import type { Audio } from '../audio/game-audio';
 import { createHud } from '../hud/hud';
-import { createScreenDust } from '../hud/screen-dust';
 import { planetFooting } from '../planet/start-place';
 import { createAiming } from '../player/aiming';
-import { createFootsteps, updateFootsteps } from '../player/footsteps';
-import { createJetpackSound } from '../player/jetpack-sound';
 import { landingPose } from '../player/landing';
-import { createLandingDust } from '../player/landing-dust';
+import { createSoldierFeedback } from '../player/soldier-feedback';
 import { createShake, startShake, updateShake } from '../player/shake';
-import { createSoldierSounds } from '../player/soldier-sounds';
 import { revealAll } from './reveal';
 import { createStorm } from './storm';
 import { createViewModel } from '../player/view-model';
 import { createWalker } from '../player/walker';
-import { LAMP_INTENSITY, TICK_SECONDS, WEAPONS } from '../shared/config';
+import { TICK_SECONDS, WEAPONS } from '../shared/config';
 import { meter } from '../measure/vendor/meter';
 import { createArsenal, cycleWeapon, reloadWeapon, selectWeapon, switchLower, SWITCH_SECONDS, updateArsenal, WEAPON_IDS } from '../weapon/arsenal';
 import { createRocketView } from '../weapon/rocket-view';
@@ -25,7 +21,6 @@ import { createRockets } from '../weapon/rockets';
 import { createScope } from '../weapon/scope';
 import { createShotView } from '../weapon/shot-view';
 import { createShots } from '../weapon/shots';
-import { DUST_CAVE, DUST_SAND } from '../world/dust';
 import { aimRay, createRockCheck, createSight } from '../world/rays';
 import type { Ground } from './ground';
 import type { PlanetWorld } from './planet-world';
@@ -42,30 +37,26 @@ export function createSoldier(
   input.look.pitch = link?.pitch ?? -0.08;
   const walker = createWalker(RAPIER, physics, input, isHard, planetFooting(start));
   syncViewLink({ input, camera, walker, isFlying: () => false, setFlying: () => {}, clock: world.clock });
-  const lamp = new PointLight(0xffd9a0, LAMP_INTENSITY, 40, 1.6);
-  camera.add(lamp);
   let isLampOn = true;
 
-  const jetpackSound = createJetpackSound(audio);
   const viewModel = createViewModel();
   viewModel.prepare(renderer);
   follow(viewModel.camera);
   const arsenal = createArsenal();
-  const footsteps = createFootsteps();
   const shots = createShots(RAPIER, physics, impacts, plants);
   const shotView = createShotView(shots);
   const shake = createShake();
   const rocketView = createRocketView(dust, audio);
   const rockets = createRockets(RAPIER, physics, impacts, plants, rocketView.witness);
   scene.add(shotView.root, rocketView.root);
-  const screenDust = createScreenDust();
-  const landingDust = createLandingDust(dust, screenDust);
   const hud = createHud();
   const aiming = createAiming(camera, input);
   const scope = createScope();
   const sight = createSight(RAPIER, physics);
   const checkRock = createRockCheck(RAPIER, physics, plants.isNotPlant);
-  const sounds = createSoldierSounds(audio);
+  const { footsteps, screenDust, sounds, walk, dimLamp, surround } = createSoldierFeedback({
+    camera, input, walker, audio, dust, footprints, checkRock,
+  });
   const groundRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }), down = new Vector3();
   const storm = createStorm(world, (from, up, out) => {
     const hit = physics.castRay(aimRay(groundRay, from, down.copy(up).negate()), 30, true, undefined, undefined, walker.collider, undefined, plants.isNotPlant);
@@ -144,19 +135,11 @@ export function createSoldier(
       const behind = (1 - blend) * TICK_SECONDS;
       const { landing } = walker;
       const stance = landingPose({ ...landing, time: Math.max(0, landing.time - behind) });
-      const footfall = isOnFoot ? updateFootsteps(footsteps, walker.speed(), walker.isGrounded(), seconds) : null;
-      if (footfall) {
-        footprints.add(walker.position, walker.heading(input.look.yaw), footfall, footsteps.isLeft, walker.collider);
-        sounds.footfall(footfall, walker.ground());
-      }
-      sounds.grunt(walker.takeVoiceEvent());
+      walk(seconds, isOnFoot);
       const jolt = updateShake(shake, seconds);
       walker.eyePosition(camera.position, blend).addScaledVector(walker.up, -stance.drop);
       look.set(input.look.pitch + stance.pitch + jolt.pitch, input.look.yaw + jolt.yaw, stance.roll + jolt.roll);
       camera.quaternion.copy(walker.frame).multiply(turn.setFromEuler(look));
-      audio.follow(camera);
-      jetpackSound.update(walker.jetpack, isOnFoot);
-
       aiming.update({
         isAiming: isAimingNow(), weapon: arsenal.shown, speed: walker.speed(), gait: footsteps.gait, isGrounded: walker.isGrounded(),
       }, seconds);
@@ -166,12 +149,10 @@ export function createSoldier(
       rocketView.update(seconds, blend);
       hud.update(arsenal, walker.jetpack, isOnFoot);
 
-      const isUnderRock = checkRock(walker.eyePosition(eye), walker.up, walker.collider);
-      if (isOnFoot) landingDust(seconds, walker.landing, walker.position, isUnderRock ? DUST_CAVE : DUST_SAND);
+      const isUnderRock = surround(seconds, walker.up, isOnFoot);
       storm.update(seconds, {
         eye: camera.position, up: walker.up, isUnderRock, isOnFoot, daylight: sky.daylight,
       });
-      screenDust.update(seconds);
       const magazines = arsenal.magazines[arsenal.shown];
       sounds.reload(magazines.reloading > 0 ? arsenal.shown : null);
       const reloading = magazines.reloading > 0 ? magazines.reloading + behind : 0;
@@ -195,8 +176,7 @@ export function createSoldier(
         },
         camera,
       );
-      // lying on the ground, the lamp would burn out the sand right in front of it
-      lamp.intensity = isLampOn && isOnFoot ? LAMP_INTENSITY * (1 - stance.lower) ** 2 : 0;
+      dimLamp(stance.lower, isLampOn && isOnFoot);
     },
     /** the weapon and hands, drawn over the world */
     render(): void {
