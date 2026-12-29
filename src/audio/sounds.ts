@@ -23,13 +23,13 @@ export const SOUNDS: Record<string, SoundEntry> = {
   ricochetLow2: { preset: 'ricochet-low', seconds: 0.2 },
   ricochetBuzz: { preset: 'ricochet-buzz', seconds: 0.2 },
   // several takes of each, so that walking does not sound like a metronome
-  stepSand1: { preset: 'foot-sand-step', seconds: 0.1 },
-  stepSand2: { preset: 'foot-sand-step', seconds: 0.1 },
-  stepSand3: { preset: 'foot-sand-step', seconds: 0.1 },
+  stepSand1: { preset: 'boot-sand-step', seconds: 0.1 },
+  stepSand2: { preset: 'boot-sand-step', seconds: 0.1 },
+  stepSand3: { preset: 'boot-sand-step', seconds: 0.1 },
   stepRock1: { preset: 'foot-concrete-step', seconds: 0.1 },
   stepRock2: { preset: 'foot-concrete-step', seconds: 0.1 },
   stepRock3: { preset: 'foot-concrete-step', seconds: 0.1 },
-  landSand: { preset: 'foot-sand-land', seconds: 0.1 },
+  landSand: { preset: 'boot-sand-land', seconds: 0.1 },
   landRock: { preset: 'foot-concrete-land', seconds: 0.1 },
   // of different lengths, so that the two do not repeat together
   windRumble: { preset: 'wind', seconds: 7, loop: true },
