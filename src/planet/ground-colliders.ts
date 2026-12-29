@@ -1,9 +1,10 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Vector3, type BufferGeometry, type Mesh, type Object3D } from 'three';
+import type { BufferGeometry, Mesh, Object3D } from 'three';
 import { WEAPONS } from '../shared/config';
 import { distanceTo, type Block } from './blocks';
 import type { Obstacle } from './boulders';
 import type { Position } from './density';
+import { createLookAgain } from './look-again';
 
 /** ground is solid this far, so shots and rockets hit it; boulders only near, in meters */
 const REACH: number = WEAPONS.rifle.range;
@@ -49,20 +50,13 @@ export function createGroundColliders(rapier: typeof RAPIER, world: RAPIER.World
     }
   };
 
-  let isStale = true;
-  const markStale = (): void => {
-    isStale = true;
-  };
-  terrain.addEventListener('childadded', markStale);
-  terrain.addEventListener('childremoved', markStale);
-  const builtFrom = new Vector3();
+  const look = createLookAgain(terrain, STEP);
 
   return {
     isBoulder: (collider: RAPIER.Collider): boolean => [...rocks.values()].includes(collider),
     update(viewer: Position, obstacles: readonly Obstacle[] = NONE): void {
       solidify(viewer, obstacles);
-      if (!isStale && Math.hypot(viewer[0] - builtFrom.x, viewer[1] - builtFrom.y, viewer[2] - builtFrom.z) < STEP) return;
-      builtFrom.set(...viewer);
+      if (!look.isDue(viewer)) return;
       const drawn = new Set(terrain.children as Mesh[]);
       const away = (mesh: Mesh): number => distanceTo(mesh.userData.block as Block, viewer);
       for (const [mesh, collider] of colliders) {
@@ -80,7 +74,7 @@ export function createGroundColliders(rapier: typeof RAPIER, world: RAPIER.World
       for (const mesh of drawn) if (mesh.userData.isBlasted && !colliders.has(mesh) && away(mesh) <= REACH) solid(mesh);
       if (next && !colliders.has(next)) solid(next);
       // only one is built per call: there may be more waiting
-      isStale = next !== undefined;
+      if (next !== undefined) look.markStale();
     },
   };
 

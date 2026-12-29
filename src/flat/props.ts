@@ -1,30 +1,14 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import {
-  BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, type Material,
+  BufferGeometry, Group, InstancedMesh, Matrix4, type Material,
 } from 'three/webgpu';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOULDER } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
 import type { ChunkMesh } from './surface-nets';
 import { isBlasted } from '../terrain/blasts';
 import { placeBoulders, type Boulder } from './boulder-placement';
-import { BOULDER_KINDS, boulderSurface, type BoulderKind } from '../world/boulder-shapes';
-
-function createGeometry(kind: BoulderKind, detail: number): BufferGeometry {
-  const ball = new IcosahedronGeometry(1, detail);
-  ball.deleteAttribute('normal');
-  ball.deleteAttribute('uv');
-  const geometry = mergeVertices(ball);
-  const surface = boulderSurface(kind);
-  const position = geometry.getAttribute('position');
-  for (let i = 0; i < position.count; i++) {
-    position.setXYZ(i, ...surface(position.getX(i), position.getY(i), position.getZ(i)));
-  }
-  geometry.computeVertexNormals();
-  // the terrain material asks how much sky a point sees; boulders stand in the open
-  geometry.setAttribute('sky', new BufferAttribute(new Float32Array(position.count).fill(1), 1));
-  return geometry;
-}
+import { createBoulderGeometry } from '../world/boulder-geometry';
+import { BOULDER_KINDS, type BoulderKind } from '../world/boulder-shapes';
 
 interface Placed extends Boulder {
   matrix: Matrix4;
@@ -55,10 +39,10 @@ export function createProps(rapier: typeof RAPIER, world: RAPIER.World, material
   };
   const kinds = Object.fromEntries(BOULDER_KINDS.map((kind) => {
     const isRubble = kind === 'rubble';
-    const near = createGeometry(kind, isRubble ? 1 : BOULDER.nearDetail);
+    const near = createBoulderGeometry(kind, isRubble ? 1 : BOULDER.nearDetail);
     return [kind, {
       near: createPool(near, BOULDER.nearCapacity, !isRubble),
-      far: isRubble ? null : createPool(createGeometry(kind, BOULDER.farDetail), BOULDER.farCapacity, false),
+      far: isRubble ? null : createPool(createBoulderGeometry(kind, BOULDER.farDetail), BOULDER.farCapacity, false),
       // the collider has the shape that is seen, so hits and their marks lie on the surface
       corners: near.getAttribute('position').array as Float32Array,
       faces: new Uint32Array(near.index!.array),

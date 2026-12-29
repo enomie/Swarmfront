@@ -3,6 +3,7 @@ import {
 } from 'three/webgpu';
 import { distanceTo, type Block } from './blocks';
 import type { Position } from './density';
+import { createLookAgain } from './look-again';
 
 /** the layer of what only casts shadows */
 const SHADOW_LAYER = 1;
@@ -58,13 +59,7 @@ export function createGroundShadow(terrain: Object3D) {
   caster.frustumCulled = false;
   caster.visible = false;
 
-  let isStale = true;
-  const markStale = (): void => {
-    isStale = true;
-  };
-  terrain.addEventListener('childadded', markStale);
-  terrain.addEventListener('childremoved', markStale);
-  let lookedFrom: Position = [0, 0, 0];
+  const look = createLookAgain(terrain, LOOK_AGAIN);
   const lookedAt = new Vector3();
 
   return {
@@ -74,11 +69,8 @@ export function createGroundShadow(terrain: Object3D) {
       camera.layers.enable(SHADOW_LAYER);
     },
     update(viewer: Position, towardsSun: Vector3): void {
-      const isSame = !isStale && lookedAt.dot(towardsSun) >= TURN_AGAIN;
-      if (isSame && Math.hypot(...viewer.map((at, a) => at - lookedFrom[a]!)) < LOOK_AGAIN) return;
+      if (!look.isDue(viewer, lookedAt.dot(towardsSun) < TURN_AGAIN)) return;
       lookedAt.copy(towardsSun);
-      isStale = false;
-      lookedFrom = [...viewer];
       const near = (terrain.children as Mesh[]).filter((mesh) => distanceTo(mesh.userData.block as Block, viewer) <= REACH);
       caster.geometry.dispose();
       caster.visible = near.length > 0;

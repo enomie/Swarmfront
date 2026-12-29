@@ -1,9 +1,10 @@
-import { BufferAttribute, Vector3, type BufferGeometry, type Mesh, type Object3D } from 'three';
+import { BufferAttribute, type BufferGeometry, type Vector3, type Mesh, type Object3D } from 'three';
 import { FOOTPRINT } from '../shared/config';
 import type { BlastLog, Dent } from '../terrain/blasts';
 import { createDenter } from '../terrain/dents';
 import { printDent, type FootprintLog, type LoggedPrint } from '../world/footprint-log';
 import { distanceTo, type Block } from './blocks';
+import { createLookAgain } from './look-again';
 
 interface Dented {
   press?: ReturnType<typeof createDenter>;
@@ -42,20 +43,13 @@ export function createBlockDents(terrain: Object3D, blasts: BlastLog, footprints
     old.dispose();
   };
 
-  let isStale = true;
-  const markStale = (): void => {
-    isStale = true;
-  };
-  terrain.addEventListener('childadded', markStale);
-  terrain.addEventListener('childremoved', markStale);
+  const look = createLookAgain(terrain, LOOK_AGAIN);
   let seenBlasts = 0, seenPrints = -1;
-  const lookedFrom = new Vector3();
 
   return {
     update(viewer: Vector3): void {
-      const isNothingNew = !isStale && blasts.all.length === seenBlasts && footprints.version() === seenPrints;
-      if (isNothingNew && lookedFrom.distanceTo(viewer) < LOOK_AGAIN) return;
-      lookedFrom.copy(viewer);
+      const hasChanged = blasts.all.length !== seenBlasts || footprints.version() !== seenPrints;
+      if (!look.isDue([viewer.x, viewer.y, viewer.z], hasChanged)) return;
       seenBlasts = blasts.all.length;
       const drawn = new Set(terrain.children as Mesh[]);
       for (const [mesh, { prints }] of blocks) {
@@ -89,7 +83,7 @@ export function createBlockDents(terrain: Object3D, blasts: BlastLog, footprints
       if (taken.size > 0) footprints.touch();
       seenPrints = footprints.version();
       // more prints were waiting than are pressed at once
-      isStale = taken.size > 0 && near.length === FOOTPRINT.pressPerFrame;
+      if (taken.size > 0 && near.length === FOOTPRINT.pressPerFrame) look.markStale();
     },
   };
 }

@@ -1,31 +1,15 @@
 import {
-  BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, InstancedMesh, Vector3, type Material,
+  Group, InstancedMesh, Vector3, type Material,
 } from 'three/webgpu';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SLICE_MS } from '../shared/config';
 import { isBlasted, type Crater } from '../terrain/blasts';
-import { BOULDER_KINDS, boulderSurface, type BoulderKind } from '../world/boulder-shapes';
+import { createBoulderGeometry } from '../world/boulder-geometry';
+import { BOULDER_KINDS, type BoulderKind } from '../world/boulder-shapes';
 import { BOULDER_CELL, boulderSpots, type BoulderSpot } from './boulder-spots';
 import { cellsAround, type Cell } from './cells';
 
 const REACH = 170;
 const CAPACITY = 1500;
-
-function createGeometry(kind: BoulderKind): BufferGeometry {
-  const ball = new IcosahedronGeometry(1, kind === 'rubble' ? 1 : 4);
-  ball.deleteAttribute('normal');
-  ball.deleteAttribute('uv');
-  const geometry = mergeVertices(ball);
-  const surface = boulderSurface(kind);
-  const position = geometry.getAttribute('position');
-  for (let i = 0; i < position.count; i++) {
-    position.setXYZ(i, ...surface(position.getX(i), position.getY(i), position.getZ(i)));
-  }
-  geometry.computeVertexNormals();
-  // the terrain material asks how much sky a point sees; boulders stand in the open
-  geometry.setAttribute('sky', new BufferAttribute(new Float32Array(position.count).fill(1), 1));
-  return geometry;
-}
 
 /** a boulder that cannot be walked through: the corners of its shape, seen from the centre of the planet */
 export interface Obstacle {
@@ -44,7 +28,7 @@ interface Boulder extends BoulderSpot {
 export function createBoulders(material: Material) {
   const root = new Group();
   const meshes = Object.fromEntries(BOULDER_KINDS.map((kind) => {
-    const mesh = new InstancedMesh(createGeometry(kind), material, CAPACITY);
+    const mesh = new InstancedMesh(createBoulderGeometry(kind, kind === 'rubble' ? 1 : 4), material, CAPACITY);
     mesh.count = 0;
     mesh.frustumCulled = false;
     mesh.castShadow = mesh.receiveShadow = true;

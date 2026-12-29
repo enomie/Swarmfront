@@ -2,6 +2,7 @@ import { Group, Mesh, type Material, type Object3D } from 'three/webgpu';
 import { joinGeometries } from '../world/chunk-regions';
 import { BLOCK_CELLS, distanceTo, type Block } from './blocks';
 import type { Position } from './density';
+import { createLookAgain } from './look-again';
 
 /** blocks this near stay on their own, as shots and steps keep pressing into them, in meters */
 const NEAR = 24;
@@ -28,13 +29,7 @@ export function createBlockRegions(material: Material, terrain: Object3D) {
   const root = new Group();
   const regions = new Map<string, Region>();
 
-  let isStale = true;
-  const markStale = (): void => {
-    isStale = true;
-  };
-  terrain.addEventListener('childadded', markStale);
-  terrain.addEventListener('childremoved', markStale);
-  let lookedFrom: Position = [0, 0, 0];
+  const look = createLookAgain(terrain, LOOK_AGAIN);
 
   const drop = (key: string): void => {
     const region = regions.get(key);
@@ -48,12 +43,10 @@ export function createBlockRegions(material: Material, terrain: Object3D) {
     root,
     /** nothing waits to be joined */
     get isComplete(): boolean {
-      return !isStale;
+      return !look.isStale;
     },
     update(viewer: Position): void {
-      if (!isStale && Math.hypot(...viewer.map((at, a) => at - lookedFrom[a]!)) < LOOK_AGAIN) return;
-      isStale = false;
-      lookedFrom = [...viewer];
+      if (!look.isDue(viewer)) return;
       const groups = new Map<string, Mesh[]>();
       for (const mesh of terrain.children as Mesh[]) {
         const key = regionKey(mesh.userData.block as Block);
@@ -70,10 +63,10 @@ export function createBlockRegions(material: Material, terrain: Object3D) {
         if (regions.get(key)?.signature !== signature) {
           drop(key);
           // one that has to wait is joined on a later call
-          if (!isApart && isJoined) isStale = true;
+          if (!isApart && isJoined) look.markStale();
           if (!isApart && !isJoined) {
             isJoined = true;
-            for (const { geometry } of members) geometry.addEventListener('dispose', markStale);
+            for (const { geometry } of members) geometry.addEventListener('dispose', look.markStale);
             const mesh = new Mesh(joinGeometries(members.map(({ geometry }) => ({ geometry }))), material);
             mesh.receiveShadow = true;
             root.add(mesh);

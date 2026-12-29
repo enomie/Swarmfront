@@ -1,39 +1,20 @@
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three/webgpu';
 import {
   cameraPosition, cameraViewMatrix, cos, float, Fn, If, length, normalWorldGeometry, positionWorld, sin, smoothstep,
   texture, vec2, vec3, vec4,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { buildGrain, GRAIN_SIZE } from '../world/sand-grain';
+import {
+  createGrainTexture, FINE_FADE, FINE_STRENGTH, GRAIN_HEIGHT, GRAIN_TILE, LEVEL, RELIEF_FADE, RIPPLE_HEIGHT, WIND_LINES,
+} from '../world/ground-look';
 
-/** relief and grain fade out between these distances, in meters */
-const FADE = { start: 12, end: 45 } as const;
-/** ripples lie only where the ground is this level (y of the normal) */
-const LEVEL = { from: 0.9, full: 0.98 } as const;
-/** height of the ripples and of the grain, as a factor of their slope */
-const RIPPLE_HEIGHT = 0.038;
-const GRAIN_HEIGHT = 0.35;
-/** edge of one grain tile in meters */
-const GRAIN_TILE = 5.3;
-
-/** the fine lines are gone sooner, far away they only look like hatching */
-const FINE_FADE = { start: 5, end: 18 } as const;
-
-/** wandering wind lines: direction, spacing, bend length and bend, offset, share; lengths in meters */
-const FINE_LINES = [
-  { x: 0.99, z: 0.14, spacing: 0.34, bendLength: 2.3, bend: 2.4, phase: 0.4, share: 0.34 },
-  { x: 0.62, z: 0.78, spacing: 0.53, bendLength: 3.7, bend: 2.1, phase: 1.9, share: 0.3 },
-] as const;
-const BROAD_LINE = { x: 0.91, z: 0.42, spacing: 1.75, bendLength: 8, bend: 2.2, phase: 3.2, share: 0.15 } as const;
+/** the wandering wind lines on the flat ground: direction and offset of each */
+const [FINE_A, FINE_B, BROAD] = WIND_LINES;
+const FINE_LINES = [{ x: 0.99, z: 0.14, phase: 0.4, ...FINE_A }, { x: 0.62, z: 0.78, phase: 1.9, ...FINE_B }] as const;
+const BROAD_LINE = { x: 0.91, z: 0.42, phase: 3.2, ...BROAD } as const;
 /** length of the patches in which one or the other fine line wins, in meters */
 const PATCH = 4.3;
 
-const grainTexture = new DataTexture(buildGrain(), GRAIN_SIZE, GRAIN_SIZE);
-grainTexture.wrapS = grainTexture.wrapT = RepeatWrapping;
-grainTexture.magFilter = LinearFilter;
-grainTexture.minFilter = LinearMipmapLinearFilter;
-grainTexture.generateMipmaps = true;
-grainTexture.needsUpdate = true;
+const grainTexture = createGrainTexture();
 
 /** shade, slope x and slope z of the grain at this place, each 0..1 */
 export const sandGrain = texture(grainTexture, positionWorld.xz.div(GRAIN_TILE));
@@ -60,14 +41,14 @@ export function sandNormal(sand: Node<'float'>): Node<'vec3'> {
   const tilted = Fn(() => {
     const slope = vec2(0, 0).toVar();
     const distance = length(positionWorld.xz.sub(cameraPosition.xz));
-    const near = float(1).sub(smoothstep(FADE.start, FADE.end, distance));
+    const near = float(1).sub(smoothstep(RELIEF_FADE.start, RELIEF_FADE.end, distance));
     const amount = near.mul(sand).toVar();
     const grain = sandGrain.toVar();
     // far sand and rock skip the ripples
     If(amount.greaterThan(0), () => {
       const at = positionWorld.xz.mul((2 * Math.PI) / PATCH);
       const patch = sin(at.x.add(sin(at.y.mul(0.7)).mul(2))).mul(sin(at.y.mul(0.83).add(1.7))).mul(0.5).add(0.5).toVar();
-      const fine = windLine(FINE_LINES[0]).mul(patch).add(windLine(FINE_LINES[1]).mul(float(1).sub(patch))).mul(1.6);
+      const fine = windLine(FINE_LINES[0]).mul(patch).add(windLine(FINE_LINES[1]).mul(float(1).sub(patch))).mul(FINE_STRENGTH);
       const lines = windLine(BROAD_LINE).add(fine.mul(float(1).sub(smoothstep(FINE_FADE.start, FINE_FADE.end, distance))));
       const level = smoothstep(LEVEL.from, LEVEL.full, normalWorldGeometry.y);
       slope.assign(lines.mul(level.mul(RIPPLE_HEIGHT)).add(grain.yz.sub(0.5).mul(GRAIN_HEIGHT)).mul(amount));

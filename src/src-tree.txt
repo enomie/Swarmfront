@@ -192,6 +192,8 @@ src/
 │   ├── ground-shadow.ts
 │   ├── lattice.test.ts
 │   ├── lattice.ts
+│   ├── look-again.test.ts
+│   ├── look-again.ts
 │   ├── material.ts
 │   ├── planet-worker.ts
 │   ├── plant-cells.test.ts
@@ -318,6 +320,7 @@ src/
 │   ├── shots.test.ts
 │   └── shots.ts
 ├── world/
+│   ├── boulder-geometry.ts
 │   ├── boulder-shapes.ts
 │   ├── chunk-regions.test.ts
 │   ├── chunk-regions.ts
@@ -335,6 +338,7 @@ src/
 │   ├── footprint-log.ts
 │   ├── footprints.test.ts
 │   ├── footprints.ts
+│   ├── ground-look.ts
 │   ├── impacts.test.ts
 │   ├── impacts.ts
 │   ├── instance-batch.ts
