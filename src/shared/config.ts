@@ -124,14 +124,12 @@ export const WIND = {
   /** speed of the soldier at which the sound has all it gets from moving, and speeds above it are a respawn */
   fullSpeed: 9,
   lostSpeed: 40,
-  /** the sand streaks: how many, the box around the eye they fill, their length, width and strength */
-  streaks: 420,
-  box: [48, 7, 48],
-  streakLength: 5,
-  streakWidth: 0.35,
-  streakOpacity: 0.85,
-  /** most the gust layer on the visor covers */
-  veil: 0.22,
+  /**
+   * the sand ribbons: how many, their nodes and the meters between two, their width, the highest they ride and how
+   * far around the eye they are; `reach` is how far above itself a ribbon looks for the ground
+   */
+  ribbon: { count: 140, nodes: 16, spacing: 0.7, width: 0.9, height: 1.2, range: 32, reach: 6 },
+  ribbonOpacity: 0.8,
 } as const;
 
 export const LOOK_SPEED = 0.0025;

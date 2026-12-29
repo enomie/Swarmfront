@@ -350,7 +350,8 @@ src/
 │   ├── rays.ts
 │   ├── sand-grain.test.ts
 │   ├── sand-grain.ts
-│   ├── sand-streaks.ts
+│   ├── sand-ribbons.test.ts
+│   ├── sand-ribbons.ts
 │   ├── sprite-batch.ts
 │   ├── sun.ts
 │   ├── surface.test.ts

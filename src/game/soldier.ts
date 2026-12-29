@@ -25,7 +25,7 @@ import { createScope } from '../weapon/scope';
 import { createShotView } from '../weapon/shot-view';
 import { createShots } from '../weapon/shots';
 import { DUST_CAVE, DUST_SAND } from '../world/dust';
-import { createRockCheck, createSight } from '../world/rays';
+import { aimRay, createRockCheck, createSight } from '../world/rays';
 import type { Ground } from './ground';
 import type { PlanetWorld } from './planet-world';
 import type { Stage } from './stage';
@@ -65,7 +65,12 @@ export function createSoldier(
   const sight = createSight(RAPIER, physics);
   const checkRock = createRockCheck(RAPIER, physics, plants.isNotPlant);
   const sounds = createSoldierSounds(audio);
-  const storm = createStorm(world, screenDust, audio);
+  const groundRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }), down = new Vector3();
+  const storm = createStorm(world, (from, up, out) => {
+    const hit = physics.castRay(aimRay(groundRay, from, down.copy(up).negate()), 30, true, undefined, undefined, walker.collider, undefined, plants.isNotPlant);
+    if (hit) out.copy(from).addScaledVector(down, hit.timeOfImpact);
+    return hit !== null;
+  }, audio);
   scene.add(storm.root);
   input.onPress((code) => {
     // switched off by its intensity: hiding a light would compile all shaders anew
@@ -152,8 +157,7 @@ export function createSoldier(
       const isUnderRock = checkRock(walker.eyePosition(eye), walker.up, walker.collider);
       if (isOnFoot) landingDust(seconds, walker.landing, walker.position, isUnderRock ? DUST_CAVE : DUST_SAND);
       storm.update(seconds, {
-        eye: camera.position, look: camera.quaternion, yaw: input.look.yaw, pitch: input.look.pitch,
-        up: walker.up, isUnderRock, isOnFoot, daylight: sky.daylight,
+        eye: camera.position, up: walker.up, isUnderRock, isOnFoot, daylight: sky.daylight,
       });
       screenDust.update(seconds);
       const magazines = arsenal.magazines[arsenal.shown];

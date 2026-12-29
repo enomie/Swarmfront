@@ -1,38 +1,32 @@
-import { Group, Vector3, type Quaternion } from 'three/webgpu';
+import { Group, Vector3 } from 'three/webgpu';
 import type { Audio } from '../audio/game-audio';
-import type { ScreenDust } from '../hud/screen-dust';
 import { createWindSound } from '../player/wind-sound';
 import { WIND } from '../shared/config';
-import { DUST_SAND } from '../world/dust';
-import { createSandStreaks } from '../world/sand-streaks';
+import { createSandRibbons, type GroundBelow } from '../world/sand-ribbons';
 import { gustAt, windDirection, windLoudness, windSpeed } from '../world/wind';
 import type { PlanetWorld } from './planet-world';
 
 interface Viewer {
   eye: Vector3;
-  look: Quaternion;
-  yaw: number;
-  pitch: number;
   up: Vector3;
   isUnderRock: boolean;
   isOnFoot: boolean;
   daylight: number;
 }
 
-/** The storm around the soldier: one gust drives the sand in the air, the visor, the haze and the sound. */
-export function createStorm(world: Pick<PlanetWorld, 'setHaze'>, screenDust: ScreenDust, audio: Audio) {
-  const streaks = createSandStreaks();
+/** The storm around the soldier: one gust drives the sand over the ground, the haze and the sound. */
+export function createStorm(world: Pick<PlanetWorld, 'setHaze'>, groundBelow: GroundBelow, audio: Audio) {
+  const ribbons = createSandRibbons(groundBelow);
   const sound = createWindSound(audio);
   const root = new Group();
-  root.add(streaks.mesh);
-  const wind = new Vector3(), moved = new Vector3(), right = new Vector3(), before = new Vector3();
-  const tint = DUST_SAND.clone();
-  let time = 0, open = 1, speed = 0, slide = 0;
+  root.add(ribbons.mesh);
+  const wind = new Vector3(), moved = new Vector3(), before = new Vector3();
+  let time = 0, open = 1, speed = 0;
   let isFirst = true;
 
   return {
     root,
-    update(seconds: number, { eye, look, yaw, pitch, up, isUnderRock, isOnFoot, daylight }: Viewer): void {
+    update(seconds: number, { eye, up, isUnderRock, isOnFoot, daylight }: Viewer): void {
       if (seconds <= 0) return;
       time += seconds;
       moved.subVectors(eye, before);
@@ -50,13 +44,7 @@ export function createStorm(world: Pick<PlanetWorld, 'setHaze'>, screenDust: Scr
       const outside = isOnFoot ? open : 0;
 
       root.visible = isOnFoot;
-      streaks.update(eye, wind, up, moved, blowing * seconds, WIND.streakOpacity * (0.45 + 0.55 * gust) * outside, daylight);
-
-      // the veil slides the way the wind crosses the view, and stays in the world while looking around
-      right.set(1, 0, 0).applyQuaternion(look);
-      slide = (slide + (wind.dot(right) * blowing + 1.5) * seconds * 0.03) % 100;
-      tint.copy(DUST_SAND).multiplyScalar(0.15 + 0.85 * daylight);
-      screenDust.storm(WIND.veil * gust * gust * outside, yaw * 0.6 - slide, -pitch * 0.5, tint);
+      ribbons.update(seconds, eye, up, blowing, WIND.ribbonOpacity * (0.45 + 0.55 * gust) * outside, daylight);
 
       world.setHaze(1 + 1.6 * gust * gust * outside);
       const against = moved.lengthSq() > 0 ? -moved.dot(wind) / moved.length() : 0;

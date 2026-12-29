@@ -19,4 +19,4 @@ Prints are dents in sand near the viewer and flat marks elsewhere; all of a matc
 
 ## Storm
 
-One gust (`src/world/wind.ts`) drives everything, in `src/game/storm.ts`: sand streaks placed on the GPU (`src/world/sand-streaks.ts`), a veil on the visor (`src/hud/screen-dust.ts`), thicker haze and the wind sound. Under rock it all dies down. Values: `WIND` in `src/shared/config.ts`.
+One gust (`src/world/wind.ts`) drives everything, in `src/game/storm.ts`: sand ribbons that follow the ground (`src/world/sand-ribbons.ts`), thicker haze and the wind sound. Under rock it all dies down. Values: `WIND` in `src/shared/config.ts`.
