@@ -1,4 +1,5 @@
 import { JETPACK } from '../shared/config';
+import { clamp } from '../shared/math';
 
 export interface Jetpack {
   /** 0 empty, 1 full */
@@ -18,6 +19,6 @@ export function updateJetpack(state: Jetpack, isKeyHeld: boolean, seconds: numbe
   if (!isKeyHeld) state.isSpent = false;
   state.isThrusting = !state.isSpent && state.held > JETPACK.delaySeconds && state.fuel > 0;
   const change = state.isThrusting ? -seconds / JETPACK.burnSeconds : seconds / JETPACK.rechargeSeconds;
-  state.fuel = Math.min(1, Math.max(0, state.fuel + change));
+  state.fuel = clamp(state.fuel + change, 0, 1);
   if (state.isThrusting && state.fuel === 0) state.isSpent = true;
 }

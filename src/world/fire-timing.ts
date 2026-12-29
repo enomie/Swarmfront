@@ -1,9 +1,11 @@
+import { clamp } from '../shared/math';
+
 /** seconds until the fireball has burnt out */
 export const FIREBALL_SECONDS = 0.4;
 
 /** 0..1: shoots out at once, then keeps swelling slowly */
 export const swell = (progress: number): number => {
-  const t = Math.min(1, Math.max(0, progress));
+  const t = clamp(progress, 0, 1);
   return 0.8 * (1 - (1 - t) ** 6) + 0.2 * t;
 };
 

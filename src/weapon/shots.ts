@@ -3,9 +3,7 @@ import { Color, Quaternion, Vector3 } from 'three/webgpu';
 import type { WeaponSpec } from '../shared/config';
 import type { Impacts } from '../world/impacts';
 import type { Plants } from '../world/plants';
-import { upAt } from '../shared/up';
-import { advance } from './ballistics';
-import { aimRay } from '../world/rays';
+import { createFlight } from './flight';
 
 /** enough for all rounds that are in the air at once */
 export const ROUND_POOL = 48;
@@ -23,8 +21,7 @@ export function createShots(
   }));
   let next = 0;
 
-  const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 });
-  const step = new Vector3(), normal = new Vector3(), up = new Vector3();
+  const fly = createFlight(rapier, world, plants);
   const fruitColor = new Color();
 
   return {
@@ -45,21 +42,13 @@ export function createShots(
       for (const round of rounds) {
         const { spec, shooter, position, direction } = round;
         if (!spec || !shooter) continue;
-        const length = advance(step, round.velocity, spec.gravity, seconds, upAt(position, up)).length();
-        if (length === 0) continue;
-        direction.copy(step).divideScalar(length);
-        // plants are tested as drawn, thin twigs included, so their colliders do not count here
-        const hit = world.castRayAndGetNormal(
-          aimRay(ray, position, direction), length, true, undefined, undefined, shooter, undefined, plants.isNotPlant,
-        );
-        const wood = plants.hit(position, direction, hit ? hit.timeOfImpact : length);
-        const covered = wood?.distance ?? hit?.timeOfImpact ?? length;
-        position.addScaledVector(direction, covered);
+        const flown = fly(position, round.velocity, spec.gravity, seconds, shooter, direction);
+        if (!flown) continue;
+        const { covered, wood, hit, normal } = flown;
         round.travelled += covered;
         round.covered = covered;
         if (wood) {
           round.spec = null;
-          normal.copy(direction).negate();
           const power = spec.isAutomatic ? 1 : 0.8;
           // its juice, once it bursts, is the plant's own
           if (wood.isFruit) impacts.fruit(wood.point, normal, power, fruitColor.set(wood.fruitColor!));
@@ -67,9 +56,6 @@ export function createShots(
           wood.strike();
         } else if (hit) {
           round.spec = null;
-          normal.set(hit.normal.x, hit.normal.y, hit.normal.z);
-          // a triangle hit from behind reports the normal away from the shooter
-          if (normal.dot(direction) > 0) normal.negate();
           impacts.bullet(position, normal, direction, spec.isAutomatic ? 1 : 0.8, hit.collider, spec.shotsPerHole!);
         } else if (round.travelled > spec.range) round.spec = null;
       }

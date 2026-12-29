@@ -3,6 +3,7 @@ import { frameAt, upAt } from '../shared/up';
 import type { Dent } from './blasts';
 import { shoeProfile } from './shoe';
 import type { ChunkMesh } from './chunk-mesh';
+import { clamp } from '../shared/math';
 
 /** a dent only moves surfaces that face roughly the same way, never the far side of a thin wall */
 const MIN_FACING = 0.2;
@@ -128,7 +129,7 @@ export function createDenter(mesh: ChunkMesh, originX: number, originZ: number) 
         dot += (center[axis]! - positions[a * 3 + axis]!) * edge;
       }
       if (length <= (dent.radius * (dent.shoe ? SHOE_EDGE_SHARE : EDGE_SHARE)) ** 2) return false;
-      const t = Math.min(1, Math.max(0, dot / length));
+      const t = clamp(dot / length, 0, 1);
       let distance = 0;
       for (let axis = 0; axis < 3; axis++) {
         const start = positions[a * 3 + axis]!;

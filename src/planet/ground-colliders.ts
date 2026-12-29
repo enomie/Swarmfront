@@ -26,6 +26,7 @@ export function createGroundColliders(rapier: typeof RAPIER, world: RAPIER.World
   const colliders = new Map<Mesh, RAPIER.Collider>();
 
   const rocks = new Map<Obstacle, RAPIER.Collider>();
+  const rockColliders = new Set<RAPIER.Collider>();
 
   /** what the boulders were last looked through with: they only grow in one list, or come as a new one */
   let seen: readonly Obstacle[] | undefined, seenCount = 0, lookedFrom: Position = [0, 0, 0];
@@ -41,19 +42,23 @@ export function createGroundColliders(rapier: typeof RAPIER, world: RAPIER.World
     for (const [obstacle, collider] of rocks) {
       if (wanted.has(obstacle)) continue;
       world.removeCollider(collider, false);
+      rockColliders.delete(collider);
       rocks.delete(obstacle);
     }
     for (const obstacle of wanted) {
       if (rocks.has(obstacle)) continue;
       const desc = rapier.ColliderDesc.convexHull(obstacle.points);
-      if (desc) rocks.set(obstacle, world.createCollider(desc));
+      if (!desc) continue;
+      const collider = world.createCollider(desc);
+      rocks.set(obstacle, collider);
+      rockColliders.add(collider);
     }
   };
 
   const look = createLookAgain(terrain, STEP);
 
   return {
-    isBoulder: (collider: RAPIER.Collider): boolean => [...rocks.values()].includes(collider),
+    isBoulder: (collider: RAPIER.Collider): boolean => rockColliders.has(collider),
     update(viewer: Position, obstacles: readonly Obstacle[] = NONE): void {
       solidify(viewer, obstacles);
       if (!look.isDue(viewer)) return;

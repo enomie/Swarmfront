@@ -3,6 +3,7 @@ import { WIND } from '../shared/config';
 import type { GroundBelow } from './sand-ribbons';
 import { createSpriteBatch } from './sprite-batch';
 import { windDirection } from './wind';
+import { smoothstep } from '../shared/math';
 
 const SAND = new Color(0xd8b280);
 type Kind = (typeof WIND.drift)[keyof typeof WIND.drift];
@@ -21,11 +22,6 @@ interface Drifter {
   spin: number;
   isPlaced: boolean;
 }
-
-const smooth = (value: number): number => {
-  const t = Math.min(1, Math.max(0, value));
-  return t * t * (3 - 2 * t);
-};
 
 /**
  * Sand driving past close around the viewer: small drifters like snow, or soft puffs. Where the ground comes near they
@@ -89,11 +85,11 @@ export function createSandDrift(kind: Kind, groundBelow: GroundBelow, random: ()
           if (height < LIFT) drifter.at.addScaledVector(up, (LIFT - height) * Math.min(1, seconds * 6));
           // drawn down to it, so that they crowd there
           else if (height < THICK) drifter.at.addScaledVector(up, (LIFT - height) * Math.min(1, seconds * kind.settle));
-          near = smooth(1 - height / THICK);
+          near = smoothstep(0, 1, 1 - height / THICK);
         }
         drifter.near += (near - drifter.near) * Math.min(1, seconds * 4);
         const distance = drifter.at.distanceTo(eye);
-        const fade = smooth(drifter.age / 0.5) * smooth((distance - kind.clear[0]) / kind.clear[1]) * smooth((RANGE * 1.3 - distance) / 3);
+        const fade = smoothstep(0, 0.5, drifter.age) * smoothstep(0, kind.clear[1], distance - kind.clear[0]) * smoothstep(0, 3, RANGE * 1.3 - distance);
         const alpha = opacity * fade * (kind.thin + (1 - kind.thin) * drifter.near);
         total += alpha;
         batch.add(drifter.at, drifter.size * (1 + kind.grow * drifter.near), drifter.spin + drifter.age * kind.turn, color, alpha);

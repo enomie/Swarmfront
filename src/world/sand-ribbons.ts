@@ -5,6 +5,7 @@ import { attribute, smoothstep, texture, uniform, uv, vec2 } from 'three/tsl';
 import { WIND } from '../shared/config';
 import { dustTexture } from './dust-texture';
 import { windDirection } from './wind';
+import { clamp } from '../shared/math';
 
 const SAND = new Color(0xe2c08c);
 const { count: COUNT, nodes: NODES, spacing: SPACING } = WIND.ribbon;
@@ -110,8 +111,8 @@ export function createSandRibbons(groundBelow: GroundBelow, random: () => number
       // pointed at both ends
       const taper = i < shown ? Math.sin((Math.PI * (i + 0.5)) / shown) : 0;
       const half = (ribbon.width * taper) / 2;
-      const near = Math.min(1, Math.max(0, (at.distanceTo(eye) - 1.5) / 4));
-      const far = Math.min(1, Math.max(0, (WIND.ribbon.range * 1.3 - at.distanceTo(eye)) / 10));
+      const near = clamp((at.distanceTo(eye) - 1.5) / 4, 0, 1);
+      const far = clamp((WIND.ribbon.range * 1.3 - at.distanceTo(eye)) / 10, 0, 1);
       // the strands travel with the ribbon
       const u = ribbon.phase - i * SPACING * 0.12;
       const grown = Math.min(1, (ribbon.length - 2 + share) / (NODES - 1));

@@ -108,6 +108,7 @@ export const TERMS = {
   lookAgain: 'The test whether the drawn blocks have to be looked through again (planet only).',
   plantRules: 'What grows in a chunk or cell: at most one tree and some low growth.',
   soldierFeedback: 'What the own soldier sees and hears of their body: footfalls, grunts, lamp, jetpack and landing dust.',
+  flight: 'One tick of a projectile through the world, up to what it hits.',
   slice: 'Long work done a little per frame, within a time budget.',
 } as const;
 

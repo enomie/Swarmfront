@@ -56,6 +56,8 @@ describe('ground colliders', () => {
     const boulder = { center: new Vector3(5, 1902, 5), points };
     colliders.update([5, 1904, 5], [boulder]);
     expect(ground()).toBeCloseTo(1903, 2);
+    const [rock] = world.colliders.getAll();
+    expect(colliders.isBoulder(rock!)).toBe(true);
     colliders.update([500, 1904, 5], [boulder]);
     expect(world.colliders.len()).toBe(0);
   });

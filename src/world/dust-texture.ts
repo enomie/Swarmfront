@@ -1,5 +1,6 @@
 import { DataTexture, LinearFilter, RepeatWrapping } from 'three/webgpu';
 import { noise2 } from '../terrain/noise';
+import { clamp } from '../shared/math';
 
 const SIZE = 64;
 /** noise cells across the texture */
@@ -15,7 +16,7 @@ function build(): DataTexture {
       const sample = (dx: number, dy: number): number =>
         noise2((u - dx) * CELLS, (v - dy) * CELLS, 7) + noise2((u - dx) * CELLS * 2, (v - dy) * CELLS * 2, 8) * 0.5;
       const n = sample(0, 0) * (1 - u) * (1 - v) + sample(1, 0) * u * (1 - v) + sample(0, 1) * (1 - u) * v + sample(1, 1) * u * v;
-      const noise = Math.min(1, Math.max(0, 0.5 + n * 0.7));
+      const noise = clamp(0.5 + n * 0.7, 0, 1);
       const round = Math.max(0, 1 - Math.hypot(u - 0.5, v - 0.5) * 2);
       data.set([noise * 255, noise * 255, noise * 255, Math.min(1, round * (0.6 + noise)) * 255], (y * SIZE + x) * 4);
     }

@@ -310,6 +310,8 @@ src/
 │   ├── arsenal.ts
 │   ├── ballistics.test.ts
 │   ├── ballistics.ts
+│   ├── flight.test.ts
+│   ├── flight.ts
 │   ├── magazines.test.ts
 │   ├── magazines.ts
 │   ├── rocket-view.test.ts
