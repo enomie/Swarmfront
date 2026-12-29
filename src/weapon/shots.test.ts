@@ -12,7 +12,7 @@ describe('shots', () => {
     const wall = world.createCollider(RAPIER.ColliderDesc.cuboid(5, 5, 0.5).setTranslation(0, 100, -10));
     const shooter = world.createCollider(RAPIER.ColliderDesc.ball(0.1).setTranslation(0, 100, 0));
     world.step();
-    const impacts = { bullet: vi.fn(), wood: vi.fn() };
+    const impacts = { bullet: vi.fn(), wood: vi.fn(), fruit: vi.fn() };
     const shots = createShots(RAPIER, world, impacts, { hit: () => null, isNotPlant: () => true });
     shots.fire(WEAPONS.pistol, new Vector3(0, 100, 0), new Quaternion(), shooter, new Vector3());
     for (let n = 0; n < 60; n++) shots.update(1 / 60);

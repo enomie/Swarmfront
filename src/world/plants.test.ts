@@ -89,7 +89,7 @@ describe('plants', () => {
       const from = new Vector3(x, y - (ball.shape as RAPIER.Ball).radius - 0.2, z);
       return plants.hit(from, new Vector3(0, 1, 0), 1);
     }).find((hit) => hit?.isFruit)!;
-    strike.strike();
+    for (let shot = 0; shot < 3; shot++) strike.strike();
     run(0.1);
     expect(balls().length).toBeLessThan(before.length);
   });
@@ -113,6 +113,13 @@ describe('plants', () => {
     expect(isSolid(above)).toBe(false);
   });
 
+  it('asks more shots for a tree fruit than for a shrub pod', () => {
+    for (const name of ['greatTree', 'mediumTree', 'smallTree'] as const) {
+      expect([2, 3]).toContain(PLANT_SPECIES[name].fruitHits);
+    }
+    expect('fruitHits' in PLANT_SPECIES.drySprout).toBe(false);
+  });
+
   it('bursts a fruit that is shot, and it stays gone', () => {
     const { plants, load } = create();
     const { spot } = found;
@@ -123,6 +130,10 @@ describe('plants', () => {
     const fruit = [...organs!].sort((a, b) => a.position.y - b.position.y)[0]!;
     const below = fruit.position.clone().add(new Vector3(0, -fruit.size * 0.6, 0));
     const shoot = () => plants.hit(below, new Vector3(0, 1, 0), fruit.size * 0.3);
+    expect(shoot()?.isFruit).toBe(true);
+    shoot()!.strike();
+    shoot()!.strike();
+    // a tree fruit takes three shots
     expect(shoot()?.isFruit).toBe(true);
     shoot()!.strike();
     expect(shoot()?.isFruit ?? false).toBe(false);

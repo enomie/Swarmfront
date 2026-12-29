@@ -44,11 +44,13 @@ Effects: `src/world/impacts.ts` (what a hit leaves behind), `src/world/fire.ts` 
 
 - Every shot bursts in a little explosion (flash, glowing core, small flames), larger for the rifle than for the pistol.
 - Shots on sand: grains and a few chips thrown up, a spurt of sand, the sound of sand.
-- Shots on rock: sparks towards where the bullet would bounce, chips, a small cloud of rock dust, sometimes a ricochet sound.
+- Shots on rock: sparks towards where the bullet would bounce, chips, a small beige cloud, sometimes a ricochet sound.
 - Shots leave a hole with a dark mark. The hole stays, the mark fades. Boulders and petrified plant wood take only the mark.
-- Shots into the wood of a plant: little explosion and dust; the splinters come from the plant. A fruit only bursts.
+- Shots into the wood of a plant: little explosion and a cloud in the splinter color; the splinters come from the plant. A fruit is hit the same way with a cloud in its color; tree fruits burst only after several shots (`src/world/plant-species.ts`).
+- Shots into a body raise a cloud of blood (red for humans, green for hostile creatures); nothing can be shot like that yet.
 - Rockets: flash, flickering light, fireball, flying rocks and embers, on sand also grains, scorch mark that fades; the view shakes if the blast is close.
 - Rocket explosions are flames (boiling fireball, jets, short afterburn) with very little dust.
+- A dust cloud covers a new crater until its ground is rebuilt (`src/world/crater-cover.ts`).
 - Rockets that hit wood or burst in the air leave no scorch mark; a burst in the air leaves no crater either.
 - A blast breaks or fells the plants it reaches and blows away low growth whose ground it takes.
 - No damage to soldiers from explosions yet.

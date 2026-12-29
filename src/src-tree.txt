@@ -305,6 +305,8 @@ src/
 │   ├── boulder-shapes.ts
 │   ├── chunk-regions.test.ts
 │   ├── chunk-regions.ts
+│   ├── crater-cover.test.ts
+│   ├── crater-cover.ts
 │   ├── decals.ts
 │   ├── dust-texture.ts
 │   ├── dust.ts
@@ -316,6 +318,7 @@ src/
 │   ├── footprint-log.ts
 │   ├── footprints.test.ts
 │   ├── footprints.ts
+│   ├── impacts.test.ts
 │   ├── impacts.ts
 │   ├── instance-batch.ts
 │   ├── mark-cover.test.ts

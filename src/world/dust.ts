@@ -3,6 +3,8 @@ import { createSpriteBatch } from './sprite-batch';
 
 const POOL = 96;
 export const DUST_SAND = new Color(0xcfa977);
+/** the clouds of shots on rock and over new craters */
+export const DUST_BEIGE = new Color(0xbd945f);
 export const DUST_CAVE = new Color(0x6f543c);
 
 interface Puff {

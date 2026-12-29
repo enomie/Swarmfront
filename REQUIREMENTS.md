@@ -28,6 +28,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The great tree carries pale glowing round fruits. The medium tree looks alike, has violet-red fruits and spreads out more horizontally. The small tree, for the smallest spider, has blue fruits that are pressed flat a little, an umbrella shaped crown and a dark beige trunk.
 - Plants have joint balls at every joint, flush with the stem: same edges, no bulge. Their stems look as good as in `spider`.
 - Broken plants show no splinters at the break; the joint ball closes it.
+- A shot into a fruit looks like any hit, with the cloud in the fruit color. Tree fruits take two or three shots, shrub fruits one.
 - Fruits burst when hit, by shots, rockets or the fall of their branch, into small balls that land on the terrain; the splats disappear again. This costs hardly any draw calls.
 - A hit breaks a plant where it struck: only the hit piece vanishes, what was above it falls, the rest stays standing.
 - Thick stems and limbs of plants are solid; thin parts are walked through.
@@ -71,7 +72,9 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Landing animation; a fall from too high knocks the soldier down for 3 seconds, with a swing on impact.
 - Dust on landings, in the world and as a cheap full screen overlay.
 - Impacts: small explosions, sparks and chips on rock, sand spurts on sand, bullet holes; rockets with fireball, rubble, scorch mark and view shake.
-- Rocket explosions show flames with a short solid fireball in the middle (white, yellow, red), with very little dust; effects must not look generic.
+- A shot raises a small cloud in the color of what it hit: beige on rock, the splinter color on wood, the fruit color on a fruit, red on humans, green on hostile spiders.
+- While a new crater is still being built, a beige dust cloud a little larger than it hides the spot and then dies away.
+- Rocket explosions show flames with a short solid fireball in the middle (white, yellow, red), with very little dust apart from that cloud; effects must not look generic.
 - Rockets blast real holes into the terrain, up to whole tunnels.
 - Pistol and rifle shots burst in small explosions and blast real holes about half a meter across.
 - Repeated rocket hits form tubes a soldier can walk through.

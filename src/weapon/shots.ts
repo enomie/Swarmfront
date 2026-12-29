@@ -1,5 +1,5 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Quaternion, Vector3 } from 'three/webgpu';
+import { Color, Quaternion, Vector3 } from 'three/webgpu';
 import type { WeaponSpec } from '../shared/config';
 import type { Impacts } from '../world/impacts';
 import type { Plants } from '../world/plants';
@@ -13,7 +13,7 @@ export const ROUND_POOL = 48;
 /** The flight of the rounds of pistol and rifle, and what they hit. Drawn by `shot-view.ts`. */
 export function createShots(
   rapier: typeof RAPIER, world: RAPIER.World,
-  impacts: Pick<Impacts, 'bullet' | 'wood'>, plants: Pick<Plants, 'hit' | 'isNotPlant'>,
+  impacts: Pick<Impacts, 'bullet' | 'wood' | 'fruit'>, plants: Pick<Plants, 'hit' | 'isNotPlant'>,
 ) {
   const rounds = Array.from({ length: ROUND_POOL }, () => ({
     position: new Vector3(), direction: new Vector3(), velocity: new Vector3(),
@@ -25,6 +25,7 @@ export function createShots(
 
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 });
   const step = new Vector3(), normal = new Vector3(), up = new Vector3();
+  const fruitColor = new Color();
 
   return {
     /** all rounds; one is in the air while it has a `spec` */
@@ -58,8 +59,11 @@ export function createShots(
         round.covered = covered;
         if (wood) {
           round.spec = null;
-          // a fruit only bursts into its juice
-          if (!wood.isFruit) impacts.wood(wood.point, normal.copy(direction).negate(), spec.isAutomatic ? 1 : 0.8);
+          normal.copy(direction).negate();
+          const power = spec.isAutomatic ? 1 : 0.8;
+          // its juice, once it bursts, is the plant's own
+          if (wood.isFruit) impacts.fruit(wood.point, normal, power, fruitColor.set(wood.fruitColor!));
+          else impacts.wood(wood.point, normal, power);
           wood.strike();
         } else if (hit) {
           round.spec = null;
