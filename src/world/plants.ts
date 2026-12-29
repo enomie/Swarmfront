@@ -1,68 +1,34 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Box3, Group, Line3, Quaternion, Sphere, Vector3 } from 'three/webgpu';
-import {
-  createFall, hitOrgan, hitPlant, movePlant, organCenter, organsWithin, removeOrgans,
-  turnPlant, type Fall, type GrownPlant, type PlantOrgan,
-} from '../spider-vendor/plants/core';
-import { createPlantField, plantFieldSteps, stemMaterials, type FieldPlant, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
+import { Group, Quaternion, Vector3 } from 'three/webgpu';
+import { movePlant, organCenter, organsWithin, removeOrgans, turnPlant, type GrownPlant, type PlantOrgan } from '../spider-vendor/plants/core';
+import { createPlantField, stemMaterials, type FieldPlant } from '../spider-vendor/plants/render/plant-field';
 import { createSplinters } from '../spider-vendor/plants/render/splinters';
-import { FALL_GRAVITY, PLANT, TICK_SECONDS } from '../shared/config';
+import { FALL_GRAVITY, PLANT } from '../shared/config';
 import { upAt, Y_AXIS } from '../shared/up';
 import type { Crater } from '../terrain/blasts';
 import { petrify, type RockColor } from './petrify';
 import { createPlantColliders } from './plant-colliders';
-import { blastWreck, clearPieces, createWreck, fellWreck, strikeWreck, woodOf, type LyingPiece, type Wreck } from './plant-damage';
+import { blastWreck, clearPieces, createWreck, fellWreck, strikeWreck, type LyingPiece, type Wreck } from './plant-damage';
 import { boundsOf, fieldPlant, growForms } from './plant-forms';
 import { createPlantFruits } from './plant-fruits';
 import { createPlantSpace } from './plant-space';
 import type { PlantSpot } from './plant-spot';
 import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpecies } from './plant-species';
 import { createGroundCast } from './rays';
+import { createPlantDrawing } from './plant-drawing';
+import { CHIPS, createPlantFalls } from './plant-falls';
+import { firstHit, FRUIT_REACH } from './plant-hit';
+import type { Patch, Tree } from './plant-tree';
 
-/** how much wider than grown the wood can be hit */
-const MARGIN = 0.03;
-/** chips of a hit, and of a break */
-const CHIPS = { hit: 6, break: 20 };
 /** seconds a plant without ground waits, until the crater is in the collision it falls onto */
 const UNDERMINED = 0.7;
 /** how far below a falling piece the ground is looked for */
 const REACH = 60;
-/** how far a fruit can hang beyond the wood */
-const FRUIT_REACH = 1;
-
 const ORIGIN = new Vector3();
 
 /** whether a crater takes the ground of a plant that stands here */
 export const reaches = (position: Vector3, crater: Crater): boolean =>
   Math.hypot(position.x - crater.x, position.y - crater.y, position.z - crater.z) < crater.radius + PLANT.room / 2;
-
-/** a plant of a patch */
-interface Tree {
-  spot: PlantSpot;
-  /** of its foot, in plant space */
-  foot: Vector3;
-  wreck: Wreck;
-  /** around all its wood, for quick misses */
-  bounds: Sphere;
-  colliders: RAPIER.Collider[];
-}
-
-interface Patch {
-  trees: Tree[];
-  isSolid: boolean;
-  /** around all its trees, for quick misses; worked out when first asked for after a change */
-  bounds: Sphere | null;
-}
-
-interface Falling {
-  tree: Tree;
-  piece: LyingPiece;
-  fall: Fall;
-  pivot: Group;
-  mesh: PlantMesh;
-  /** seconds until it starts to move */
-  wait: number;
-}
 
 interface PlantStrike {
   distance: number;
@@ -94,21 +60,6 @@ export function createPlants(
   const patches = new Map<string, Patch>();
   const wrecks = new Map<string, Wreck>();
 
-  let drawn: PlantMesh | null = null;
-  /** the groups the drawn field and the one being built have */
-  let drawnPatches = new Set<Patch>(), buildingPatches = new Set<Patch>();
-  let fieldsShown = 0;
-  /** what each plant of the drawn field and of the one being built stands for */
-  let drawnKeys: object[] = [], buildingKeys: object[] = [];
-  let building: ReturnType<typeof plantFieldSteps> | null = null;
-  let builds = 0;
-  let isDirty = false;
-  /** changed since the drawn field was begun: not to be shown by it, until the build of this number */
-  const hidden = new Map<object, number>();
-  /** plants drawn on their own until a field that has them is shown */
-  let standIns: { owner: object; mesh: PlantMesh; object: Group; until: number }[] = [];
-  let falling: Falling[] = [];
-
   const from = new Vector3(), down = new Vector3();
   const colliders = createPlantColliders(rapier, world, toWorld, spaceTurn);
   const { isPlant, isNotPlant } = colliders;
@@ -128,29 +79,11 @@ export function createPlants(
 
   const fruits = createPlantFruits(castDown, groundBelow, spaceBack, toWorld, hear);
   root.add(fruits.root);
-  /** fruits burst since the drawn field was begun, hidden again in the field of this build */
-  let burstOrgans: { key: object; organ: PlantOrgan; until: number }[] = [];
+  const drawing = createPlantDrawing(root, patches);
 
   const solidify = (tree: Tree, isSolid: boolean): void => {
     colliders.remove(tree.colliders);
     tree.colliders = isSolid ? colliders.solidify(tree.wreck, PLANT_SPECIES[tree.spot.species].hasSolidFruits ?? false) : [];
-  };
-
-  const dropStandIns = (test: (standIn: (typeof standIns)[number]) => boolean): void => {
-    standIns = standIns.filter((standIn) => {
-      if (!test(standIn)) return true;
-      standIn.object.removeFromParent();
-      standIn.mesh.dispose();
-      return false;
-    });
-  };
-
-  const hide = (key: object): void => {
-    hidden.set(key, builds + 1);
-    const at = drawnKeys.indexOf(key);
-    if (at >= 0) drawn?.hide(at);
-    dropStandIns((standIn) => standIn.owner === key);
-    isDirty = true;
   };
 
   /** fruits of the standing wood burst */
@@ -163,9 +96,7 @@ export function createPlants(
     // no standing on what has burst
     if (PLANT_SPECIES[tree.spot.species].hasSolidFruits) refresh(tree);
     for (const organ of organs) {
-      drawn?.hideOrgan(drawnKeys.indexOf(tree), organ);
-      for (const standIn of standIns) if (standIn.owner === tree) standIn.mesh.hideOrgan(0, organ);
-      burstOrgans.push({ key: tree, organ, until: builds + 1 });
+      drawing.hideOrgan(tree, organ);
     }
   };
 
@@ -174,12 +105,6 @@ export function createPlants(
     const species: PlantSpecies = PLANT_SPECIES[tree.spot.species];
     if (fruits.shoot(`${tree.spot.id}:${organ.node}`, species.fruitHits ?? 1)) burst(tree, [organ], along);
     else hear('fruitHit', toWorld(organCenter(organ)), organ.size);
-  };
-
-  const addStandIn = (owner: object, mesh: PlantMesh, object: Group = mesh.object): void => {
-    root.add(object);
-    standIns.push({ owner, mesh, object, until: builds + 1 });
-    isDirty = true;
   };
 
   const patchOf = (tree: Tree): Patch | undefined => [...patches.values()].find((patch) => patch.trees.includes(tree));
@@ -192,69 +117,10 @@ export function createPlants(
     if (patch) patch.bounds = null;
   };
 
-  const corner = new Vector3();
-  const around = (trees: readonly Tree[]): Sphere => {
-    const box = new Box3();
-    for (const { bounds: { center, radius } } of trees) {
-      // a tree with no wood left has an empty sphere
-      if (radius < 0) continue;
-      box.expandByPoint(corner.copy(center).addScalar(radius));
-      box.expandByPoint(corner.copy(center).addScalar(-radius));
-    }
-    return box.getBoundingSphere(new Sphere());
-  };
-
-  /** the piece has landed: from here on it is part of the wreck */
-  const lay = ({ tree, piece, fall, pivot, mesh }: Falling): void => {
-    // its fruits burst as it comes down
-    const turned = turnPlant(piece.plant, fall.about, fall.turn, fall.position);
-    fruits.splash(turned.organs ?? []);
-    for (const organ of piece.plant.organs ?? []) mesh.hideOrgan(0, organ);
-    const lying = { plant: removeOrgans(turned, turned.organs ?? []), isRooted: piece.isRooted };
-    tree.wreck.pieces.push(lying);
-    addStandIn(lying, mesh, pivot);
+  const falls = createPlantFalls(root, splinters, fruits, groundBelow, (tree, lying, mesh, pivot) => {
+    drawing.standIn(lying, mesh, pivot);
     refresh(tree);
-  };
-
-  const pose = ({ pivot, fall }: Falling): void => {
-    pivot.position.copy(fall.position);
-    pivot.quaternion.copy(fall.turn);
-  };
-
-  /** brings a piece to rest at once, without showing the way there */
-  const land = (piece: Falling): void => {
-    for (let step = 0; step < 600 && !piece.fall.isResting; step++) piece.fall.update(TICK_SECONDS);
-    pose(piece);
-    lay(piece);
-  };
-
-  const startFall = (tree: Tree, piece: LyingPiece, push: Vector3, wait: number): void => {
-    const { nodes } = piece.plant;
-    splinters.burst(nodes[0]!.position, push, nodes[0]!.radius, CHIPS.break);
-    if (nodes.length < PLANT.pieceNodes) {
-      fruits.splash(piece.plant.organs ?? [], push);
-      return;
-    }
-    const top = nodes[0]!.position.y + 1;
-    const fall = createFall(nodes, {
-      groundAt: (x, z) => groundBelow(x, top, z, tree.foot.y),
-      push, gravity: FALL_GRAVITY,
-      // only the heavy wood carries it, or it would stand on its branches as on stilts
-      minRadius: Math.max(PLANT.solidRadius, nodes[0]!.radius * PLANT.bearing),
-    });
-    const mesh = createPlantField([fieldPlant(tree.spot.species, piece.plant)]);
-    const pivot = new Group();
-    pivot.position.copy(fall.about);
-    mesh.object.position.copy(fall.about).negate();
-    pivot.add(mesh.object);
-    const next = { tree, piece, fall, pivot, mesh, wait };
-    if (falling.length < PLANT.falling) {
-      root.add(pivot);
-      falling.push(next);
-      return;
-    }
-    land(next);
-  };
+  });
 
   /** applies damage to a plant and shows what follows from it */
   const damage = (tree: Tree, push: Vector3, act: (wreck: Wreck) => LyingPiece[]): void => {
@@ -264,55 +130,13 @@ export function createPlants(
     // counted hits change nothing to see
     if (broken.length === 0) return;
     if (tree.wreck.plant !== before) {
-      hide(tree);
+      drawing.hide(tree);
       const { plant } = tree.wreck;
-      if (plant) addStandIn(tree, createPlantField([fieldPlant(tree.spot.species, plant)]));
+      if (plant) drawing.standIn(tree, fieldPlant(tree.spot.species, plant));
     }
     refresh(tree);
-    for (const piece of broken) startFall(tree, piece, push, piece.isRooted ? UNDERMINED : 0);
+    for (const piece of broken) falls.start(tree, piece, push, piece.isRooted ? UNDERMINED : 0);
   };
-
-  const show = (next: PlantMesh | null, keys: object[], shownPatches: Set<Patch>): void => {
-    drawnPatches = shownPatches;
-    fieldsShown++;
-    drawn?.object.removeFromParent();
-    drawn?.dispose();
-    drawn = next;
-    drawnKeys = keys;
-    for (const [key, until] of hidden) {
-      if (until <= builds) hidden.delete(key);
-      else if (keys.includes(key)) next?.hide(keys.indexOf(key));
-    }
-    burstOrgans = burstOrgans.filter(({ until }) => until > builds);
-    for (const { key, organ } of burstOrgans) next?.hideOrgan(keys.indexOf(key), organ);
-    dropStandIns((standIn) => standIn.until <= builds);
-    if (next) root.add(next.object);
-  };
-
-  const rebuild = (): void => {
-    isDirty = false;
-    builds++;
-    const list: FieldPlant[] = [];
-    buildingKeys = [];
-    buildingPatches = new Set(patches.values());
-    for (const { trees } of patches.values()) {
-      for (const tree of trees) {
-        const { plant, pieces } = tree.wreck;
-        if (plant) {
-          list.push(fieldPlant(tree.spot.species, plant));
-          buildingKeys.push(tree);
-        }
-        for (const piece of pieces) {
-          list.push(fieldPlant(tree.spot.species, piece.plant));
-          buildingKeys.push(piece);
-        }
-      }
-    }
-    if (list.length === 0) show(null, [], buildingPatches);
-    else building = plantFieldSteps(list);
-  };
-
-  const axis = new Line3(), onAxis = new Vector3(), end = new Vector3();
 
   function add(key: string, spots: readonly PlantSpot[], craters: readonly Crater[]): void {
     const trees = spots.flatMap((spot): Tree[] => {
@@ -327,7 +151,7 @@ export function createPlants(
       return [{ spot, foot, wreck, bounds: boundsOf(wreck), colliders: [] }];
     });
     patches.set(key, { trees, isSolid: false, bounds: null });
-    isDirty = true;
+    drawing.change();
   }
 
   const portraits = (): FieldPlant[] =>
@@ -347,29 +171,25 @@ export function createPlants(
     portraits,
     /** no field is being built or waiting to be */
     get isSettled(): boolean {
-      return !building && !isDirty;
+      return drawing.isSettled;
     },
     add,
     /** whether the field on show has this group; until then something else has to stand in for it */
     isDrawn(key: string): boolean {
       const patch = patches.get(key);
-      return patch !== undefined && drawnPatches.has(patch);
+      return patch !== undefined && drawing.has(patch);
     },
     /** counts the fields put on show */
     get fieldsShown(): number {
-      return fieldsShown;
+      return drawing.fieldsShown;
     },
     remove(key: string): void {
       const patch = patches.get(key);
       if (!patch) return;
-      // what is still falling lands at once
-      for (const one of falling.filter(({ tree }) => patch.trees.includes(tree))) {
-        falling = falling.filter((other) => other !== one);
-        land(one);
-      }
+      falls.land(patch.trees);
       for (const tree of patch.trees) solidify(tree, false);
       patches.delete(key);
-      isDirty = true;
+      drawing.change();
     },
     /** colliders only close to the viewer */
     setSolid(key: string, isSolid: boolean): void {
@@ -393,7 +213,7 @@ export function createPlants(
             if (crater.isShot && !isLoose) continue;
             burst(tree, organsWithin(tree.wreck.plant?.organs ?? [], point, crater.radius), push);
             for (const piece of clearPieces(tree.wreck, point, crater.radius)) {
-              hide(piece);
+              drawing.hide(piece);
               wrecks.set(tree.spot.id, tree.wreck);
               refresh(tree);
             }
@@ -404,7 +224,7 @@ export function createPlants(
               // no pieces: it is gone
               if (isLoose && wreck.plant) {
                 wreck.plant = null;
-                hide(tree);
+                drawing.hide(tree);
                 refresh(tree);
               }
               return [];
@@ -415,39 +235,26 @@ export function createPlants(
     },
     /** the first wood a shot meets within `length`; lying pieces only take the hit */
     hit(origin: Vector3, direction: Vector3, length: number): PlantStrike | null {
-      let best: PlantStrike | null = null;
       const way = direction.clone().applyQuaternion(spaceBack);
-      const start = toLocal(origin);
-      axis.set(start, end.copy(start).addScaledVector(way, length));
-      for (const patch of patches.values()) {
-        const group = (patch.bounds ??= around(patch.trees));
-        if (group.radius < 0 || axis.closestPointToPoint(group.center, true, onAxis).distanceTo(group.center) > group.radius + FRUIT_REACH) continue;
-        for (const tree of patch.trees) {
-          const { center, radius } = tree.bounds;
-          if (axis.closestPointToPoint(center, true, onAxis).distanceTo(center) > radius + FRUIT_REACH) continue;
-          const { plant } = tree.wreck;
-          const fruit = plant && hitOrgan(plant.organs ?? [], start, way, MARGIN);
-          if (fruit && fruit.distance <= length && (!best || fruit.distance < best.distance)) {
-            best = { distance: fruit.distance, point: toWorld(fruit.point), isFruit: true, fruitColor: fruit.organ.color, strike: () => shootFruit(tree, fruit.organ, way) };
-          }
-          for (const part of woodOf(tree.wreck)) {
-            const hit = hitPlant(part.nodes, start, way, MARGIN);
-            if (!hit || hit.distance > length || (best && hit.distance >= best.distance)) continue;
-            best = {
-              distance: hit.distance,
-              point: toWorld(hit.point),
-              isFruit: false,
-              strike: () => {
-                const thickness = part.nodes[hit.node]!.baseRadius;
-                floorFrom = hit.point.y + 1;
-                splinters.burst(hit.point, way, thickness, CHIPS.hit);
-                if (tree.wreck.plant === part) damage(tree, way, (wreck) => strikeWreck(wreck, hit.node, 1));
-              },
-            };
-          }
-        }
+      const met = firstHit(patches.values(), toLocal(origin), way, length);
+      if (!met) return null;
+      const { distance, tree } = met;
+      const point = toWorld(met.point);
+      if (met.organ) {
+        const { organ } = met;
+        return { distance, point, isFruit: true, fruitColor: organ.color, strike: () => shootFruit(tree, organ, way) };
       }
-      return best;
+      const { part, node } = met;
+      return {
+        distance,
+        point,
+        isFruit: false,
+        strike: () => {
+          floorFrom = met.point.y + 1;
+          splinters.burst(met.point, way, part.nodes[node]!.baseRadius, CHIPS.hit);
+          if (tree.wreck.plant === part) damage(tree, way, (wreck) => strikeWreck(wreck, node, 1));
+        },
+      };
     },
     /** lays plant space against the ground at `at`; all patches are dropped and have to be added again */
     recenter(at: Vector3): void {
@@ -461,36 +268,20 @@ export function createPlants(
       }
       root.position.copy(at);
       root.quaternion.copy(spaceTurn);
-      dropStandIns(() => true);
       fruits.reset();
-      building = null;
-      hidden.clear();
-      burstOrgans = [];
-      show(null, [], new Set());
+      drawing.clear();
     },
     update(seconds: number): void {
       fruits.quieten(seconds);
-      for (const one of falling) {
-        one.wait -= seconds;
-        if (one.wait > 0) continue;
-        if (one.fall.update(seconds)) {
-          falling = falling.filter((other) => other !== one);
-          lay(one);
-        }
-        pose(one);
-      }
+      falls.update(seconds);
       splinters.update(seconds);
       fruits.update(seconds);
-      if (!building && isDirty) rebuild();
-      const step = building?.next();
-      if (!step?.done) return;
-      building = null;
-      show(step.value, buildingKeys, buildingPatches);
+      drawing.update();
     },
     /** builds what is still to be drawn at once */
     finish(): void {
       do this.update(0);
-      while (building);
+      while (!drawing.isSettled);
     },
   };
 }

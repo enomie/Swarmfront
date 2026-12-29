@@ -282,11 +282,15 @@ src/
 │   ├── petrify.ts
 │   ├── plant-colliders.ts
 │   ├── plant-damage.ts
+│   ├── plant-drawing.ts
+│   ├── plant-falls.ts
 │   ├── plant-forms.ts
 │   ├── plant-fruits.ts
+│   ├── plant-hit.ts
 │   ├── plant-space.ts
 │   ├── plant-species.ts
 │   ├── plant-spot.ts
+│   ├── plant-tree.ts
 │   ├── plants.test.ts
 │   ├── plants.ts
 │   ├── random-offset.ts
