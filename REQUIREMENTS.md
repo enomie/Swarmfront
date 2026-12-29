@@ -115,7 +115,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 - The soldier's outfit has combat boots, combat trousers and only a few details, with as few polygons as possible and no complicated spots; boots, trousers and details are one mesh.
 - The soldier's torso has nothing like suspenders, a device with a screen on the forearms, the jetpack as a light backpack and no magazines on the body model; the upper body is one mesh.
-- The jetpack backpack does not widen toward the top, and a status light sits near its top.
+- The jetpack backpack does not widen toward the top, and a status light sits near its top. The status light and the forearm screens glow; the status light shows the fuel of the jetpack.
 - The head in uniform has a collar ring at the foot of the neck, in the color of the chest plate.
 - A little hair shows below the helmet, in the hair color of the figure.
 - The body editor offers a variant dropdown for each of head, upper body and lower body of the human, with the base one and the others.
