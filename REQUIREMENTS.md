@@ -116,6 +116,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The soldier's outfit has combat boots, combat trousers and only a few details, with as few polygons as possible and no complicated spots; boots, trousers and details are one mesh.
 - The soldier's torso has nothing like suspenders, a device with a screen on the forearms, the jetpack as a light backpack and no magazines on the body model; the upper body is one mesh.
 - The body editor offers a variant dropdown for each of head, upper body and lower body of the human, with the base one and the others.
+- The tools of the body editor include one that does nothing, for just looking.
 - First person with visible weapon and hands.
 - Hands grip anatomically correctly: the supporting hand on the rifle has its thumb on the left.
 - Jetpack: at most 5 seconds of fuel, 10 seconds to recharge; once empty the soldier falls.
