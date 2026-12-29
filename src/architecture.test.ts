@@ -23,7 +23,7 @@ function reachedFrom(entry: string): string[] {
 
 const game = reachedFrom('main.ts');
 /** the rules of the match: what a host or a comrade without a screen runs as well */
-const SIMULATION = ['player/walker.ts', 'weapon/shots.ts', 'weapon/rockets.ts', 'weapon/ballistics.ts', 'weapon/magazines.ts', 'weapon/arsenal.ts', 'terrain/blasts.ts', 'shared/tick.ts', 'shared/measure.ts'];
+const SIMULATION = ['player/walker.ts', 'weapon/shots.ts', 'weapon/rockets.ts', 'weapon/ballistics.ts', 'weapon/magazines.ts', 'weapon/arsenal.ts', 'terrain/blasts.ts', 'shared/tick.ts', 'measure/vendor/meter.ts'];
 
 describe('architecture', () => {
   it('keeps the flat demo and its ground out of the game', () => {

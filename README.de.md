@@ -11,4 +11,4 @@ npm run dev
 
 Port: siehe `vite.config.ts`. `npm test` startet die Tests, `npm run build` erzeugt `dist/`.
 
-Erzeugte Kopien werden hier nie bearbeitet; `npm run sync:audio`, `sync:clouds` und `sync:spider` erneuern sie.
+Erzeugte Kopien werden hier nie bearbeitet; `npm run sync:audio`, `sync:clouds`, `sync:measure` und `sync:spider` erneuern sie.

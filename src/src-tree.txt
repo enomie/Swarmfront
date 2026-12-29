@@ -9,7 +9,6 @@ src/
 │   ├── i18n.ts
 │   ├── input.ts
 │   ├── menu.ts
-│   ├── meter-display.ts
 │   ├── pages.test.ts
 │   ├── pages.ts
 │   ├── toolbar.css
@@ -125,7 +124,6 @@ src/
 │   ├── surface-nets.test.ts
 │   └── surface-nets.ts
 ├── game/
-│   ├── benchmark.test.ts
 │   ├── benchmark.ts
 │   ├── ground.ts
 │   ├── measuring.ts
@@ -154,6 +152,15 @@ src/
 │   ├── volume-off.svg
 │   ├── volume-on.svg
 │   └── x.svg
+├── measure/
+│   └── vendor/
+│       ├── benchmark.ts
+│       ├── budgets.ts
+│       ├── config.ts
+│       ├── display.css
+│       ├── display.ts
+│       ├── meter.ts
+│       └── three-webgpu.ts
 ├── planet/
 │   ├── blasted-density.test.ts
 │   ├── blasted-density.ts
@@ -235,12 +242,9 @@ src/
 │   ├── walker.test.ts
 │   └── walker.ts
 ├── shared/
-│   ├── budgets.test.ts
 │   ├── budgets.ts
 │   ├── config.ts
 │   ├── math.ts
-│   ├── measure.test.ts
-│   ├── measure.ts
 │   ├── tick.test.ts
 │   ├── tick.ts
 │   ├── up.test.ts

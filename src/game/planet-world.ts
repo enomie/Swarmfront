@@ -18,7 +18,7 @@ import { createSkyLight } from '../planet/sky-light';
 import { createGodRays } from '../spider-vendor/sky/god-rays';
 import { createSunDisc } from '../spider-vendor/sky/sun-disc';
 import { BLAST, CLOUD_LAYER, DAY_SECONDS, FOG_COLOR, SKY_COLOR, STARS, SUN, SUN_SHINE, TICK_SECONDS } from '../shared/config';
-import { meter } from '../shared/measure';
+import { meter } from '../measure/vendor/meter';
 import type { Crater } from '../terrain/blasts';
 import { createDust } from '../world/dust';
 import { createFootprintLog } from '../world/footprint-log';

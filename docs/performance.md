@@ -1,6 +1,6 @@
 # Performance: rates, budgets, measurements
 
-The one home for this topic. Values are in `src/shared/config.ts` (rates, `BUDGET`, `SLICE_MS`, `MEASURE`).
+The one home for this topic. Values are in `src/shared/config.ts` (rates, `BUDGET`, `SLICE_MS`, `MEASURE`). The meter, budgets, display and benchmark are a copy of the shared measuring kit (`src/measure/vendor/`, `npm run sync:measure`, never edited here); how it measures is set in its `config.ts`.
 
 ## Rates
 
@@ -37,7 +37,7 @@ Work too long for one frame is sliced by a time budget or goes to a worker.
 - A share of every frame stays free (`BUDGET.spareShare`); the CPU and GPU budgets are what is left.
 - After a stall, only a few ticks catch up; the rest of the time is given up and counted.
 - Sliced work has a budget, and a failed worker is replaced a limited number of times.
-- The display marks what exceeds its budget (`src/shared/budgets.ts`).
+- The display marks what exceeds its budget (the limits: `src/shared/budgets.ts`).
 
 ## How to measure
 
@@ -46,7 +46,7 @@ Measuring is on while developing and, in a built page, with `?perf` before the `
 1. `npm run build`, then `npm run preview` (it uses the port of the developing server, so stop that one first), and open the address it prints with `?perf`.
 2. Keep the page visible and in front, the window at a fixed size. Let the world build.
 3. Watch the display (key P hides it, and then nothing is measured). Red rows exceed their budget.
-4. In the console run `await debug.benchmark()`. Options: `seconds`, `view` (a view link), `load` (`walk`, `fire`, `walkFire`), `clouds: false`. See `src/game/benchmark.ts`.
+4. In the console run `await debug.benchmark()`. Options: `seconds`, `view` (a view link), `load` (`walk`, `fire`, `walkFire`), `clouds: false`. See `src/game/benchmark.ts` for what this game does in a run.
 5. Use the report only if `isTrustworthy` is true. Compare like with like: same view, load, window size and machine. Repeat once; if two runs differ much, find out why first.
 
 A standing soldier starts no worker jobs, so `job.*` in a report are those since the page was opened (or since the last benchmark) and those of the run. A long `frame` with a short `cpu` is a stall outside the game's own code (the browser, the GPU, another program).
@@ -76,5 +76,5 @@ GPU times need the WebGPU renderer and the timestamp feature of the GPU. Passes 
 1. Simulation or view? Simulation goes in the tick and takes its time as an argument; view goes in the frame.
 2. A slower rate is every n-th tick; no timer.
 3. Long work is sliced or sent to a worker.
-4. Measure it under its own name (`meter.start`/`stop` or `meter.pass`, `src/shared/measure.ts`), add the row in `src/app/meter-display.ts`, and a budget if it has one.
+4. Measure it under its own name (`meter.start`/`stop` or `meter.pass`, `src/measure/vendor/meter.ts`); its row shows up by itself. Add a budget in `src/shared/budgets.ts` if it has one.
 5. Run the benchmark before and after.

@@ -10,9 +10,10 @@ import { createSoldier } from './game/soldier';
 import { createStage } from './game/stage';
 import { createViewAbove } from './planet/controls';
 import { MAX_TICKS, TICK_SECONDS } from './shared/config';
-import { meter } from './shared/measure';
+import { meter } from './measure/vendor/meter';
 import { createTicker } from './shared/tick';
 import { makeWorldRound } from './shared/up';
+import './measure/vendor/display.css';
 import './style.css';
 
 async function start(): Promise<void> {

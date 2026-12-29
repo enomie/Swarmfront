@@ -13,6 +13,7 @@
     "backup": "node scripts/backup.mjs",
     "sync:audio": "node scripts/sync-audio.mjs",
     "sync:clouds": "node scripts/sync-clouds.mjs",
+    "sync:measure": "node scripts/sync-measure.mjs",
     "sync:spider": "node scripts/sync-spider.mjs"
   },
   "dependencies": {

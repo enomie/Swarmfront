@@ -1,7 +1,7 @@
 import { Group, Object3D, Quaternion, Vector3, type WebGPURenderer } from 'three/webgpu';
 import { createImpostorAtlas } from '../spider-vendor/plants/render/impostor';
 import { PLANT, PLANT_FAR } from '../shared/config';
-import { meter } from '../shared/measure';
+import { meter } from '../measure/vendor/meter';
 import type { Crater } from '../terrain/blasts';
 import { createInstanceBatch } from '../world/instance-batch';
 import type { PlantSpot } from '../world/plant-spot';

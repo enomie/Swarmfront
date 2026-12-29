@@ -30,7 +30,7 @@ Start here. Each piece of information has one home; other documents point to it 
 | Weapons | [soldier.md](soldier.md) | `src/weapon/`, `src/shared/config.ts` |
 | Effects | [effects.md](effects.md) | `src/world/impacts.ts`, `src/world/fire.ts` |
 | Audio | [audio.md](audio.md) | `src/audio/` |
-| Speed, ticks, measuring | [performance.md](performance.md) | `src/main.ts`, `src/shared/measure.ts`, `src/game/benchmark.ts` |
+| Speed, ticks, measuring | [performance.md](performance.md) | `src/main.ts`, `src/measure/vendor/`, `src/game/benchmark.ts` |
 | Taking over from `spider` | [spider.md](spider.md) | `scripts/sync-spider.mjs` |
 
 ## Folders

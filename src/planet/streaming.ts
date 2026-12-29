@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, type Material } from 'three/webgpu';
 import { BLAST, type LodGrading } from '../shared/config';
-import { meter } from '../shared/measure';
+import { meter } from '../measure/vendor/meter';
 import type { BlastLog, Crater } from '../terrain/blasts';
 import { FINE_STEP } from './blasted-density';
 import { blockKey, distanceTo, planetBlocks, urgency, type Block } from './blocks';

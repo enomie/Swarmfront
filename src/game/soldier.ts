@@ -16,7 +16,7 @@ import { createSoldierSounds } from '../player/soldier-sounds';
 import { createViewModel } from '../player/view-model';
 import { createWalker } from '../player/walker';
 import { LAMP_INTENSITY, TICK_SECONDS, WEAPONS } from '../shared/config';
-import { meter } from '../shared/measure';
+import { meter } from '../measure/vendor/meter';
 import { createArsenal, cycleWeapon, reloadWeapon, selectWeapon, switchLower, SWITCH_SECONDS, updateArsenal, WEAPON_IDS } from '../weapon/arsenal';
 import { createRocketView } from '../weapon/rocket-view';
 import { createRockets } from '../weapon/rockets';
