@@ -156,6 +156,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Three kinds of hostile spiders: a sci-fi fighter, a tank and a harvestman; fast to slow and large to small.
 - Animals live in the world, some of them attack the soldiers.
 - Enemies, hostile animals included, bleed glowing green, humans bleed red; bleeding works like the bursting of the tree fruits.
+- A soldier's lamp sits on the right side of the head.
 - More than 12 lamps work at once (20 to 30), static ones too, for example on ground stations.
 - In coop only the nearest comrades' lamps give full light; farther ones show as a visible glowing point on the figure.
 
