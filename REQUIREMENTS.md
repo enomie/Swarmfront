@@ -164,7 +164,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - More than 12 lamps work at once (20 to 30), static ones too, for example on ground stations.
 - In coop only the nearest comrades' lamps give full light; farther ones show as a visible glowing point on the figure.
 - The spiders are huge hostile horror creatures; their sounds give goose bumps, and the three kinds can be told apart in the dark.
-- Their sounds are a sound bank of their own in Beat Studio. Each kind has one for lurking, attacking and dying, and a footstep on sand and one on rock.
+- Their sounds are a sound bank of their own in Beat Studio. Each kind has one for lurking, attacking, pain and dying, and a footstep on sand and one on rock.
 - Warrior: a quick, sharp, nervous predator (irregular mandible clicks, hissing, a tearing screech; hard claw stabs as steps).
 - Tank: deep and slow, felt in the stomach (heavy wet breathing, rumble, a roar, cracking armour; dull impacts as steps).
 - Harvestman: thin, high and uncanny (single ticks, creaking sinews, a quickening whirr, brittle splintering; faint needle ticks as steps).
