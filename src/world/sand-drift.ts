@@ -2,7 +2,7 @@ import { Color, Vector3 } from 'three/webgpu';
 import { WIND } from '../shared/config';
 import type { GroundBelow } from './sand-ribbons';
 import { createSpriteBatch } from './sprite-batch';
-import { windDirection } from './wind';
+import { sandLight, windDirection } from './wind';
 import { smoothstep } from '../shared/math';
 
 const SAND = new Color(0xd8b280);
@@ -65,7 +65,7 @@ export function createSandDrift(kind: Kind, groundBelow: GroundBelow) {
     update(seconds: number, eye: Vector3, up: Vector3, speed: number, opacity: number, daylight: number): void {
       windDirection(up, wind);
       total = 0;
-      color.copy(SAND).multiplyScalar(0.15 + 0.85 * daylight);
+      color.copy(SAND).multiplyScalar(sandLight(daylight));
       for (const drifter of drifters) {
         if (!drifter.isPlaced || drifter.at.distanceTo(eye) > RANGE * 1.3) place(drifter, eye, up);
         const step = speed * drifter.pace * seconds;

@@ -4,7 +4,7 @@ import {
 import { attribute, smoothstep, texture, uniform, uv, vec2 } from 'three/tsl';
 import { WIND } from '../shared/config';
 import { dustTexture } from './dust-texture';
-import { windDirection } from './wind';
+import { sandLight, windDirection } from './wind';
 import { clamp } from '../shared/math';
 
 const SAND = new Color(0xe2c08c);
@@ -129,7 +129,7 @@ export function createSandRibbons(groundBelow: GroundBelow) {
     mesh,
     update(seconds: number, eye: Vector3, up: Vector3, speed: number, opacity: number, daylight: number): void {
       strength.value = opacity;
-      light.value = 0.15 + 0.85 * daylight;
+      light.value = sandLight(daylight);
       for (let r = 0; r < COUNT; r++) {
         const ribbon = ribbons[r]!;
         const isAway = ribbon.pace === 1 || ribbon.head.distanceTo(eye) > WIND.ribbon.range * 1.4;

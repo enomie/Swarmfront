@@ -36,6 +36,7 @@ function createGrainTexture(): DataTexture {
   const grain = new DataTexture(buildGrain(), GRAIN_SIZE, GRAIN_SIZE);
   grain.wrapS = grain.wrapT = RepeatWrapping;
   grain.magFilter = LinearFilter;
+  // its grains are single texels, so far away they have to be averaged
   grain.minFilter = LinearMipmapLinearFilter;
   grain.generateMipmaps = true;
   grain.needsUpdate = true;

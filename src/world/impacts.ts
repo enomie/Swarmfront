@@ -147,9 +147,8 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       spray('spark', point, normal, 40, 22, 1, 1.5, 0.55);
       spray('chip', point, normal, 34, 11, 0.8, 0.13, 6);
       if (isSand) spray('grain', point, normal, 20, 12, 0.7, 0.06, 1.3);
-      // a rocket that burst in the air leaves no soot
-      // the boulder is blown away, so its soot falls onto the ground below, not along the face that was hit
-      // soot would hang in the air once the wood is gone
+      // no soot after a burst in the air, nor on wood, which is gone and would leave it hanging; that of a boulder,
+      // blown away too, falls onto the ground below instead of lying along the face that was hit
       if (isHit && !isOnWood) scorches.add(point, isOnBoulder ? upward.copy(up) : normal, 6.7, 0x170f0a, 0.85);
     },
     /** settles what lies around new craters and where the boulders they took have been */

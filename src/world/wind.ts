@@ -10,6 +10,9 @@ export function gustAt(seconds: number): number {
 
 export const windSpeed = (gust: number): number => WIND.calm + (WIND.gust - WIND.calm) * gust;
 
+/** how bright blown sand is at this daylight, 0..1: at night a little is still seen */
+export const sandLight = (daylight: number): number => 0.15 + 0.85 * daylight;
+
 const axis = new Vector3(...WIND.axis).normalize();
 
 /** Direction of the wind where `up` points: level, around the planet. Calm at the two ends of the axis. */
