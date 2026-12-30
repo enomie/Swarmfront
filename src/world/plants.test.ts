@@ -55,11 +55,11 @@ describe('plants', () => {
     expect(PLANT_SPECIES.greatTree.isTree).toBe(true);
   });
 
-  it('carries the soldier on the fruits of the great tree, until they burst', () => {
+  it('carries the soldier on the fruits of a tree, until they burst', () => {
     const { world, plants, run, heard } = create();
     const balls = (): RAPIER.Collider[] => {
       const found: RAPIER.Collider[] = [];
-      world.forEachCollider((collider) => { if (collider.shape.type === RAPIER.ShapeType.Ball) found.push(collider); });
+      world.forEachCollider((collider) => { if (collider.shape.type !== RAPIER.ShapeType.Capsule) found.push(collider); });
       return found;
     };
     const before = balls();
@@ -67,7 +67,7 @@ describe('plants', () => {
     // the first one that no wood hides from below
     const strike = before.map((ball) => {
       const { x, y, z } = ball.translation();
-      const from = new Vector3(x, y - (ball.shape as RAPIER.Ball).radius - 0.2, z);
+      const from = new Vector3(x, y - 3, z);
       return plants.hit(from, new Vector3(0, 1, 0), 1);
     }).find((hit) => hit?.isFruit)!;
     for (let shot = 0; shot < 3; shot++) strike.strike();
@@ -94,6 +94,26 @@ describe('plants', () => {
     load();
     expect(world.colliders.len()).toBe(broken);
     expect(isSolid(above)).toBe(false);
+  });
+
+  it('has solid fruits on every tree, as flat as they look, and none on a shrub', () => {
+    for (const species of ['greatTree', 'mediumTree', 'smallTree', 'drySprout'] as const) {
+      const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
+      const plants = createPlants(RAPIER, world, planetRock, () => {});
+      plants.add('one', [{ ...spots()[0]!, species }], []);
+      plants.setSolid('one', true);
+      world.step();
+      const fruits: RAPIER.Collider[] = [];
+      world.forEachCollider((collider) => { if (collider.shape.type !== RAPIER.ShapeType.Capsule) fruits.push(collider); });
+      expect(fruits.length > 0, species).toBe(species !== 'drySprout');
+      if (species !== 'smallTree') continue;
+      // a squat fruit is wider than high
+      const { x, y, z } = fruits[0]!.translation();
+      const down = new RAPIER.Ray({ x, y: y + 10, z }, { x: 0, y: -1, z: 0 });
+      const side = new RAPIER.Ray({ x: x + 10, y, z }, { x: -1, y: 0, z: 0 });
+      const height = 10 - fruits[0]!.castRay(down, 20, true), width = 10 - fruits[0]!.castRay(side, 20, true);
+      expect(height / width).toBeLessThan(0.8);
+    }
   });
 
   it('asks more shots for a tree fruit than for a shrub pod', () => {

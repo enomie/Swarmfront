@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Color, SphereGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createDropGeometry } from './drop-geometry';
-import type { PlantOrgan } from '../core';
+import { SQUASH, type PlantOrgan } from '../core';
 
 /** vertex colors are multiplied by the organ's own color: white takes it as it is */
 const PLAIN = new Color(1, 1, 1);
@@ -115,9 +115,6 @@ const SHAPES: Record<Exclude<PlantOrgan['shape'], 'orb' | 'squat' | 'pods'>, (me
     }
   },
 };
-
-/** how much of its height a squat fruit keeps */
-const SQUASH = 0.62;
 
 /** radius of a pod's bulb and its corners and rings, as few as still read as round */
 const POD_RADIUS = 0.13;

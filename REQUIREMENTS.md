@@ -90,7 +90,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Fruits burst when hit, by shots, rockets or the fall of their branch, into small balls that land on the terrain; the splats disappear again. This costs hardly any draw calls.
 - A hit breaks a plant where it struck: only the hit piece vanishes, what was above it falls, the rest stays standing.
 - Thick stems and limbs of plants are solid; thin parts are walked through.
-- The soldier can stand and walk on the fruits of the great tree.
+- The soldier can stand and walk on the fruits of all trees, not on those of the shrubs.
 - A plant whose ground is blasted away falls.
 - A fallen plant's thick stems and limbs do not sink into the ground; they come to rest on it or lean against it. Thin branches do not matter and may break off.
 

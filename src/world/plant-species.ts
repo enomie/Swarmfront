@@ -5,12 +5,10 @@ export interface PlantSpecies {
   definition: PlantDefinition;
   /** size of the grown plant */
   scale: number;
-  /** trees stand alone and far apart, the others are low growth */
+  /** trees stand alone and far apart and their fruits carry a soldier, the others are low growth */
   isTree: boolean;
   /** shots a fruit takes until it bursts; one if not given */
   fruitHits?: number;
-  /** its fruits are large enough to stand on */
-  hasSolidFruits?: boolean;
 }
 
 /** no alien kind has leaves or blossoms: bare wood and glowing fruits are what it shows */
@@ -42,7 +40,7 @@ const olive = (scale: number, settings: Partial<PlantSettings>, shape: Partial<P
 /** one kind of tree for each kind of hostile spider, the larger for the larger one */
 export const PLANT_SPECIES = {
   /** pale fruits of the largest spider */
-  greatTree: { hasSolidFruits: true, fruitHits: 3, ...olive(TREE_SCALE, { fruitShape: 'orb', fruitColor: '#e6d6a6', fruitDensity: 1 }, { fruitLength: 0.78 }) },
+  greatTree: { fruitHits: 3, ...olive(TREE_SCALE, { fruitShape: 'orb', fruitColor: '#e6d6a6', fruitDensity: 1 }, { fruitLength: 0.78 }) },
   /** violet-red fruits of the medium spider, on limbs that reach out level */
   mediumTree: {
     fruitHits: 2,

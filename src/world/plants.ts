@@ -89,7 +89,7 @@ export function createPlants(
 
   const solidify = (tree: Tree, isSolid: boolean): void => {
     colliders.remove(tree.colliders);
-    tree.colliders = isSolid ? colliders.solidify(tree.wreck, PLANT_SPECIES[tree.spot.species].hasSolidFruits ?? false) : [];
+    tree.colliders = isSolid ? colliders.solidify(tree.wreck, PLANT_SPECIES[tree.spot.species].isTree) : [];
   };
 
   /** fruits of the standing wood burst */
@@ -100,7 +100,7 @@ export function createPlants(
     tree.wreck.plant = removeOrgans(plant, organs);
     remember(tree);
     // no standing on what has burst
-    if (PLANT_SPECIES[tree.spot.species].hasSolidFruits) refresh(tree);
+    if (PLANT_SPECIES[tree.spot.species].isTree) refresh(tree);
     for (const organ of organs) drawing.hideOrgan(tree, organ);
   };
 

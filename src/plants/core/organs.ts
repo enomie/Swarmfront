@@ -29,6 +29,9 @@ const INNER_SHARE = 0.35;
 /** how far an organ strays from straight up or down */
 const STRAY = 0.5;
 
+/** how much of its height a squat fruit keeps */
+export const SQUASH = 0.62;
+
 /** the middle of what can be hit: the fixing point, but halfway down for the long pods */
 export const organCenter = ({ shape, position, direction, size }: PlantOrgan): Vector3 =>
   shape === 'pods' ? position.clone().addScaledVector(direction, size / 2) : position;
