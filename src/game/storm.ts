@@ -2,6 +2,7 @@ import { Group, Vector3 } from 'three/webgpu';
 import type { Audio } from '../audio/game-audio';
 import { createWindSound } from '../player/wind-sound';
 import { WIND } from '../shared/config';
+import { approach } from '../shared/math';
 import { createSandDrift } from '../world/sand-drift';
 import { createSandRibbons, type GroundBelow } from '../world/sand-ribbons';
 import { gustAt, windDirection, windLoudness, windSpeed } from '../world/wind';
@@ -36,9 +37,8 @@ export function createStorm(world: Pick<PlanetWorld, 'setHaze'>, groundBelow: Gr
       // a jump of the viewer, as on respawn, is no movement
       if (isFirst || moved.length() > WIND.lostSpeed * seconds) moved.set(0, 0, 0);
       isFirst = false;
-      const ease = 1 - Math.exp(-seconds / 0.2);
-      speed += (moved.length() / seconds - speed) * ease;
-      open += ((isUnderRock ? WIND.shelter : 1) - open) * (1 - Math.exp(-seconds / WIND.shelterSeconds));
+      speed = approach(speed, moved.length() / seconds, 5, seconds);
+      open = approach(open, isUnderRock ? WIND.shelter : 1, 1 / WIND.shelterSeconds, seconds);
 
       const gust = gustAt(time);
       const blowing = windSpeed(gust);

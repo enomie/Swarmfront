@@ -5,7 +5,7 @@ import {
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SUN, type WeaponId } from '../shared/config';
-import { halfSlope } from '../shared/math';
+import { approach, halfSlope } from '../shared/math';
 import { reloadPose } from './reload-motion';
 import type { WeaponModel } from './weapon-models/kit';
 import { mergeStatic } from './weapon-models/merge-static';
@@ -129,8 +129,7 @@ export function createViewModel() {
       const { model, magazine, leftHand, rest, tip, grab } = held;
       if (flash.parent !== model) model.add(flash);
       flash.position.copy(tip);
-      const ease = 1 - Math.exp(-10 * seconds);
-      amount += (Math.min(1, state.speed / 8) - amount) * ease;
+      amount = approach(amount, Math.min(1, state.speed / 8), 10, seconds);
       const bob = amount * (1 - state.aim);
       // where the weapon points, as a slope in the space of this camera
       ahead.set(0, 0, -1).applyQuaternion(state.sway);
@@ -177,7 +176,7 @@ export function createViewModel() {
       held.showCharge(pose.isFresh, state.reload > 0 ? Infinity : state.loaded);
 
       // same sun direction as in the world, dimmed under rock
-      shade += ((state.isUnderRock ? 0.3 : 1) - shade) * (1 - Math.exp(-3 * seconds));
+      shade = approach(shade, state.isUnderRock ? 0.3 : 1, 3, seconds);
       const day = state.daylight ?? 1;
       sun.position.copy(state.towardsSun ?? flatSun).applyQuaternion(turned.copy(view.quaternion).invert());
       sun.intensity = 2.4 * shade * day;

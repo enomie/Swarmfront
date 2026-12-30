@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, type Material, type Object3D } from 'three/webgpu';
 import { BLOCK_CELLS, distanceTo, type Block } from './blocks';
+import { concatGeometries } from './concat-geometries';
 import type { Position } from './density';
 import { createLookAgain } from './look-again';
 
@@ -10,19 +11,14 @@ const LOOK_AGAIN = 4;
 
 /** all terrain geometries in one; the vertices of all are already where they belong */
 function joinGeometries(members: readonly BufferGeometry[]): BufferGeometry {
-  const count = (read: (geometry: BufferGeometry) => number): number => members.reduce((sum, one) => sum + read(one), 0);
-  const vertices = count((geometry) => geometry.getAttribute('position').count);
-  const positions = new Float32Array(vertices * 3), normals = new Float32Array(vertices * 3);
-  const sky = new Float32Array(vertices);
-  const indices = new Uint32Array(count((geometry) => geometry.getIndex()!.count));
-  let vertex = 0, index = 0;
+  const { positions, indices } = concatGeometries(members);
+  const normals = new Float32Array(positions.length);
+  const sky = new Float32Array(positions.length / 3);
+  let vertex = 0;
   for (const geometry of members) {
-    const at = geometry.getAttribute('position').array;
-    positions.set(at, vertex * 3);
     normals.set(geometry.getAttribute('normal').array, vertex * 3);
     sky.set(geometry.getAttribute('sky').array, vertex);
-    for (const corner of geometry.getIndex()!.array) indices[index++] = corner + vertex;
-    vertex += at.length / 3;
+    vertex += geometry.getAttribute('position').count;
   }
   const joined = new BufferGeometry();
   joined.setAttribute('position', new BufferAttribute(positions, 3));

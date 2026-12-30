@@ -34,7 +34,7 @@ export function createSoldierFeedback({ camera, input, walker, audio, dust, foot
   const eye = new Vector3();
 
   return {
-    lamp, footsteps, screenDust, sounds,
+    footsteps, screenDust, sounds,
     /** footprints and footfalls of the walk, and the grunt of a jump or landing */
     walk(seconds: number, isOnFoot: boolean): void {
       const footfall = isOnFoot ? updateFootsteps(footsteps, walker.speed(), walker.isGrounded(), seconds) : null;

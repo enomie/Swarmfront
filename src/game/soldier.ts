@@ -71,22 +71,24 @@ export function createSoldier(
     return hit !== null;
   }, audio);
   scene.add(storm.root);
+  /** on their feet: not watching from above, not knocked down */
+  const canAct = (): boolean => !isAbove() && !walker.landing.isDown;
   input.onPress((code) => {
     // switched off by its intensity: hiding a light would compile all shaders anew
     if (code === 'KeyL') isLampOn = !isLampOn;
-    if (isAbove() || walker.landing.isDown) return;
+    if (!canAct()) return;
     if (code === 'KeyR') reloadWeapon(arsenal);
     const id = WEAPON_IDS[['Digit1', 'Digit2', 'Digit3'].indexOf(code)];
     if (id) selectWeapon(arsenal, id);
   });
   input.onWheel((step) => {
-    if (!isAbove() && !walker.landing.isDown) cycleWeapon(arsenal, step);
+    if (canAct()) cycleWeapon(arsenal, step);
   });
 
   const look = new Euler(0, 0, 0, 'YXZ'), turn = new Quaternion();
   const tip = new Vector3(), muzzle = new Vector3(), guide = new Vector3();
 
-  const isAimingNow = (): boolean => !isAbove() && !walker.landing.isDown && input.isAiming()
+  const isAimingNow = (): boolean => canAct() && input.isAiming()
     && arsenal.switching === 0 && arsenal.magazines[arsenal.current].reloading === 0;
 
   return {
@@ -104,13 +106,11 @@ export function createSoldier(
     },
     /** the rules: walking, weapons and what flies */
     tick(seconds: number): void {
-      const isOnFoot = !isAbove();
       let at = meter.start();
-      if (isOnFoot) walker.update(seconds);
+      if (!isAbove()) walker.update(seconds);
       meter.stop('tick.walker', at);
 
-      const canAct = isOnFoot && !walker.landing.isDown;
-      const fired = updateArsenal(arsenal, canAct && input.isFiring(), seconds);
+      const fired = updateArsenal(arsenal, canAct() && input.isFiring(), seconds);
       // from where the soldier is now, not from the eye that is seen, which lags behind
       walker.eyePosition(eye).addScaledVector(walker.up, -landingPose(walker.landing).drop);
       if (fired > 0) {

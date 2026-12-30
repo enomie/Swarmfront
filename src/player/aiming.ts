@@ -1,7 +1,7 @@
 import { Euler, PerspectiveCamera, Quaternion, Vector3 } from 'three/webgpu';
 import type { Input } from '../app/input';
 import { AIM, SCOPE, VIEW_FOV, type WeaponId } from '../shared/config';
-import { halfSlope } from '../shared/math';
+import { approach, halfSlope } from '../shared/math';
 import { createSway, updateSway } from './sway';
 
 interface AimState {
@@ -27,7 +27,7 @@ export function createAiming(camera: PerspectiveCamera, input: Input) {
     /** where the weapon points on the screen, -1..1 from the middle */
     mark: new Vector3(),
     update({ isAiming, weapon, speed, gait, isGrounded }: AimState, seconds: number): void {
-      state.amount += (Number(isAiming) - state.amount) * (1 - Math.exp(-14 * seconds));
+      state.amount = approach(state.amount, Number(isAiming), 14, seconds);
       const optics = AIM[weapon];
       camera.fov = VIEW_FOV + (optics.fov - VIEW_FOV) * state.amount;
       camera.updateProjectionMatrix();

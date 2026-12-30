@@ -141,6 +141,7 @@ src/
 │   ├── boulder-spots.ts
 │   ├── boulders.ts
 │   ├── cells.ts
+│   ├── concat-geometries.ts
 │   ├── controls.ts
 │   ├── daytime.ts
 │   ├── density.test.ts

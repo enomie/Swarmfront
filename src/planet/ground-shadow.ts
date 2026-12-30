@@ -2,6 +2,7 @@ import {
   BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicNodeMaterial, Vector3, type Camera, type Object3D,
 } from 'three/webgpu';
 import { distanceTo, type Block } from './blocks';
+import { concatGeometries } from './concat-geometries';
 import type { Position } from './density';
 import { createLookAgain } from './look-again';
 
@@ -21,30 +22,24 @@ const TURN_AGAIN = Math.cos(Math.PI / 90);
 
 /** one geometry of those triangles of the members that lie in the tube */
 function join(members: readonly BufferGeometry[], viewer: Position, sun: Vector3): BufferGeometry {
-  const count = (size: (geometry: BufferGeometry) => number): number => members.reduce((sum, one) => sum + size(one), 0);
-  const positions = new Float32Array(count((geometry) => geometry.getAttribute('position').array.length));
-  const indices = new Uint32Array(count((geometry) => geometry.getIndex()!.count));
-  let vertex = 0, index = 0;
+  const { positions, indices } = concatGeometries(members);
   const [vx, vy, vz] = viewer;
   const isInTube = (at: number): boolean => {
     const x = positions[at * 3]! - vx, y = positions[at * 3 + 1]! - vy, z = positions[at * 3 + 2]! - vz;
     const along = x * sun.x + y * sun.y + z * sun.z;
     return along <= TOWARDS && along >= -AWAY && x * x + y * y + z * z - along * along <= WIDE * WIDE;
   };
-  for (const geometry of members) {
-    const corners = geometry.getAttribute('position').array;
-    positions.set(corners, vertex * 3);
-    const own = geometry.getIndex()!.array;
-    for (let i = 0; i < own.length; i += 3) {
-      // one corner speaks for the triangle, the tube is wide enough for that
-      if (!isInTube(own[i]! + vertex)) continue;
-      for (let k = 0; k < 3; k++) indices[index++] = own[i + k]! + vertex;
-    }
-    vertex += corners.length / 3;
+  // the triangles in the tube move to the front
+  let kept = 0;
+  for (let i = 0; i < indices.length; i += 3) {
+    // one corner speaks for the triangle, the tube is wide enough for that
+    if (!isInTube(indices[i]!)) continue;
+    indices.copyWithin(kept, i, i + 3);
+    kept += 3;
   }
   const joined = new BufferGeometry();
   joined.setAttribute('position', new BufferAttribute(positions, 3));
-  joined.setIndex(new BufferAttribute(indices.slice(0, index), 1));
+  joined.setIndex(new BufferAttribute(indices.slice(0, kept), 1));
   return joined;
 }
 

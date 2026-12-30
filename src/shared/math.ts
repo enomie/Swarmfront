@@ -1,5 +1,9 @@
 export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
+/** `value` moved towards `target`, the faster the higher `rate`; the same at every frame rate */
+export const approach = (value: number, target: number, rate: number, seconds: number): number =>
+  value + (target - value) * (1 - Math.exp(-rate * seconds));
+
 /** 0..1 eased at both ends */
 export const ease = (t: number): number => t * t * (3 - 2 * t);
 
