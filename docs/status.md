@@ -14,13 +14,30 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 - Measurements against budgets and a repeatable benchmark ([performance.md](performance.md))
 - Toolbar, menu, two languages, view link
 
-## Not built
+## Roadmap
 
-- Creatures: spiders and animals, spawning, bleeding, their round footprints
-- Coop: networking, sharing the blast log, NPC comrades
-- Health and damage, also from explosions
-- Supply points and restocking
+What is still open for us; not built yet. The order is not decided.
+
+### Enemies
+- Integrate enemies into the game
+- The three sci-fi spiders: fighter, tank, harvestman
+- Animals, some of them hostile
+- Spawning, never visible
+- Bleeding and round footprints
+
+### Combat
+- The whole combat and enemy mechanics: how enemies notice, move and attack, how hits count
+- Health, damage (also from explosions), death and revival
+
+### Ground stations and territory
+- Ground stations
+- Territory conquest
+- Supply points and restocking ammunition (changing magazines is built)
 - The goal of a match
+
+### Coop
+- Networking, sharing the blast log
+- NPC comrades
 
 ## Differs from the requirements
 
