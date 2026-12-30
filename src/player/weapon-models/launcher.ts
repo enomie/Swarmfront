@@ -4,7 +4,7 @@ import { WEAPONS } from '../../shared/config';
 
 export function createLauncher(): WeaponModel {
   const { metal, shell, accent, glow, empty, olive } = MATERIALS;
-  const { model, magazine, leftHand, into, box, tube, limb, rightArm } = createParts();
+  const { groups, model, magazine, leftHand, into, box, tube, limb, rightArm } = createParts();
 
   tube(0.075, 0.72, olive, [0, 0.02, -0.02]); // launch tube
   tube(0.088, 0.07, metal, [0, 0.02, -0.36]); // front ring
@@ -37,9 +37,7 @@ export function createLauncher(): WeaponModel {
   limb([-0.38, -0.3, 0.26], [-0.6, -0.75, 0.75], 0.07, MATERIALS.armor);
 
   return {
-    model,
-    magazine,
-    leftHand,
+    ...groups,
     tip: new Vector3(0, 0.02, -0.4),
     sight: new Vector3(-0.1, 0.16, 0),
     aimDepth: -0.8,

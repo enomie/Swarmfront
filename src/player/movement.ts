@@ -16,7 +16,7 @@ interface Velocity {
 }
 
 /** Velocity of a soldier for this step; `yaw` 0 looks towards -z. */
-export function steer(intent: Intent, yaw: number, isGrounded: boolean, fall: number, seconds: number): Velocity {
+export function walkVelocity(intent: Intent, yaw: number, isGrounded: boolean, fall: number, seconds: number): Velocity {
   const length = Math.hypot(intent.forward, intent.right);
   const speed = length === 0 ? 0 : (intent.isRunning ? RUN_SPEED : WALK_SPEED) / length;
   const sin = Math.sin(yaw), cos = Math.cos(yaw);

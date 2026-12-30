@@ -1,4 +1,5 @@
 import { clamp } from '../shared/math';
+import { strideShare } from './footsteps';
 
 /** How far the weapon points off the middle of the view, in radians. */
 interface Sway {
@@ -33,7 +34,7 @@ export const createSway = (): Sway => ({ yaw: 0, pitch: 0, yawSpeed: 0, pitchSpe
 export function updateSway(sway: Sway, input: SwayInput, seconds: number): void {
   const steady = 1 - 0.75 * input.aim;
   const loose = input.weight * steady;
-  const walk = input.isGrounded ? Math.min(1, input.speed / 8) : 0;
+  const walk = input.isGrounded ? strideShare(input.speed) : 0;
   sway.time += seconds;
   // breathing, and the swing of the steps
   const restYaw = (Math.sin(sway.time * 0.9) * 0.0035 + Math.sin(input.gait) * 0.022 * walk) * loose;

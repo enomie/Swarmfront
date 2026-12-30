@@ -1,18 +1,15 @@
 import { Quaternion, Vector3 } from 'three';
-import { SOLDIER } from '../shared/config';
+import { SOLDIER_FEET } from '../shared/config';
 import type { Footing } from '../player/walker';
 import { upAt, Y_AXIS } from '../shared/up';
 import { ground, MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS } from './density';
 import { rockBelow } from './surface-place';
 
-/** from the feet to the middle of a soldier */
-const FEET = SOLDIER.halfHeight + SOLDIER.radius;
-
 /** where a soldier stands on the highest ground along a direction from the centre */
 function standingPlace(direction: Vector3): Vector3 {
   const low = PLANET_RADIUS - 8;
   const r = rockBelow(direction, PLANET_RADIUS + MAX_HEIGHT, low, 0.5) ?? low;
-  return direction.clone().multiplyScalar(r + 0.5 + FEET);
+  return direction.clone().multiplyScalar(r + 0.5 + SOLDIER_FEET);
 }
 
 /** a place on open sand, found along a few directions near the pole */
@@ -41,7 +38,7 @@ export function openYaw(position: Vector3): number {
     let height = 0;
     for (let away = 8; away <= 64; away += 8) {
       point.copy(position).addScaledVector(ahead, away).setLength(PLANET_RADIUS);
-      height += Math.max(0, ground(point.x, point.y, point.z).height - (position.length() - FEET - PLANET_RADIUS));
+      height += Math.max(0, ground(point.x, point.y, point.z).height - (position.length() - SOLDIER_FEET - PLANET_RADIUS));
     }
     if (height < lowest) {
       lowest = height;

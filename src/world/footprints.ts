@@ -3,7 +3,7 @@ import {
   DataTexture, Group, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, MeshStandardNodeMaterial,
   Color, PlaneGeometry, Quaternion, SRGBColorSpace, Vector3,
 } from 'three/webgpu';
-import { CAVE_LIGHT, FOOTPRINT, SOLDIER } from '../shared/config';
+import { CAVE_LIGHT, FOOTPRINT, SOLDIER_FEET } from '../shared/config';
 import { shoeProfile } from '../terrain/shoe';
 import type { FootprintLog, LoggedPrint } from './footprint-log';
 import { surfaceKind } from './surface';
@@ -97,7 +97,7 @@ export function createFootprints(
   root.add(soles.pressed, soles.flat);
 
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
-  const reach = SOLDIER.halfHeight + SOLDIER.radius + 0.6;
+  const reach = SOLDIER_FEET + 0.6;
   const at = new Vector3(), normal = new Vector3(), scale = new Vector3();
   const turn = new Quaternion(), tilt = new Quaternion();
   const down = new Vector3(), from = new Vector3(), offset = new Vector3(), place = new Vector3();

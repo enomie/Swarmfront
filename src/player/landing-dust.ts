@@ -1,6 +1,6 @@
 import { Quaternion, Vector3, type Color } from 'three/webgpu';
 import type { ScreenDust } from '../hud/screen-dust';
-import { SOLDIER } from '../shared/config';
+import { SOLDIER_FEET } from '../shared/config';
 import { frameAt, upAt } from '../shared/up';
 import type { Dust } from '../world/dust';
 import type { Landing } from './landing';
@@ -26,7 +26,7 @@ export function createLandingDust(dust: Dust, screen: ScreenDust) {
 
   return (seconds: number, landing: Landing, position: Vector3, color: Color): void => {
     frameAt(position, frame);
-    feet.copy(position).addScaledVector(upAt(position, up), -(SOLDIER.halfHeight + SOLDIER.radius));
+    feet.copy(position).addScaledVector(upAt(position, up), -SOLDIER_FEET);
     // `time` is exactly 0 in the frame of the touchdown
     if (landing.time === 0) {
       ring(landing.isDown ? 14 : 10, landing.isDown ? 0.6 : landing.strength * 0.4, color);

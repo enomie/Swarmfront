@@ -13,6 +13,7 @@ import { createLauncher } from './weapon-models/launcher';
 import { createPistol } from './weapon-models/pistol';
 import { createRifle } from './weapon-models/rifle';
 import { Y_AXIS } from '../shared/up';
+import { strideShare } from './footsteps';
 
 /** distance at which the barrel line meets the line of sight */
 const AIM_DISTANCE = 12;
@@ -56,9 +57,11 @@ function createFlash(): Mesh {
   return flash;
 }
 
-/** Weapon and hands, drawn over the world so they never stick into walls. */
 const flatSun = new Vector3(...SUN.direction);
+/** brightness of the sun and of the two other lights by day, in the open */
+const SUN_LIGHT = 2.4, AMBIENT_LIGHT = 1.6;
 
+/** Weapon and hands, drawn over the world so they never stick into walls. */
 export function createViewModel() {
   const rifle = createRifle();
   const weapons: Record<WeaponId, WeaponModel> = { rifle, pistol: createPistol(), launcher: createLauncher() };
@@ -75,10 +78,10 @@ export function createViewModel() {
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(55, 1, 0.02, 5);
-  const sun = new DirectionalLight(SUN.color, 2.4);
-  const sky = new HemisphereLight(0xd8e0ee, 0x9a6f4a, 1.6);
+  const sun = new DirectionalLight(SUN.color, SUN_LIGHT);
+  const sky = new HemisphereLight(0xd8e0ee, 0x9a6f4a, AMBIENT_LIGHT);
   // light from over the shoulder, so the side facing the eye is never black
-  const fill = new DirectionalLight(0xfff0dc, 1.6);
+  const fill = new DirectionalLight(0xfff0dc, AMBIENT_LIGHT);
   fill.position.set(-0.6, 0.8, 1);
   scene.add(holder, sun, sky, fill);
 
@@ -129,7 +132,7 @@ export function createViewModel() {
       const { model, magazine, leftHand, rest, tip, grab } = held;
       if (flash.parent !== model) model.add(flash);
       flash.position.copy(tip);
-      amount = approach(amount, Math.min(1, state.speed / 8), 10, seconds);
+      amount = approach(amount, strideShare(state.speed), 10, seconds);
       const bob = amount * (1 - state.aim);
       // where the weapon points, as a slope in the space of this camera
       ahead.set(0, 0, -1).applyQuaternion(state.sway);
@@ -179,11 +182,10 @@ export function createViewModel() {
       shade = approach(shade, state.isUnderRock ? 0.3 : 1, 3, seconds);
       const day = state.daylight ?? 1;
       sun.position.copy(state.towardsSun ?? flatSun).applyQuaternion(turned.copy(view.quaternion).invert());
-      sun.intensity = 2.4 * shade * day;
+      sun.intensity = SUN_LIGHT * shade * day;
       // by night only little is left to see the weapon by
       const ambient = shade * (0.2 + 0.8 * day);
-      sky.intensity = 1.6 * ambient;
-      fill.intensity = 1.6 * ambient;
+      sky.intensity = fill.intensity = AMBIENT_LIGHT * ambient;
     },
   };
 }

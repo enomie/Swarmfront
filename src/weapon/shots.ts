@@ -47,16 +47,16 @@ export function createShots(
         const { covered, wood, hit, normal } = flown;
         round.travelled += covered;
         round.covered = covered;
+        const power = spec.isAutomatic ? 1 : 0.8;
         if (wood) {
           round.spec = null;
-          const power = spec.isAutomatic ? 1 : 0.8;
           // its juice, once it bursts, is the plant's own
           if (wood.isFruit) impacts.fruit(wood.point, normal, power, fruitColor.set(wood.fruitColor!));
           else impacts.wood(wood.point, normal, power);
           wood.strike();
         } else if (hit) {
           round.spec = null;
-          impacts.bullet(position, normal, direction, spec.isAutomatic ? 1 : 0.8, hit.collider, spec.shotsPerHole!);
+          impacts.bullet(position, normal, direction, power, hit.collider, spec.shotsPerHole!);
         } else if (round.travelled > spec.range) round.spec = null;
       }
     },

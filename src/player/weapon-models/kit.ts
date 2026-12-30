@@ -70,6 +70,12 @@ export function extrudeProfile(
     .translate(0, 0, -depth / 2);
 }
 
+/** makes a mesh show whether the magazine in the hand is filled */
+export function chargeLight(gauge: Mesh): (isFresh: boolean) => void {
+  gauge.userData.isLive = true;
+  return (isFresh) => void (gauge.material = isFresh ? MATERIALS.glow : MATERIALS.empty);
+}
+
 /** Parts of one weapon model; `into` chooses the group that following parts join. */
 export function createParts() {
   const model = new Group();
@@ -98,6 +104,8 @@ export function createParts() {
     model,
     magazine,
     leftHand,
+    /** the groups a weapon model hands out */
+    groups: { model, magazine, leftHand },
     into(group: Group): void {
       target = group;
     },

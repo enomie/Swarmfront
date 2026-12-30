@@ -1,9 +1,9 @@
 import { SphereGeometry, TorusGeometry, Vector3 } from 'three/webgpu';
-import { createParts, extrudeProfile, MATERIALS, type Point, type WeaponModel } from './kit';
+import { createParts, extrudeProfile, MATERIALS, type Point, type WeaponModel, chargeLight } from './kit';
 
 export function createPistol(): WeaponModel {
-  const { metal, shell, accent, glow, empty, glove, armor } = MATERIALS;
-  const { model, magazine, leftHand, into, box, tube, add, limb } = createParts();
+  const { metal, shell, accent, glow, glove, armor } = MATERIALS;
+  const { groups, model, magazine, leftHand, into, box, tube, add, limb } = createParts();
   /** points are (distance forward, height) */
   const part = (points: [number, number][], width: number, surface: typeof metal, bevel = 0.004) =>
     add(extrudeProfile(points, width, bevel, 2).rotateY(Math.PI / 2), surface, [0, 0, 0]);
@@ -47,7 +47,6 @@ export function createPistol(): WeaponModel {
   box(0.05, 0.018, 0.082, accent, [0, -0.162, 0.05]);
   // on the base plate, clear of the grip surface
   const gauge = box(0.004, 0.008, 0.06, glow, [-0.0262, -0.162, 0.05]);
-  gauge.userData.isLive = true;
   into(model);
 
   // right hand: web behind the grip, fingers round its front, thumb along the left side
@@ -73,15 +72,13 @@ export function createPistol(): WeaponModel {
   limb([-0.1, -0.19, 0.14], [-0.3, -0.36, 0.4], 0.048, armor);
 
   return {
-    model,
-    magazine,
-    leftHand,
+    ...groups,
     tip: new Vector3(0, 0.019, -0.23),
     sight: new Vector3(0, 0.064, 0),
     aimDepth: -0.36,
     rest: new Vector3(0.085, -0.085, -0.52),
     grab: new Vector3(0.03, -0.085, 0.035),
     flash: 0.6,
-    showCharge: (isFresh) => void (gauge.material = isFresh ? glow : empty),
+    showCharge: chargeLight(gauge),
   };
 }

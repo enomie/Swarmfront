@@ -3,6 +3,9 @@ const GAIT_PER_METER = 1.7;
 /** shorter times off the ground are bumps, not jumps */
 const AIR_SECONDS = 0.25;
 
+/** how much of the swing of a full run a speed gives, 0..1 */
+export const strideShare = (speed: number): number => Math.min(1, speed / 8);
+
 interface Footsteps {
   /** phase of the walk cycle in radians, 0..2π; weapon bob and sway follow it */
   gait: number;

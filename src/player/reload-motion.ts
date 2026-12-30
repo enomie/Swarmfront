@@ -44,13 +44,13 @@ export const reloadCues = (from: number, to: number): ReloadCue[] => CUES.filter
 /** `at` runs from 0 to 1. Uneven on purpose: quick moves with short stops between them. */
 export function reloadPose(at: number): ReloadPose {
   // nearly at the magazine well, a short aim, then slammed home
-  const approach = span(at, 0.52, 0.66, snap) * 0.82;
+  const near = span(at, 0.52, 0.66, snap) * 0.82;
   const slam = span(at, 0.73, 0.77, pull) * 0.18;
   const hit = span(at, 0.77, 0.79, snap) - span(at, 0.79, 0.88, ease);
   return {
     tilt: span(at, 0, 0.1, snap) - span(at, 0.86, 1, ease),
     grab: span(at, 0.07, 0.17, ease) - span(at, 0.82, 0.95, ease),
-    away: span(at, 0.22, 0.36, pull) - approach - slam,
+    away: span(at, 0.22, 0.36, pull) - near - slam,
     jolt: hit,
     isFresh: at === 0 || at >= 0.45,
   };

@@ -3,7 +3,7 @@ import {
   Vector3, type Texture,
 } from 'three/webgpu';
 import { float, mx_noise_float, positionLocal } from 'three/tsl';
-import { createParts, extrudeProfile, MATERIALS, type WeaponModel } from './kit';
+import { createParts, extrudeProfile, MATERIALS, type WeaponModel, chargeLight } from './kit';
 import { createHousing, createLens, SIGHT } from './sight';
 
 /** middle of the sight above the barrel line */
@@ -32,12 +32,12 @@ const rod = (radius: number, length: number, y: number, z: number, sides = 16): 
   new CylinderGeometry(radius, radius, length, sides).rotateX(Math.PI / 2).translate(0, y, z);
 
 export function createRifle(): WeaponModel & { setEnvironment(environment: Texture): void } {
-  const { glow, empty } = MATERIALS;
+  const { glow } = MATERIALS;
   const gun = steel(0x1b1e22, 0.45, 0.7);
   const frame = steel(0x2d3136, 0.42, 0.75);
   const polymer = steel(0x25271f, 0.75, 0.1);
   const bright = steel(0x71777e, 0.34, 0.85);
-  const { model, magazine, leftHand, into, limb, rightArm } = createParts();
+  const { groups, model, magazine, leftHand, into, limb, rightArm } = createParts();
 
   /** puts parts of one material into a group; the view model joins them, to keep the draw calls few */
   const place = (group: Group, surface: Material, parts: BufferGeometry[]): void => {
@@ -95,7 +95,6 @@ export function createRifle(): WeaponModel & { setEnvironment(environment: Textu
   // charge strip on the side the eye sees
   const gauge = new Mesh(block(0.003, 0.012, 0.09, -0.08, -0.19, -0.1), glow);
   magazine.add(gauge);
-  gauge.userData.isLive = true;
 
   // the sight, after the sketch: long body on a thin base and a small mount block
   const sight = new Group();
@@ -129,9 +128,7 @@ export function createRifle(): WeaponModel & { setEnvironment(environment: Textu
   limb([-0.19, -0.19, -0.2], [-0.38, -0.31, 0.12], 0.064, MATERIALS.armor);
 
   return {
-    model,
-    magazine,
-    leftHand,
+    ...groups,
     tip: new Vector3(0, 0.008, -1.01),
     sight: new Vector3(0, SIGHT_HEIGHT, 0),
     aimDepth: -0.07,
@@ -140,7 +137,7 @@ export function createRifle(): WeaponModel & { setEnvironment(environment: Textu
     flash: 1,
     optic: { lens },
     showAim: (amount) => void (sight.scale.z = 1 + (AIMED_LENGTH - 1) * amount),
-    showCharge: (isFresh) => void (gauge.material = isFresh ? glow : empty),
+    showCharge: chargeLight(gauge),
     setEnvironment(environment) {
       model.traverse((node) => {
         const surface = (node as Mesh).material as MeshStandardNodeMaterial | undefined;

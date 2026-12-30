@@ -112,7 +112,6 @@ export const WALK_SPEED = 4.5;
 export const RUN_SPEED = 8.5;
 export const JUMP_SPEED = 6;
 export const FALL_GRAVITY = 16;
-/** capsule of a soldier and the height of the eyes above its centre */
 /** the rules of the match run in steps of one length, however fast the screen draws */
 export const TICK_SECONDS = 1 / 30;
 /** ticks one frame may run to catch up */
@@ -145,7 +144,10 @@ export const MEASURE = {
   timeOfDay: 0.1,
 } as const;
 
+/** capsule of a soldier and the height of the eyes above its centre */
 export const SOLDIER = { radius: 0.35, halfHeight: 0.55, eye: 0.7 } as const;
+/** from the feet to the middle of a soldier */
+export const SOLDIER_FEET = SOLDIER.halfHeight + SOLDIER.radius;
 
 export const JETPACK = {
   burnSeconds: 5,
@@ -235,6 +237,7 @@ export const WEAPONS = {
   rifle: { roundsPerMagazine: 130, magazines: 4, roundsPerSecond: 11, shotsPerHole: 10, isAutomatic: true, reloadSeconds: 2.3, range: 300, muzzleSpeed: 450, gravity: 9.81, spread: 0.008 },
   launcher: { roundsPerMagazine: 5, magazines: 5, roundsPerSecond: 1.2, isAutomatic: false, reloadSeconds: 3, range: 300, muzzleSpeed: 45, gravity: 2.5, spread: 0 },
 } as const satisfies Record<string, WeaponSpec>;
+export type WeaponId = keyof typeof WEAPONS;
 
 /** how far around the soldier things are solid for the physics, in meters */
 export const SOLID_REACH = {
@@ -243,7 +246,6 @@ export const SOLID_REACH = {
   boulder: 96,
   plant: 96,
 };
-export type WeaponId = keyof typeof WEAPONS;
 
 export const VIEW_FOV = 70;
 /** `appearsAt` is the share of aiming at which the surroundings of the glass start to blur, `blur` is how far, in screen heights */

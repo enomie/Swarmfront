@@ -1,11 +1,11 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import type { VoiceEvent } from '../audio/vendor/kit/player-voice.js';
-import { JETPACK, LANDING, SOLDIER } from '../shared/config';
+import { JETPACK, LANDING, SOLDIER, SOLDIER_FEET } from '../shared/config';
 import { surfaceKind, type SurfaceKind } from '../world/surface';
 import { createJetpack, updateJetpack } from './jetpack';
 import { createLanding, land, updateLanding } from './landing';
-import { steer } from './movement';
+import { walkVelocity } from './movement';
 import { aimRay } from '../world/rays';
 import { Y_AXIS } from '../shared/up';
 
@@ -29,6 +29,8 @@ interface WalkerControls {
   axis: (positive: string, negative: string) => number;
 }
 
+/** how far the ground may drop away and the feet still follow it, in meters */
+const SNAP = 0.4;
 
 /** A soldier on foot: a capsule moved by Rapier's character controller. */
 export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: WalkerControls, isBoulder: (collider: RAPIER.Collider) => boolean, footing: Footing) {
@@ -37,7 +39,7 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
   controller.setMaxSlopeClimbAngle((52 * Math.PI) / 180);
   controller.setMinSlopeSlideAngle((55 * Math.PI) / 180);
   controller.enableAutostep(0.45, 0.2, false);
-  controller.enableSnapToGround(0.4);
+  controller.enableSnapToGround(SNAP);
   const body = world.createRigidBody(rapier.RigidBodyDesc.kinematicPositionBased());
   const collider = world.createCollider(rapier.ColliderDesc.capsule(halfHeight, radius), body);
   const position = new Vector3();
@@ -107,7 +109,7 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
     speed: (): number => speed,
     /** what the feet stand on */
     ground(): SurfaceKind {
-      const hit = world.castRayAndGetNormal(aimRay(down, position, fallLine), halfHeight + radius + 0.5, true, solidOnly, undefined, collider);
+      const hit = world.castRayAndGetNormal(aimRay(down, position, fallLine), SOLDIER_FEET + 0.5, true, solidOnly, undefined, collider);
       return hit ? surfaceKind(position, hit.normal, isBoulder(hit.collider)) : 'sand';
     },
     /** `blend` leads from the place before the last update (0) to the one now (1) */
@@ -131,7 +133,7 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
       // a take off from the ground; the thrust of the jetpack alone is none
       const isTakingOff = can === 1 && isJumpHeld && !wasJumpHeld && isGrounded;
       if (isTakingOff) voiceEvent = 'jump';
-      const velocity = steer(
+      const velocity = walkVelocity(
         {
           forward: can * input.axis('KeyW', 'KeyS'),
           right: can * input.axis('KeyD', 'KeyA'),
@@ -147,7 +149,7 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
       if (jetpack.isThrusting) velocity.y = Math.min(JETPACK.riseSpeed, fall + JETPACK.acceleration * seconds);
       // no snapping while rising, or the jump is pulled back to the ground
       if (velocity.y > 0) controller.disableSnapToGround();
-      else controller.enableSnapToGround(0.4);
+      else controller.enableSnapToGround(SNAP);
       wish.set(velocity.x, velocity.y, velocity.z).multiplyScalar(seconds).applyQuaternion(frame);
       controller.computeColliderMovement(collider, wish, solidOnly);
       const step = controller.computedMovement();
