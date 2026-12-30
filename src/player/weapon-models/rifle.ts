@@ -76,7 +76,6 @@ export function createRifle(): WeaponModel & { setEnvironment(environment: Textu
   ]);
   place(model, polymer, [
     slab(stock, 0.085, stockHole),
-    block(0.094, 0.21, 0.022, 0, -0.065, 0.478), // butt pad
     slab(grip, 0.052),
     ...[0, 1, 2].map((i) => block(0.056, 0.007, 0.054, 0, -0.12 - i * 0.022, 0.108 + i * 0.0065)),
   ]);
