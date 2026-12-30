@@ -41,6 +41,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The planet is hostile: nothing but desert, clouds and storm.
 - Wind, with really cool sand clouds flying past; faked cheaply with particles or overlays is fine.
 - Ambient wind sound, louder the faster one moves.
+- In the wind a very quiet random crackle, like a Geiger counter but higher.
 - Blowing sand follows the terrain and bends with it.
 - Blowing sand glides, it never jitters.
 - Besides the sand ribbons, small soft wind particles, like those used for snow, pass a few metres around the player and thicken at the terrain as they go by; soft puffs as well as the small ones.

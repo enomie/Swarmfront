@@ -51,6 +51,7 @@ export const SOUNDS: Record<string, SoundEntry> = {
   // of different lengths, so that the two do not repeat together
   windRumble: { preset: 'wind', seconds: 7, loop: true },
   windSand: { preset: 'wind-sand', seconds: 4.6, loop: true },
+  windGrit: { preset: 'wind-grit', seconds: 9.3, loop: true },
   rocketEngine: { preset: 'rocket-engine', seconds: 1.5, loop: true },
   rocketExplosion: { battle: 'explosion-medium' },
 };
