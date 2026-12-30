@@ -49,7 +49,7 @@ Found in a recorded browser trace of a developing build:
 
 - Most slow frames came from joining the ground shadow anew at once while moving, with large new buffers each time (step 1).
 - Making one ground block solid could take most of a frame by itself (step 2).
-- Some shaders are still built during the match, against [performance.md](performance.md#start). Which objects cause it is not known yet.
+- Shaders built during the match, against [performance.md](performance.md#start): in a developing build the console names each (`src/game/late-builds.ts`). The sprites of the effects were among them (step 3). The stems of the plants still are: every new plant mesh builds its own shaders, for drawing and for the shadow. Their instanced geometry has more attribute names than three allows for sharing a shader, so no warm up helps; it has to change in the plant system of `spider`.
 - The worker pool reuses its workers; their long jobs do not block frames.
 - The single very long frame at the start of the trace is probably caused by starting the recording (not verified).
 
@@ -57,7 +57,7 @@ Steps:
 
 1. Built, not yet checked in a trace: the ground shadow is joined over several frames into reused buffers and swapped when done.
 2. Built, not yet checked in a trace: a ground block is made solid in parts, one per tick, switched on when all are there; only the ground right at the soldier is built whole.
-3. Log what is built after the preparation, then add it to the warm up.
+3. Built: late shader builds are logged, and the sprites are warmed up as they are drawn. Open: the plant stems; proposed is to pack their attributes in `spider` so that new plant meshes share one shader.
 4. Record a new trace and decide from it what is next.
 
 ## Open questions for the owner

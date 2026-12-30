@@ -4,6 +4,7 @@ import { getLocale, onLocaleChange, t } from './app/i18n';
 import { createToolbar } from './app/toolbar';
 import { createAudio } from './audio/game-audio';
 import { createGround } from './game/ground';
+import { logLateBuilds } from './game/late-builds';
 import { createMeasuring, isMeasuringWanted } from './game/measuring';
 import { MENU } from './game/menu';
 import { createPreparation } from './game/preparation';
@@ -117,6 +118,7 @@ async function start(): Promise<void> {
       // what was pressed while loading does not count
       input.endTick();
       cover.remove();
+      if (import.meta.env.DEV) logLateBuilds(renderer);
     }
     const isBuilt = isReady && streaming.progress >= 1;
     const share = isReady ? streaming.progress : preparation.share;

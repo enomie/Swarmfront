@@ -19,12 +19,13 @@ export function revealAll(root: Object3D): () => void {
     const { visible, frustumCulled, count } = object;
     object.visible = true;
     object.frustumCulled = false;
-    const isEmpty = (object.isInstancedMesh || object.isSprite) && count === 0;
-    if (isEmpty) object.count = 1;
+    // three builds a sprite of several puffs apart from a single one, so it has to be warmed as several
+    const isFew = object.isSprite ? (count ?? 0) < 2 : object.isInstancedMesh && count === 0;
+    if (isFew) object.count = object.isSprite ? 2 : 1;
     undo.push(() => {
       object.visible = visible;
       object.frustumCulled = frustumCulled;
-      if (isEmpty) object.count = count;
+      if (isFew) object.count = count;
     });
   });
   return () => undo.forEach((one) => one());

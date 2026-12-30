@@ -34,6 +34,12 @@ export function createSpriteBatch(capacity: number, blending?: Blending) {
     },
     /** call once all puffs of the frame are added */
     show(): void {
+      // a single puff would take a shader of its own, built in the middle of the match: one without size goes with it
+      if (count === 1) {
+        shapes.setXY(1, 0, 0);
+        tints.setXYZW(1, 0, 0, 0, 0);
+        count = 2;
+      }
       sprite.count = count;
       sprite.visible = count > 0;
       if (count > 0) centers.needsUpdate = tints.needsUpdate = shapes.needsUpdate = true;
