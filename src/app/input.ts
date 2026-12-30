@@ -1,4 +1,5 @@
 import { LOOK_SPEED } from '../shared/config';
+import { clamp } from '../shared/math';
 
 /** Keyboard state and mouse look. Click locks the mouse; dragging looks around without a lock. */
 export function createInput(canvas: HTMLElement, isLooking: () => boolean = () => true) {
@@ -31,6 +32,7 @@ export function createInput(canvas: HTMLElement, isLooking: () => boolean = () =
   window.addEventListener('blur', () => {
     keys.clear();
     taps.clear();
+    isDragging = isButtonDown = isAimButtonDown = false;
   });
   const refuse = (): void => void (isLockRefused = true);
   document.addEventListener('pointerlockerror', refuse);
@@ -52,7 +54,6 @@ export function createInput(canvas: HTMLElement, isLooking: () => boolean = () =
     if (event.button === 2) isAimButtonDown = false;
     if (event.buttons === 0) isDragging = false;
   });
-  window.addEventListener('blur', () => (isDragging = isButtonDown = isAimButtonDown = false));
   canvas.addEventListener(
     'wheel',
     (event) => {
@@ -67,8 +68,10 @@ export function createInput(canvas: HTMLElement, isLooking: () => boolean = () =
   window.addEventListener('pointermove', (event) => {
     if (!isLooking() || (!isDragging && document.pointerLockElement !== canvas)) return;
     look.yaw -= event.movementX * LOOK_SPEED * sensitivity;
-    look.pitch = Math.max(-1.5, Math.min(1.5, look.pitch - event.movementY * LOOK_SPEED * sensitivity));
+    look.pitch = clamp(look.pitch - event.movementY * LOOK_SPEED * sensitivity, -1.5, 1.5);
   });
+
+  const isHeld = (code: string): boolean => keys.has(code) || scripted.has(code);
 
   return {
     look,
@@ -81,7 +84,7 @@ export function createInput(canvas: HTMLElement, isLooking: () => boolean = () =
     },
     isAiming: (): boolean => isAimButtonDown,
     setSensitivity: (share: number): void => void (sensitivity = share),
-    isDown: (code: string): boolean => keys.has(code) || taps.has(code) || scripted.has(code),
+    isDown: (code: string): boolean => isHeld(code) || taps.has(code),
     /** the simulation has seen the taps */
     endTick(): void {
       taps.clear();
@@ -90,7 +93,7 @@ export function createInput(canvas: HTMLElement, isLooking: () => boolean = () =
     isShift: (): boolean => keys.has('ShiftLeft') || keys.has('ShiftRight'),
     /** 1, 0 or -1 from two opposing keys */
     axis: (positive: string, negative: string): number =>
-      Number(keys.has(positive) || scripted.has(positive)) - Number(keys.has(negative) || scripted.has(negative)),
+      Number(isHeld(positive)) - Number(isHeld(negative)),
     onWheel: (listener: (step: number) => void): void => void wheels.push(listener),
     onPress: (listener: (code: string) => void): void => void presses.push(listener),
   };

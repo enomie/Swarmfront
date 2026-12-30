@@ -1,5 +1,6 @@
 import type { Audio } from '../audio/game-audio';
 import { EVENT_GRUNTS } from '../audio/grunts.js';
+import { pickTake, TAKES } from '../audio/sounds';
 import { createPlayerVoice, type VoiceEvent } from '../audio/vendor/kit/player-voice.js';
 import { SOLDIER_VOICE, type WeaponId } from '../shared/config';
 import type { SurfaceKind } from '../world/surface';
@@ -18,12 +19,12 @@ export function createSoldierSounds(audio: Audio) {
     },
     footfall(kind: 'step' | 'land', ground: SurfaceKind): void {
       const material = ground === 'sand' ? 'Sand' : 'Rock';
-      const name = kind === 'land' ? `land${material}` : `step${material}${1 + Math.floor(Math.random() * 3)}`;
+      const name = kind === 'land' ? `land${material}` : pickTake(TAKES[`step${material}`]);
       audio.play(name, { volume: kind === 'land' ? 1 : 0.5, speed: 0.93 + Math.random() * 0.14 });
     },
     /** the own weapon is right at the ears */
     shot(weapon: WeaponId): void {
-      const name = weapon === 'rifle' ? `rifle${1 + Math.floor(Math.random() * 3)}` : weapon;
+      const name = weapon === 'rifle' ? pickTake(TAKES.rifle) : weapon;
       audio.play(name, { volume: 0.7, speed: 0.96 + Math.random() * 0.08 });
     },
     /** `reloading` is the weapon being reloaded, `at` how far along the change of its magazine is, in 0..1 */

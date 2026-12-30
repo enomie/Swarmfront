@@ -1,6 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Color, Group, Vector3 } from 'three/webgpu';
 import type { Audio } from '../audio/game-audio';
+import { pickTake, TAKES } from '../audio/sounds';
 import { BLAST, PLANT } from '../shared/config';
 import { upAt } from '../shared/up';
 import type { BlastLog, Crater } from '../terrain/blasts';
@@ -19,7 +20,6 @@ const WOOD_CLOUD = new Color(PLANT.splinterColor);
 const BLOOD_CLOUD = { human: new Color(0x8a0d0d), hostile: new Color(0x4fd12a) };
 /** spots of shots remembered at once */
 const SPOTS = 32;
-const RICOCHETS = ['ricochetHigh1', 'ricochetHigh2', 'ricochetLow1', 'ricochetLow2', 'ricochetBuzz'];
 
 /** What shots and explosions leave behind, depending on sand or rock. */
 export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: Dust, blasts: BlastLog, audio: Audio, isBoulder: (collider: RAPIER.Collider) => boolean) {
@@ -93,8 +93,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       audio.playAt(isSand ? 'impactSand' : 'impactRock', point);
       // only rock throws a bullet off, and not every time
       if (!isSand && Math.random() < 0.25) {
-        const take = RICOCHETS[Math.floor(Math.random() * RICOCHETS.length)]!;
-        audio.playAt(take, point, { volume: 0.6 });
+        audio.playAt(pickTake(TAKES.ricochet), point, { volume: 0.6 });
       }
       if (isSand) {
         upward.copy(up).multiplyScalar(1.6).add(normal).normalize();

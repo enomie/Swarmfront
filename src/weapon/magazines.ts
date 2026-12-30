@@ -19,6 +19,8 @@ export const createMagazines = (spec: WeaponSpec): Magazines => ({
   wasTriggerHeld: false,
 });
 
+export const isOutOfAmmo = ({ loaded, spares }: Magazines): boolean => loaded === 0 && spares.every((rounds) => rounds === 0);
+
 /** Starts a reload if a spare holds more than the loaded magazine. */
 export function reload(state: Magazines, spec: WeaponSpec): boolean {
   if (state.reloading > 0 || !state.spares.some((rounds) => rounds > state.loaded)) return false;

@@ -1,5 +1,6 @@
 import de from './locales/de.json';
 import en from './locales/en.json';
+import { readStored, writeStored } from './storage';
 
 export type TextKey = keyof typeof en;
 export type Locale = 'en' | 'de';
@@ -12,7 +13,7 @@ const listeners: (() => void)[] = [];
 const isLocale = (value: unknown): value is Locale => value === 'en' || value === 'de';
 
 const initialLocale = (): Locale => {
-  const stored = globalThis.localStorage?.getItem(STORAGE_KEY);
+  const stored = readStored(STORAGE_KEY);
   if (isLocale(stored)) return stored;
   const preferred = globalThis.navigator?.language.slice(0, 2);
   return isLocale(preferred) ? preferred : 'en';
@@ -32,6 +33,6 @@ export const onLocaleChange = (listener: () => void): void => {
 
 export const setLocale = (next: Locale): void => {
   locale = next;
-  globalThis.localStorage?.setItem(STORAGE_KEY, next);
+  writeStored(STORAGE_KEY, next);
   for (const listener of listeners) listener();
 };

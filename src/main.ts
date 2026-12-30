@@ -46,21 +46,19 @@ async function start(): Promise<void> {
     isAbove: () => above.isOn,
     setClouds: world.setClouds,
   }) : null;
+  // lets the console and automated checks look at the game
+  const debug = {};
   // to compare the two levels of detail at the same place
   if (import.meta.env.DEV) {
     input.onPress((code) => {
       if (code !== 'KeyK') return;
       streaming.grading = streaming.grading === 'fine' ? 'coarse' : 'fine';
     });
-    // lets the console and automated checks look at the physics
     const { physics, blasts, plants, plantCells, farPlants, boulders, footprintLog, clouds } = world;
-    Object.assign(window, { debug: { walker, input, world: physics, RAPIER, blasts, streaming, plants, plantCells, farPlants, boulders, arsenal, footprintLog, camera, clouds, renderer } });
+    Object.assign(debug, { walker, input, world: physics, RAPIER, blasts, streaming, plants, plantCells, farPlants, boulders, arsenal, footprintLog, camera, clouds, renderer });
   }
-  if (measuring) {
-    const { benchmark, meter } = measuring;
-    const debug = (window as { debug?: object }).debug;
-    Object.assign(window, { debug: { ...debug, benchmark, meter } });
-  }
+  if (measuring) Object.assign(debug, { benchmark: measuring.benchmark, meter: measuring.meter });
+  if (Object.keys(debug).length > 0) Object.assign(window, { debug });
 
   // nothing is played before all is prepared; until then the frames run unseen behind the cover
   const cover = document.createElement('div');

@@ -4,9 +4,11 @@ src/
 │   │   ├── de.json
 │   │   └── en.json
 │   ├── audio.ts
+│   ├── dom.ts
 │   ├── i18n.ts
 │   ├── input.ts
 │   ├── menu.ts
+│   ├── storage.ts
 │   ├── toolbar.css
 │   ├── toolbar.ts
 │   ├── view-link-sync.ts

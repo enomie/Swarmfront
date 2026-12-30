@@ -1,18 +1,17 @@
 import type { Vector3 } from 'three/webgpu';
 import type { Input } from './input';
-import { applyView, formatViewLink, parseViewLink } from './view-link';
+import { applyView, formatViewLink, parseViewLink, type Viewer } from './view-link';
 
 const WRITE_EVERY_MS = 500;
 
-interface Viewer {
+/** a viewer whose own place and look can be read back */
+interface SeenViewer extends Viewer {
   input: Input;
-  walker: { position: Vector3; teleport: (x: number, y: number, z: number) => void; heading: (yaw: number) => number };
-  /** where the world has day and night */
-  clock?: { timeOfDay: number };
+  walker: Viewer['walker'] & { position: Vector3; heading: (yaw: number) => number };
 }
 
 /** Keeps the URL and the view alike, in both directions. */
-export function syncViewLink({ input, walker, clock }: Viewer): void {
+export function syncViewLink({ input, walker, clock }: SeenViewer): void {
   // the view the page was opened with is already where the match begins
   window.addEventListener('hashchange', () => {
     const view = parseViewLink(location.hash);

@@ -1,3 +1,4 @@
+import { addElement } from '../app/dom';
 import { onLocaleChange, t } from '../app/i18n';
 import ammunitionIcon from '../icons/ammunition.svg?raw';
 import jetpackIcon from '../icons/jetpack.svg?raw';
@@ -7,17 +8,13 @@ import rifleIcon from '../icons/rifle.svg?raw';
 import { WEAPONS, type WeaponId } from '../shared/config';
 import type { Jetpack } from '../player/jetpack';
 import { WEAPON_IDS, type Arsenal } from '../weapon/arsenal';
+import { isOutOfAmmo } from '../weapon/magazines';
 import './hud.css';
 
 const LOW = 0.2;
 const WEAPON_ICONS: Record<WeaponId, string> = { pistol: pistolIcon, rifle: rifleIcon, launcher: launcherIcon };
 
-const element = (parent: HTMLElement, name: string): HTMLElement => {
-  const node = document.createElement('div');
-  node.className = name;
-  parent.append(node);
-  return node;
-};
+const element = (parent: HTMLElement, className: string): HTMLElement => addElement(parent, 'div', className);
 
 /** an icon with its translated name for screen readers */
 const icon = (parent: HTMLElement, svg: string): HTMLElement => {
@@ -99,8 +96,7 @@ export function createHud() {
       });
       ring.hidden = !isReloading;
       ring.style.setProperty('--progress', String(1 - state.reloading / reloadSeconds));
-      const isEmpty = state.loaded === 0 && state.spares.every((rounds) => rounds === 0);
-      const key = isReloading ? 'hud.reloading' : isEmpty ? 'hud.out-of-ammo' : null;
+      const key = isReloading ? 'hud.reloading' : isOutOfAmmo(state) ? 'hud.out-of-ammo' : null;
       setText(warning, key ? t(key) : '');
     },
   };

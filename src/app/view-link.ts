@@ -31,7 +31,7 @@ export function parseViewLink(hash: string): ViewLink | null {
 }
 
 /** what a view is set on */
-interface Viewer {
+export interface Viewer {
   input: { look: { yaw: number; pitch: number } };
   walker: { teleport: (x: number, y: number, z: number) => void };
   /** where the world has day and night */

@@ -1,5 +1,17 @@
 import type { SoundEntry } from './vendor/kit/engine.js';
 
+const numbered = (name: string): string[] => [1, 2, 3].map((n) => `${name}${n}`);
+
+/** the takes of sounds that are repeated a lot; one of them is played each time */
+export const TAKES = {
+  rifle: numbered('rifle'),
+  stepSand: numbered('stepSand'),
+  stepRock: numbered('stepRock'),
+  ricochet: ['ricochetHigh1', 'ricochetHigh2', 'ricochetLow1', 'ricochetLow2', 'ricochetBuzz'],
+};
+
+export const pickTake = (takes: readonly string[]): string => takes[Math.floor(Math.random() * takes.length)]!;
+
 /** Every sound of the game by name; rendered at game start. Noises are presets of Beat Studio. */
 // rendered in this order: the quick ones first, the layered explosion last
 export const SOUNDS: Record<string, SoundEntry> = {
