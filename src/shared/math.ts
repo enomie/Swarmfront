@@ -4,6 +4,10 @@ export const clamp = (value: number, min: number, max: number): number => Math.m
 export const approach = (value: number, target: number, rate: number, seconds: number): number =>
   value + (target - value) * (1 - Math.exp(-rate * seconds));
 
+type Place = { x: number; y: number; z: number };
+
+export const distanceBetween = (a: Place, b: Place): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
 /** 0..1 eased at both ends */
 export const ease = (t: number): number => t * t * (3 - 2 * t);
 

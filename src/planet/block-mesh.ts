@@ -15,6 +15,10 @@ export interface Kept {
   sky?: Float32Array;
 }
 
+/** the memory of what is kept, to be handed over between threads instead of copied */
+export const buffersOf = (kept: Kept | undefined): ArrayBufferLike[] =>
+  [kept?.samples, kept?.positions, kept?.sky].flatMap((part) => (part ? [part.buffer] : []));
+
 /** The mesh of a cube of `size` cells of `step` meters, starting at `origin`. */
 export function meshBlock(
   origin: Position, size: number, density: Density, step = 1, isSettled = false,

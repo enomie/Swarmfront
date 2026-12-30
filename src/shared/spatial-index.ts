@@ -1,4 +1,8 @@
+import { distanceBetween } from './math';
 type Point = { x: number; y: number; z: number };
+
+/** one number for the cube at these whole coordinates, within 4096 of the middle: cheaper to look up than a text */
+export const cubeKey = (x: number, y: number, z: number): number => ((x + 4096) * 8192 + y + 4096) * 8192 + z + 4096;
 
 /** Things filed by the cubes of edge `size` they lie in or reach into, so those near a place are found quickly. */
 export function createSpatialIndex<T extends Point>(size: number) {
@@ -23,13 +27,14 @@ export function createSpatialIndex<T extends Point>(size: number) {
     /** all that reach into the cube of a place, oldest first */
     at: ({ x, y, z }: Point): readonly T[] => cubes.get(`${cubeOf(x)},${cubeOf(y)},${cubeOf(z)}`) ?? none,
     /** all whose place is within `range`; only for those added without reach */
-    within({ x, y, z }: Point, range: number): T[] {
+    within(place: Point, range: number): T[] {
+      const { x, y, z } = place;
       const found: T[] = [];
       for (let i = cubeOf(x - range); i <= cubeOf(x + range); i++) {
         for (let j = cubeOf(y - range); j <= cubeOf(y + range); j++) {
           for (let k = cubeOf(z - range); k <= cubeOf(z + range); k++) {
             for (const item of cubes.get(`${i},${j},${k}`) ?? none) {
-              if (Math.hypot(item.x - x, item.y - y, item.z - z) <= range) found.push(item);
+              if (distanceBetween(item, place) <= range) found.push(item);
             }
           }
         }
@@ -37,8 +42,8 @@ export function createSpatialIndex<T extends Point>(size: number) {
       return found;
     },
     /** drops all whose place is nearer than `radius` */
-    erase({ x, y, z }: Point, radius: number): void {
-      for (const [key, list] of cubes) cubes.set(key, list.filter((p) => Math.hypot(p.x - x, p.y - y, p.z - z) >= radius));
+    erase(place: Point, radius: number): void {
+      for (const [key, list] of cubes) cubes.set(key, list.filter((item) => distanceBetween(item, place) >= radius));
     },
   };
 }

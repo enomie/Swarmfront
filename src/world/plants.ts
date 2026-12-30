@@ -19,6 +19,7 @@ import { createPlantDrawing } from './plant-drawing';
 import { createPlantFalls } from './plant-falls';
 import { firstHit, FRUIT_REACH } from './plant-hit';
 import type { Patch, Tree } from './plant-tree';
+import { distanceBetween } from '../shared/math';
 
 /** seconds a plant without ground waits, until the crater is in the collision it falls onto */
 const UNDERMINED = 0.7;
@@ -30,7 +31,7 @@ const ORIGIN = new Vector3();
 
 /** whether a crater takes the ground of a plant that stands here */
 export const reaches = (position: Vector3, crater: Crater): boolean =>
-  Math.hypot(position.x - crater.x, position.y - crater.y, position.z - crater.z) < crater.radius + PLANT.room / 2;
+  distanceBetween(position, crater) < crater.radius + PLANT.room / 2;
 
 interface PlantStrike {
   distance: number;
@@ -83,6 +84,9 @@ export function createPlants(
   root.add(fruits.root);
   const drawing = createPlantDrawing(root, patches);
 
+  /** from now on its damage is kept */
+  const remember = (tree: Tree): void => void wrecks.set(tree.spot.id, tree.wreck);
+
   const solidify = (tree: Tree, isSolid: boolean): void => {
     colliders.remove(tree.colliders);
     tree.colliders = isSolid ? colliders.solidify(tree.wreck, PLANT_SPECIES[tree.spot.species].hasSolidFruits ?? false) : [];
@@ -94,12 +98,10 @@ export function createPlants(
     if (!plant || organs.length === 0) return;
     fruits.splash(organs, along);
     tree.wreck.plant = removeOrgans(plant, organs);
-    wrecks.set(tree.spot.id, tree.wreck);
+    remember(tree);
     // no standing on what has burst
     if (PLANT_SPECIES[tree.spot.species].hasSolidFruits) refresh(tree);
-    for (const organ of organs) {
-      drawing.hideOrgan(tree, organ);
-    }
+    for (const organ of organs) drawing.hideOrgan(tree, organ);
   };
 
   /** one shot into a fruit, which bursts once it has had enough */
@@ -126,7 +128,7 @@ export function createPlants(
 
   /** applies damage to a plant and shows what follows from it */
   const damage = (tree: Tree, push: Vector3, act: (wreck: Wreck) => LyingPiece[]): void => {
-    wrecks.set(tree.spot.id, tree.wreck);
+    remember(tree);
     const before = tree.wreck.plant;
     const broken = act(tree.wreck);
     // counted hits change nothing to see
@@ -214,9 +216,10 @@ export function createPlants(
             // a shot breaks nothing around its hole
             if (crater.isShot && !isLoose) continue;
             burst(tree, organsWithin(tree.wreck.plant?.organs ?? [], point, crater.radius), push);
-            for (const piece of clearPieces(tree.wreck, point, crater.radius)) {
-              drawing.hide(piece);
-              wrecks.set(tree.spot.id, tree.wreck);
+            const cleared = clearPieces(tree.wreck, point, crater.radius);
+            if (cleared.length > 0) {
+              for (const piece of cleared) drawing.hide(piece);
+              remember(tree);
               refresh(tree);
             }
             damage(tree, push, (wreck) => {

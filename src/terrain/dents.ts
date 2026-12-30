@@ -2,6 +2,7 @@ import type { Dent } from './blasts';
 import { rim, shoeAxes, sinking, sinkIntoDents } from './dent-shape';
 import { toMesh, type BlockMesh } from './block-mesh-data';
 import { clamp } from '../shared/math';
+import { cubeKey } from '../shared/spatial-index';
 
 /** a dent only moves surfaces that face roughly the same way, never the far side of a thin wall */
 const MIN_FACING = 0.2;
@@ -32,7 +33,14 @@ export function createDenter(mesh: BlockMesh) {
 
   /** triangles by the cubic meters they touch */
   const grid = new Map<number, number[]>();
-  const cube = (x: number, y: number, z: number): number => ((x + 4096) * 8192 + y + 4096) * 8192 + z + 4096;
+  /** every cube of whole meters between two corners */
+  const eachCube = (min: readonly number[], max: readonly number[], visit: (key: number) => void): void => {
+    for (let x = Math.floor(min[0]!); x <= Math.floor(max[0]!); x++) {
+      for (let y = Math.floor(min[1]!); y <= Math.floor(max[1]!); y++) {
+        for (let z = Math.floor(min[2]!); z <= Math.floor(max[2]!); z++) visit(cubeKey(x, y, z));
+      }
+    }
+  };
   const file = (triangle: number): void => {
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     for (let corner = 0; corner < 3; corner++) {
@@ -42,16 +50,11 @@ export function createDenter(mesh: BlockMesh) {
         max[axis] = Math.max(max[axis]!, value);
       }
     }
-    for (let x = Math.floor(min[0]!); x <= Math.floor(max[0]!); x++) {
-      for (let y = Math.floor(min[1]!); y <= Math.floor(max[1]!); y++) {
-        for (let z = Math.floor(min[2]!); z <= Math.floor(max[2]!); z++) {
-          const key = cube(x, y, z);
-          const list = grid.get(key);
-          if (list) list.push(triangle);
-          else grid.set(key, [triangle]);
-        }
-      }
-    }
+    eachCube(min, max, (key) => {
+      const list = grid.get(key);
+      if (list) list.push(triangle);
+      else grid.set(key, [triangle]);
+    });
   };
   for (let t = 0; t < indices.length / 3; t++) file(t);
 
@@ -60,14 +63,9 @@ export function createDenter(mesh: BlockMesh) {
     const nearby = (pad: number): Set<number> => {
       const found = new Set<number>();
       const range = dent.radius + pad;
-      const from = center.map((v) => Math.floor(v - range)), to = center.map((v) => Math.floor(v + range));
-      for (let x = from[0]!; x <= to[0]!; x++) {
-        for (let y = from[1]!; y <= to[1]!; y++) {
-          for (let z = from[2]!; z <= to[2]!; z++) {
-            for (const t of grid.get(cube(x, y, z)) ?? []) found.add(t);
-          }
-        }
-      }
+      eachCube(center.map((v) => v - range), center.map((v) => v + range), (key) => {
+        for (const t of grid.get(key) ?? []) found.add(t);
+      });
       return found;
     };
 

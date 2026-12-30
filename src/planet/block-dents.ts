@@ -1,10 +1,11 @@
-import { BufferAttribute, BufferGeometry, type Vector3, type Mesh, type Object3D } from 'three';
+import { type Vector3, type Mesh, type Object3D } from 'three';
 import { FOOTPRINT } from '../shared/config';
 import type { BlastLog, Dent } from '../terrain/blasts';
 import { createDenter } from '../terrain/dents';
 import { printDent, type FootprintLog, type LoggedPrint } from '../world/footprint-log';
 import { distanceTo, type Block } from './blocks';
 import { createLookAgain } from './look-again';
+import { toGeometry } from './to-geometry';
 
 interface Dented {
   press?: ReturnType<typeof createDenter>;
@@ -32,13 +33,7 @@ export function createBlockDents(terrain: Object3D, blasts: BlastLog, footprints
       indices: old.index!.array as Uint32Array,
       sky: old.getAttribute('sky')?.array as Float32Array | undefined,
     });
-    const { positions, normals, indices, sky } = state.press(dents);
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(positions, 3));
-    geometry.setAttribute('normal', new BufferAttribute(normals, 3));
-    if (sky) geometry.setAttribute('sky', new BufferAttribute(sky, 1));
-    geometry.setIndex(new BufferAttribute(indices, 1));
-    mesh.geometry = geometry;
+    mesh.geometry = toGeometry(state.press(dents));
     old.dispose();
   };
 

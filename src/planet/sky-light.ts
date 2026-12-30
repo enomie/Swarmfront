@@ -4,6 +4,7 @@ import type { Crater } from '../terrain/blasts';
 import { SKY_REACH, skyView } from '../terrain/sky-view';
 import { blastedDensity } from './blasted-density';
 import { Y_AXIS } from '../shared/up';
+import { cubeKey } from '../shared/spatial-index';
 
 
 /**
@@ -17,7 +18,7 @@ export function createSkyLight(craters: readonly Crater[], near: readonly [numbe
   const samples = new Map<number, boolean>();
   const isRock = (fx: number, fy: number, fz: number): boolean => {
     const x = Math.round(fx), y = Math.round(fy), z = Math.round(fz);
-    const key = ((x + 4096) * 8192 + y + 4096) * 8192 + z + 4096;
+    const key = cubeKey(x, y, z);
     let found = samples.get(key);
     if (found === undefined) samples.set(key, (found = density(x, y, z) > 0));
     return found;

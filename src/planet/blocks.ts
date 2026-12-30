@@ -34,6 +34,10 @@ export function urgency(block: Block, eye: Position, ahead: Position): number {
   return facing < -half ? distance * 3 + half : distance;
 }
 
+/** the corners of the eight cubes of edge `edge` that make up the cube of twice that edge at `origin` */
+const halves = (origin: Block['origin'], edge: number): Block['origin'][] =>
+  Array.from({ length: 8 }, (_, child) => origin.map((low, a) => low + ((child >> a) & 1) * edge) as Block['origin']);
+
 /** the blocks that show the whole planet to a viewer at `eye`: fine near by, coarse far away */
 export function planetBlocks(eye: Position, grading: LodGrading = 'coarse'): Block[] {
   const outer = PLANET_RADIUS + MAX_HEIGHT;
@@ -51,13 +55,9 @@ export function planetBlocks(eye: Position, grading: LodGrading = 'coarse'): Blo
       blocks.push({ origin, step });
       return;
     }
-    for (let child = 0; child < 8; child++) {
-      visit(origin.map((low, a) => low + ((child >> a) & 1) * (size / 2)) as Block['origin'], step / 2);
-    }
+    halves(origin, size / 2).forEach((child) => visit(child, step / 2));
   };
   const root = BLOCK_CELLS * COARSEST_STEP;
-  for (let child = 0; child < 8; child++) {
-    visit([0, 1, 2].map((a) => (((child >> a) & 1) - 1) * root) as Block['origin'], COARSEST_STEP);
-  }
+  halves([-root, -root, -root], root).forEach((origin) => visit(origin, COARSEST_STEP));
   return blocks;
 }

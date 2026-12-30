@@ -19,8 +19,8 @@ export function blastedDensity(step: number, craters: readonly Crater[]): Densit
       natural: (x, y, z) => planetDensity(x, y, z, step),
       carve: (value, x, y, z, only = craters) => carve(value, x, y, z, only, isBedrock),
     };
+    // blasting only takes rock away, so what was all air still is
+    density.isAllAir = isAllAir;
   }
-  // blasting only takes rock away, so what was all air still is
-  if (step <= FINE_STEP) density.isAllAir = isAllAir;
   return density;
 }

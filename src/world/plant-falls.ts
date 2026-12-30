@@ -43,6 +43,8 @@ export function createPlantFalls(
     onLaid(tree, lying, mesh, pivot);
   };
 
+  const drop = (gone: Falling): void => void (falling = falling.filter((other) => other !== gone));
+
   const pose = ({ pivot, fall }: Falling): void => {
     pivot.position.copy(fall.position);
     pivot.quaternion.copy(fall.turn);
@@ -86,7 +88,7 @@ export function createPlantFalls(
     /** what is still falling from these trees lands at once */
     land(trees: readonly Tree[]): void {
       for (const one of falling.filter(({ tree }) => trees.includes(tree))) {
-        falling = falling.filter((other) => other !== one);
+        drop(one);
         land(one);
       }
     },
@@ -95,7 +97,7 @@ export function createPlantFalls(
         one.wait -= seconds;
         if (one.wait > 0) continue;
         if (one.fall.update(seconds)) {
-          falling = falling.filter((other) => other !== one);
+          drop(one);
           lay(one);
         }
         pose(one);

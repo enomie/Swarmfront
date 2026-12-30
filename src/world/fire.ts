@@ -72,6 +72,15 @@ export function createFire() {
     if (kind === 'tongue' || kind === 'lick') flame.body.quaternion.setFromUnitVectors(Y_AXIS, velocity.clone().normalize());
   };
 
+  /** a flash of light, `off` the surface */
+  const flare = (point: Vector3, normal: Vector3, off: number, size: number, color: Color): void => {
+    const flash = flashes[nextFlash++ % flashes.length]!;
+    flash.at.copy(point).addScaledVector(normal, off);
+    flash.age = 0;
+    flash.size = size;
+    flash.color = color;
+  };
+
   const at = new Vector3(), velocity = new Vector3(), up = new Vector3();
   const random = (): Vector3 => randomOffset(new Vector3()).normalize();
 
@@ -79,11 +88,7 @@ export function createFire() {
     root,
     /** `hollow` is the radius of the crater under the explosion, 0 without one */
     explode(point: Vector3, normal: Vector3, hollow: number): void {
-      const flash = flashes[nextFlash++ % flashes.length]!;
-      flash.at.copy(point).addScaledVector(normal, 1.5);
-      flash.age = 0;
-      flash.size = 1;
-      flash.color = flashColor;
+      flare(point, normal, 1.5, 1, flashColor);
       at.copy(point).addScaledVector(normal, 1);
       start('core', at, velocity.set(0, 0, 0), 0.6, 2.3, FIREBALL_SECONDS);
       // heart of the flames, then lobes bursting around it, slightly one after another
@@ -112,11 +117,7 @@ export function createFire() {
     },
     /** the little explosion of a shot */
     burst(point: Vector3, normal: Vector3, power: number, tint?: Color): void {
-      const flash = flashes[nextFlash++ % flashes.length]!;
-      flash.at.copy(point).addScaledVector(normal, 0.2);
-      flash.age = 0;
-      flash.size = 0.13 * power;
-      flash.color = tint ? flashColorFor(tint) : flashColor;
+      flare(point, normal, 0.2, 0.13 * power, tint ? flashColorFor(tint) : flashColor);
       at.copy(point).addScaledVector(normal, 0.1);
       start('core', at, velocity.set(0, 0, 0), 0.08 * power, 0.24 * power, 0.12, 0, true);
       for (let i = 0; i < 3; i++) {

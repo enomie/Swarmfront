@@ -172,6 +172,7 @@ src/
 │   ├── streaming.ts
 │   ├── surface-place.ts
 │   ├── thicken.ts
+│   ├── to-geometry.ts
 │   └── worker-pool.ts
 ├── player/
 │   ├── weapon-models/

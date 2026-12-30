@@ -1,8 +1,9 @@
-import { BufferAttribute, BufferGeometry, Group, Mesh, type Material, type Object3D } from 'three/webgpu';
+import { type BufferGeometry, Group, Mesh, type Material, type Object3D } from 'three/webgpu';
 import { BLOCK_CELLS, distanceTo, type Block } from './blocks';
 import { concatGeometries } from './concat-geometries';
 import type { Position } from './density';
 import { createLookAgain } from './look-again';
+import { toGeometry } from './to-geometry';
 
 /** blocks this near stay on their own, as shots and steps keep pressing into them, in meters */
 const NEAR = 24;
@@ -20,11 +21,7 @@ function joinGeometries(members: readonly BufferGeometry[]): BufferGeometry {
     sky.set(geometry.getAttribute('sky').array, vertex);
     vertex += geometry.getAttribute('position').count;
   }
-  const joined = new BufferGeometry();
-  joined.setAttribute('position', new BufferAttribute(positions, 3));
-  joined.setAttribute('normal', new BufferAttribute(normals, 3));
-  joined.setAttribute('sky', new BufferAttribute(sky, 1));
-  joined.setIndex(new BufferAttribute(indices, 1));
+  const joined = toGeometry({ positions, normals, indices, sky });
   joined.computeBoundingSphere();
   return joined;
 }

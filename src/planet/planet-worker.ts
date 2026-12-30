@@ -1,6 +1,6 @@
 import type { Crater } from '../terrain/blasts';
 import { blastedDensity } from './blasted-density';
-import { meshBlock, type Kept } from './block-mesh';
+import { buffersOf, meshBlock, type Kept } from './block-mesh';
 import { BLOCK_CELLS, type Block } from './blocks';
 import { addSkirt } from './skirt';
 import { bakeSky, createSkyLight } from './sky-light';
@@ -36,7 +36,7 @@ self.onmessage = ({ data: { origin, step, craters, isKept, kept: before } }: Mes
   }
   const block = step > 1 ? addSkirt(mesh, step * 2) : mesh;
   const transfer = [block.positions.buffer, block.normals.buffer, block.indices.buffer, block.sky!.buffer];
-  if (kept) transfer.push(...[kept.samples, kept.positions, kept.sky].flatMap((part) => (part ? [part.buffer] : [])));
+  transfer.push(...buffersOf(kept));
   self.postMessage({ ...block, kept }, { transfer });
 };
 

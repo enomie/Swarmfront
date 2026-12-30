@@ -1,6 +1,7 @@
 import { BLAST, SEED } from '../shared/config';
 import { createSpatialIndex } from '../shared/spatial-index';
 import { noise3 } from './noise';
+import { distanceBetween } from '../shared/math';
 
 export interface Crater {
   kind: 'crater';
@@ -53,7 +54,7 @@ export function createBlastLog() {
       if (blast.kind === 'crater') {
         craters.push(blast);
         for (const old of all) {
-          if (old.kind === 'dent' && Math.hypot(old.x - blast.x, old.y - blast.y, old.z - blast.z) < blast.radius) old.isGone = true;
+          if (old.kind === 'dent' && distanceBetween(old, blast) < blast.radius) old.isGone = true;
         }
       }
       // a shoe print is longer than it is wide: its radius is half its length
@@ -87,5 +88,5 @@ export function carve(
 export const isBlasted = (
   { position, reach }: { position: { x: number; y: number; z: number }; reach: number },
   craters: readonly { x: number; y: number; z: number; radius: number; isShot?: boolean }[],
-): boolean => craters.some((c) => Math.hypot(position.x - c.x, position.y - c.y, position.z - c.z)
+): boolean => craters.some((c) => distanceBetween(position, c)
   < c.radius + (c.isShot ? 0 : reach * 0.7));

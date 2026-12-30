@@ -1,14 +1,15 @@
-import { BufferAttribute, BufferGeometry, Group, Mesh, type Material } from 'three/webgpu';
+import { type BufferGeometry, Group, Mesh, type Material } from 'three/webgpu';
 import { BLAST, type LodGrading } from '../shared/config';
 import { meter } from '../measure/vendor/meter';
 import type { BlastLog, Crater } from '../terrain/blasts';
 import { FINE_STEP } from './blasted-density';
 import { blockKey, distanceTo, planetBlocks, urgency, type Block } from './blocks';
 import type { BlockMesh } from '../terrain/block-mesh-data';
-import type { Kept } from './block-mesh';
+import { buffersOf, type Kept } from './block-mesh';
 import type { Position } from './density';
 import type { BlockJob } from './planet-worker';
 import { createWorkerPool, type WorkerJob } from './worker-pool';
+import { toGeometry } from './to-geometry';
 
 interface Built {
   block: Block;
@@ -84,12 +85,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
 
   const createMesh = (data: BlockMesh, block: Block): Mesh | null => {
     if (data.indices.length === 0) return null;
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
-    geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
-    geometry.setAttribute('sky', new BufferAttribute(data.sky!, 1));
-    geometry.setIndex(new BufferAttribute(data.indices, 1));
-    const mesh = new Mesh(geometry, material);
+    const mesh = new Mesh(toGeometry(data), material);
     // its shadow is cast by the ground shadow, together with that of the others
     mesh.receiveShadow = true;
     mesh.userData.block = block;
@@ -177,7 +173,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
     if (old) old.kept = undefined;
     return {
       message: { ...block, craters, isKept, kept } satisfies BlockJob,
-      transfer: [kept?.samples, kept?.positions, kept?.sky].flatMap((part) => (part ? [part.buffer] : [])),
+      transfer: buffersOf(kept),
       done(data): void {
         // the way there and back, seen from here: the job itself plus the wait for a free main thread
         meter.stop('job.terrain', since);

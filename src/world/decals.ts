@@ -4,6 +4,7 @@ import { attribute, texture, uv } from 'three/tsl';
 import { dustTexture } from './dust-texture';
 import { groundedMark } from './mark-cover';
 import { aimRay } from './rays';
+import { distanceBetween } from '../shared/math';
 
 const FADE_SECONDS = 3;
 /** distance above the surface, against flickering */
@@ -118,7 +119,7 @@ export function createDecals(
 
   const isOnGround = (x: number, y: number, z: number): boolean => {
     const near = world.projectPoint({ x, y, z }, false, rapier.QueryFilterFlags.ONLY_FIXED);
-    return !!near && Math.hypot(near.point.x - x, near.point.y - y, near.point.z - z) <= GAP;
+    return !!near && distanceBetween(near.point, { x, y, z }) <= GAP;
   };
   /** takes away what of a mark hangs in the air, and the mark itself once nothing is left */
   const lift = (mark: Mark): void => {
@@ -157,7 +158,7 @@ export function createDecals(
      */
     loosen(center: Point, radius: number, craterId?: number): void {
       for (const mark of marks) {
-        if (!mark.isShown || Math.hypot(mark.at.x - center.x, mark.at.y - center.y, mark.at.z - center.z) >= radius + mark.size) continue;
+        if (!mark.isShown || distanceBetween(mark.at, center) >= radius + mark.size) continue;
         // a mark that has lost a part is never laid anew, or it would slide into the hole
         if (craterId !== undefined && craterId < mark.born && !mark.isCut) drape(mark);
         else {
