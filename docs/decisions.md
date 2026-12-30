@@ -21,6 +21,7 @@ Why it is this way. "Wish" means the owner asked for it ([REQUIREMENTS.md](../RE
 | Plants came before creatures | the owner decided; reason unknown | creatures first | `8c41259` |
 | Splitting code in `spider` waits for running feature branches there | changes would collide | splitting at once | `d0229eb` |
 | Clouds and sun are shared modules, not own code | wish; the clouds of Swarmfront are the reference for all later projects, no longer those of Reclaim 2073, which is published | own sky effects | `00734ba`, `7fee094` |
+| The rifle is true to size, one model for first and third person | wish; the model was about as long as the soldier is tall | a separate third-person model; carrying the oversized one at the hip | `6188ff7`, `src/player/view-model.ts` |
 | Aiming the rifle zooms the whole view | wish; the world is drawn only once | drawing the world a second time for the glass | `53f0708` |
 | The lamp is switched off by its intensity | hiding a light compiles all shaders anew | hiding the light | `src/game/soldier.ts` |
 | Blowing sand is ribbons that ask for the ground as they go | wish: it follows the terrain and bends | straight streaks in a box around the eye; streaks across the visor, which cannot follow the ground | `04618f3`, `src/world/sand-ribbons.ts` |

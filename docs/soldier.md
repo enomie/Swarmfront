@@ -17,6 +17,7 @@ Numbers of movement, jetpack, landing and weapons: `src/shared/config.ts`. Walki
 
 ## Weapons
 
+- The rifle has the size of a real heavy machine gun (`SCALE` in `src/player/view-model.ts`); its hands are part of the model and scale with it.
 - Rounds and rockets are projectiles that drop under gravity (`src/weapon/ballistics.ts`, `shots.ts`, `rockets.ts`).
 - The weapon sways; shots go where it points, the crosshair shows it (`src/player/sway.ts`).
 - Aiming (`src/player/aiming.ts`): the pistol over its sights; the rifle zooms the whole view and blurs what lies around the glass of its scope (`src/weapon/scope.ts`); a rocket fired while aiming is guided to what the eyes look at.
