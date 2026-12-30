@@ -45,7 +45,7 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
   groundShadow.seenBy(sky.shadow.camera);
   scene.add(streaming.root, regions.root, groundShadow.root, boulders.root);
   await Promise.all([renderer.init(), RAPIER.init()]);
-  const clouds = createClouds(renderer, { radius: PLANET_RADIUS, solidRadius: PLANET_RADIUS - MAX_DEPTH, atmosphere, groundColor: FOG_COLOR, ...CLOUD_LAYER });
+  const clouds = createClouds(renderer, { radius: PLANET_RADIUS, solidRadius: PLANET_RADIUS - MAX_DEPTH, isGroundBelow: true, atmosphere, groundColor: FOG_COLOR, ...CLOUD_LAYER });
   scene.add(clouds.mesh);
   // drawn before the clouds, so they cover it; the rock hides it by depth
   const sunDisc = createSunDisc({ sunDirection: sky.towardsSun, color: SUN.color, ...SUN_SHINE });

@@ -6,6 +6,7 @@ export interface CloudOptions {
   radius?: number;
   centre?: [number, number, number];
   solidRadius?: number;
+  isGroundBelow?: boolean;
   base?: number;
   top?: number;
   holeSize?: number;

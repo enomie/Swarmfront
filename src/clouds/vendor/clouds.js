@@ -1,5 +1,5 @@
 // Volumetric clouds for Three.js WebGPU games, on a round planet or over a flat world: marched at half resolution,
-// a quarter of its pixels each frame, the rest taken over from the frames before, and laid over the scene by a mesh whose depth is where the view enters the layer, so ground in front hides them.
+// a quarter of its pixels each frame, the rest taken over from the frames before, and laid over the scene by a mesh whose depth is where the view enters the layer (or behind all, see `isGroundBelow`), so ground in front hides them.
 import {
   BackSide, Color, CustomBlending, HalfFloatType, IcosahedronGeometry, Matrix4, Mesh, NodeMaterial,
   OneFactor, OneMinusSrcAlphaFactor, QuadMesh, RenderTarget, Vector2, Vector3,
@@ -7,7 +7,7 @@ import {
 import {
   Break, Fn, If, Loop, abs, asin, atan, bool, cameraFar, cameraNear, cameraPosition, cameraViewMatrix, clamp, dot, exp,
   float, floor, int, length, log2, max, min, mix, normalize, mod, positionWorld, pow, saturate, screenCoordinate, screenUV, smoothstep, sqrt,
-  texture, uniform, vec2, vec3, vec4, viewZToPerspectiveDepth,
+  modelViewProjection, texture, uniform, vec2, vec3, vec4, viewZToPerspectiveDepth,
 } from 'three/tsl';
 import { bakeWeather, roundNoise } from './bake.js';
 
@@ -19,6 +19,8 @@ export const CLOUD_DEFAULTS = {
   centre: [0, 0, 0],
   /** radius of the solid core: rays that hit it are not marched, as nothing behind it is seen; 0: none */
   solidRadius: 0,
+  /** on a round world: nothing solid ever reaches the layer's base, so below it the clouds lie behind all of it */
+  isGroundBelow: false,
   base: 120,
   top: 160,
   /** size of the large holes; the whole cloud pattern scales with it */
@@ -309,6 +311,13 @@ export function createClouds(renderer, options = {}) {
     const z = cameraViewMatrix.mul(vec4(view.mul(max(entry, 1)), 0)).z;
     return clamp(viewZToPerspectiveDepth(min(z, cameraNear.negate()), cameraNear, cameraFar), 0, 0.999999);
   })();
+  // with all ground below the layer and the eye there too, the depth can be set at the corners instead of per pixel:
+  // the GPU then skips what is covered before it lays the clouds over it
+  const under = material.clone();
+  under.outputNode = material.outputNode;
+  under.depthNode = null;
+  const clip = modelViewProjection;
+  under.vertexNode = vec4(clip.xy, clip.w.mul(0.999999), clip.w);
   const mesh = new Mesh(new IcosahedronGeometry(10, 2), material);
   mesh.frustumCulled = false;
   mesh.renderOrder = -1;
@@ -319,7 +328,7 @@ export function createClouds(renderer, options = {}) {
   mesh.matrixAutoUpdate = false;
   mesh.matrixWorldAutoUpdate = false;
 
-  const size = new Vector2(), rotation = new Matrix4(), last = new Vector3();
+  const size = new Vector2(), rotation = new Matrix4(), last = new Vector3(), viewer = new Vector3();
   let frame = 0, isFresh = true;
   return {
     /** add this to the scene */
@@ -334,6 +343,9 @@ export function createClouds(renderer, options = {}) {
     /** march for this camera; call once per frame before the scene is rendered */
     render(camera) {
       camera.updateMatrixWorld();
+      if (set.isGroundBelow && !isFlat) {
+        mesh.material = viewer.setFromMatrixPosition(camera.matrixWorld).distanceTo(centre.value) < set.base + set.radius ? under : material;
+      }
       renderer.getDrawingBufferSize(size).multiplyScalar(set.resolution).ceil();
       if (size.x !== target.width || size.y !== target.height) {
         target.setSize(size.x, size.y);
@@ -367,7 +379,7 @@ export function createClouds(renderer, options = {}) {
       renderer.copyTextureToTexture(target.texture, history.texture);
     },
     dispose() {
-      for (const item of [map, fresh, target, history, round, marchMaterial, resolveMaterial, material, mesh.geometry]) item.dispose();
+      for (const item of [map, fresh, target, history, round, marchMaterial, resolveMaterial, material, under, mesh.geometry]) item.dispose();
     },
   };
 }
