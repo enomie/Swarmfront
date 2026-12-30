@@ -1,4 +1,7 @@
 {
+  "device-loss.title": "Die Grafikkarte ist ausgefallen",
+  "device-loss.advice": "Hilft Neuladen nicht, beende den Browser ganz und öffne ihn neu.",
+  "device-loss.reload": "Neu laden",
   "weapon.rifle": "Gewehr",
   "hud.magazines": "Magazine",
   "hud.reloading": "Lädt nach",

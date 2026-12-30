@@ -1,4 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
+import { watchDeviceLoss } from './app/device-loss';
 import { getLocale, onLocaleChange, t } from './app/i18n';
 import { createToolbar } from './app/toolbar';
 import { createAudio } from './audio/game-audio';
@@ -31,6 +32,7 @@ async function start(): Promise<void> {
   const ground = createGround();
   const stage = createStage();
   const { renderer, camera, present } = stage;
+  watchDeviceLoss(renderer);
   const world = await createPlanetWorld(stage, ground, audio);
   const above = createViewAbove(stage.canvas, ground.start);
   stage.follow(above.camera);

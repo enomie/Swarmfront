@@ -186,6 +186,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - No flickering surfaces.
 - Top right menu as described in the General Project Guidelines.
 - UI texts in English and German.
+- When the GPU is lost, the game says so with the reason and offers a reload; `spider` does the same.
 - The URL carries the current view, so the same sight can be opened again.
 
 ## Technical

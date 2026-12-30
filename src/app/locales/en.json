@@ -1,4 +1,7 @@
 {
+  "device-loss.title": "The graphics card was lost",
+  "device-loss.advice": "If reloading does not help, quit the browser completely and open it again.",
+  "device-loss.reload": "Reload",
   "weapon.rifle": "Rifle",
   "hud.magazines": "Magazines",
   "hud.reloading": "Reloading",

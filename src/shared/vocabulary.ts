@@ -37,6 +37,7 @@ export const TERMS = {
   reload: 'Swapping the loaded magazine. Restocking at a supply point is something else.',
   tracer: 'Short visible streak of a shot.',
   impact: 'Where a shot hits, with its dust.',
+  deviceLoss: 'The browser taking the GPU away from the game; nothing is drawn afterwards. Not: crash, context loss.',
   hud: 'The interface in the helmet visor. Not: ui, overlay.',
   hudPanel: 'One framed field of the hud: jetpack, weapon selection or ammunition. All share one style.',
   jetpack: 'Back-mounted thruster of a soldier, started by holding jump. Its thrust ignites, sputters near empty and cuts out.',

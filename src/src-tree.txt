@@ -4,6 +4,8 @@ src/
 │   │   ├── de.json
 │   │   └── en.json
 │   ├── audio.ts
+│   ├── device-loss.css
+│   ├── device-loss.ts
 │   ├── dom.ts
 │   ├── i18n.ts
 │   ├── input.ts
