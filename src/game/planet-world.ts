@@ -166,6 +166,7 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
       boulders.root.visible = plants.root.visible = farPlants.root.visible = !isAbove;
       clock.timeOfDay = advanceTime(clock.timeOfDay, seconds, DAY_SECONDS);
       sky.update(view.position, clock.timeOfDay);
+      plants.lookFrom(walkerPosition, sky.towardsSun);
       craters.push(...streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray()));
       clouds.sunDirection.copy(sky.towardsSun);
       if (clouds.mesh.visible) meter.pass('clouds', () => clouds.render(view));

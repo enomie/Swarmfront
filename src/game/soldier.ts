@@ -189,8 +189,12 @@ export function createSoldier(
       const optic = viewModel.optic();
       if (optic) meter.pass('scope', () => scope.render(renderer, viewModel.camera, optic, aiming.amount));
       meter.pass('weapon', () => {
-        renderer.clearDepth();
+        // the depth is cleared as this drawing starts, not in a pass of its own
+        renderer.autoClear = true;
+        renderer.autoClearColor = false;
         renderer.render(viewModel.scene, viewModel.camera);
+        renderer.autoClear = false;
+        renderer.autoClearColor = true;
       });
       meter.pass('screenDust', () => screenDust.render(renderer));
     },

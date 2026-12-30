@@ -41,6 +41,9 @@ Work too long for one frame is sliced by a time budget or goes to a worker.
 - A share of every frame stays free (`BUDGET.spareShare`); the CPU and GPU budgets are what is left.
 - After a stall, only a few ticks catch up; the rest of the time is given up and counted.
 - Sliced work has a budget, and a failed worker is replaced a limited number of times.
+- The picture is drawn into one target and put on screen once a frame (`src/game/stage.ts`).
+- Plants are drawn in groups: those that can cast a seen shadow, and the others by quarters round the viewer, so what is behind is left out (`src/world/plant-field-groups.ts`).
+- What the drawing needs no look for, it does not compute: the dissolving of plants is switched off.
 - The display marks what exceeds its budget (the limits: `src/shared/budgets.ts`).
 
 ## How to measure

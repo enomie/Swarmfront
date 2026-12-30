@@ -1,5 +1,5 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Group, Quaternion, Vector3 } from 'three/webgpu';
+import { Group, Quaternion, Vector3, type Mesh, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { movePlant, organCenter, organsWithin, removeOrgans, turnPlant, type GrownPlant, type PlantOrgan } from '../spider-vendor/plants/core';
 import { createPlantField, stemMaterials, type FieldPlant } from '../spider-vendor/plants/render/plant-field';
 import { createSplinters } from '../spider-vendor/plants/render/splinters';
@@ -163,6 +163,9 @@ export function createPlants(
   // every form once, kept out of sight: what it is drawn with stays built, whichever plants show up later
   const spare = createPlantField(portraits());
   spare.object.visible = false;
+  // nothing dissolves in this game; without its mask the GPU can skip what is covered before it shades it
+  for (const mesh of spare.object.children as Mesh[]) (mesh.material as MeshStandardNodeMaterial).maskNode = null;
+  const seenAt = new Vector3(), seenSun = new Vector3();
   root.add(spare.object);
 
   return {
@@ -178,6 +181,10 @@ export function createPlants(
       return drawing.isSettled;
     },
     add,
+    /** from where the plants are seen and where the sun stands, which decides what of them is drawn */
+    lookFrom(eye: Vector3, towardsSun: Vector3): void {
+      drawing.lookFrom(toLocal(eye, seenAt), seenSun.copy(towardsSun).applyQuaternion(spaceBack));
+    },
     /** whether the field on show has this group; until then something else has to stand in for it */
     isDrawn(key: string): boolean {
       const patch = patches.get(key);

@@ -1,8 +1,12 @@
-import type { Group } from 'three/webgpu';
+import type { Group, Vector3 } from 'three/webgpu';
 import type { PlantOrgan } from '../spider-vendor/plants/core';
-import { plantFieldSteps, type FieldPlant, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
+import type { FieldPlant, PlantMesh } from '../spider-vendor/plants/render/plant-field';
+import { groupedFieldSteps, type Viewpoint } from './plant-field-groups';
 import { fieldPlant } from './plant-forms';
 import type { Patch } from './plant-tree';
+
+/** the plants are grouped anew after this way, in meters, and this turn of the sun, as the cosine of the angle */
+const MOVED = 16, TURNED = Math.cos(Math.PI / 60);
 
 /**
  * What the plants look like: one field for all of them. A change builds the next field over several frames while the
@@ -15,9 +19,10 @@ export function createPlantDrawing(root: Group, patches: ReadonlyMap<string, Pat
   let fieldsShown = 0;
   /** what each plant of the drawn field and of the one being built stands for */
   let drawnKeys: object[] = [], buildingKeys: object[] = [];
-  let building: ReturnType<typeof plantFieldSteps> | null = null;
+  let building: ReturnType<typeof groupedFieldSteps> | null = null;
   let builds = 0;
   let isDirty = false;
+  let viewpoint: Viewpoint | null = null;
   /** changed since the drawn field was begun: not to be shown by it, until the build of this number */
   const hidden = new Map<object, number>();
   /** plants drawn on their own until a field that has them is shown */
@@ -71,7 +76,7 @@ export function createPlantDrawing(root: Group, patches: ReadonlyMap<string, Pat
       }
     }
     if (list.length === 0) show(null, [], buildingPatches);
-    else building = plantFieldSteps(list);
+    else building = groupedFieldSteps(list, viewpoint);
   };
 
   return {
@@ -84,6 +89,12 @@ export function createPlantDrawing(root: Group, patches: ReadonlyMap<string, Pat
       return fieldsShown;
     },
     has: (patch: Patch): boolean => drawnPatches.has(patch),
+    /** from where the plants are seen and where the sun stands, both in plant space */
+    lookFrom(at: Vector3, sun: Vector3): void {
+      if (viewpoint && viewpoint.at.distanceTo(at) < MOVED && viewpoint.sun.dot(sun) > TURNED) return;
+      viewpoint = { at: at.clone(), sun: sun.clone() };
+      isDirty = true;
+    },
     /** the next field has to differ */
     change(): void {
       isDirty = true;
@@ -119,6 +130,7 @@ export function createPlantDrawing(root: Group, patches: ReadonlyMap<string, Pat
       building = null;
       hidden.clear();
       burstOrgans = [];
+      viewpoint = null;
       show(null, [], new Set());
     },
   };

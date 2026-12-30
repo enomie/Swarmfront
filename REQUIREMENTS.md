@@ -12,6 +12,10 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The game starts in a coordinated way: everything, audio included, is prepared before play, so nothing stutters because it is needed for the first time.
 - Names, creatures, soldiers and weapons are its own; reference pictures only guide the mood.
 
+## Speed
+
+- Making the drawing faster must not make anything look worse.
+
 ## Planet, sky and clouds
 
 - Walking on it, gravity points to its centre.

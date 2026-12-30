@@ -30,7 +30,7 @@ async function start(): Promise<void> {
   const audio = createAudio();
   const ground = createGround();
   const stage = createStage();
-  const { renderer, camera } = stage;
+  const { renderer, camera, present } = stage;
   const world = await createPlanetWorld(stage, ground, audio);
   const above = createViewAbove(stage.canvas, ground.start);
   stage.follow(above.camera);
@@ -121,9 +121,11 @@ async function start(): Promise<void> {
     // while developing, the other grading is named so the two are not mixed up
     const grading = import.meta.env.DEV && streaming.grading === 'fine' ? 'LOD fine' : '';
     at = meter.start();
-    renderer.clear();
+    renderer.autoClear = true;
     meter.pass('world', () => world.draw(view));
+    renderer.autoClear = false;
     if (!above.isOn) soldier.render();
+    present();
     meter.stop('render', at);
     meter.stop('cpu', whole);
     // reads the counts of this frame; its own cost is left out of the cpu time
