@@ -97,6 +97,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 - Plants are visible much farther away.
 - A far plant is one flat picture, not several; flat pictures are only for distant plants.
+- The fruits of far plants glow like those of near ones.
 - The spawn point is what everything is built around, terrain and flora alike: around it plants stand as 3D models from the start.
 - Plants spend no triangles that add nothing to the picture.
 - At most 100 draw calls per frame.
