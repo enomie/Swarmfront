@@ -1,11 +1,15 @@
-import { Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, RepeatWrapping } from 'three/webgpu';
+import {
+  Color, Data3DTexture, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, RedFormat,
+  RepeatWrapping,
+} from 'three/webgpu';
 import type { Node } from 'three/webgpu';
 import {
-  abs, attribute, cameraPosition, color, cos, float, Fn, If, mix, mx_noise_float, normalWorldGeometry, positionWorld, sin,
-  smoothstep, texture, transformNormalToView, vec3,
+  abs, attribute, cameraPosition, color, cos, float, Fn, If, mix, normalWorldGeometry, positionWorld, sin, smoothstep,
+  texture, texture3D, transformNormalToView, vec3,
 } from 'three/tsl';
 import { CAVE_LIGHT } from '../shared/config';
 import { buildGrain, GRAIN_SIZE } from '../world/sand-grain';
+import { buildTileNoise, NOISE_CELLS, NOISE_TEXELS } from '../world/tile-noise';
 import { PLANET_RADIUS } from './density';
 
 /** edge of one grain tile in meters */
@@ -38,20 +42,38 @@ function createGrainTexture(): DataTexture {
   return grain;
 }
 
+function createNoiseTexture(): Data3DTexture {
+  const noise = new Data3DTexture(buildTileNoise(), NOISE_TEXELS, NOISE_TEXELS, NOISE_TEXELS);
+  noise.format = RedFormat;
+  noise.wrapS = noise.wrapT = noise.wrapR = RepeatWrapping;
+  noise.magFilter = noise.minFilter = LinearFilter;
+  noise.needsUpdate = true;
+  return noise;
+}
+
+let tileNoise: Data3DTexture | undefined;
+
+/** smooth noise of about -1..1 at `at`, one shape to a unit, read from the baked tile */
+function noiseAt(at: Node<'vec3'>): Node<'float'> {
+  tileNoise ??= createNoiseTexture();
+  // the level is given, so it can be read inside a branch
+  return texture3D(tileNoise, at.div(NOISE_CELLS), 0).r.mul(2).sub(1);
+}
+
 /** the layered rock of this world; `height` is the warped height of the layers at `at` */
 function layeredRock(at: Node<'vec3'>, height: Node<'float'>): Node<'vec3'> {
   const broad = sin(height.mul(0.9)).mul(0.5).add(0.5);
-  const fine = mx_noise_float(vec3(at.x.mul(0.05), height.mul(1.7), at.z.mul(0.05))).mul(0.5).add(0.5);
+  const fine = noiseAt(vec3(at.x.mul(0.05), height.mul(1.7), at.z.mul(0.05))).mul(0.5).add(0.5);
   return mix(mix(color(new Color(0x6e4a32)), color(new Color(0xa9774c)), broad), color(new Color(0xc99c69)), smoothstep(0.55, 0.8, fine))
-    .mul(mx_noise_float(at.mul(0.9)).mul(0.12).add(1));
+    .mul(noiseAt(at.mul(0.9)).mul(0.12).add(1));
 }
 
 /** how far the layers of rock are bent up and down at a place */
-const layerWarp = (at: Node<'vec3'>): Node<'float'> => mx_noise_float(at.mul(0.08));
+const layerWarp = (at: Node<'vec3'>): Node<'float'> => noiseAt(at.mul(0.08));
 const WARP_HEIGHT = 1.6;
 
 /** which of the two sand colors lies at a place, 0..1 */
-const sandTone = (at: Node<'vec3'>): Node<'float'> => mx_noise_float(at.mul(0.03));
+const sandTone = (at: Node<'vec3'>): Node<'float'> => noiseAt(at.mul(0.03));
 
 /** the sand of this world; `tone` as of `sandTone` moved to 0..1, `shade` is that of the grain */
 function sandColor(tone: Node<'float'>, shade: Node<'float'>): Node<'vec3'> {
@@ -60,7 +82,7 @@ function sandColor(tone: Node<'float'>, shade: Node<'float'>): Node<'vec3'> {
 
 /** how much of a place is sand, by the up part of its normal */
 const sandShare = (at: Node<'vec3'>, level: Node<'float'>): Node<'float'> =>
-  smoothstep(0.72, 0.9, level.add(mx_noise_float(at.mul(0.35)).mul(0.08)));
+  smoothstep(0.72, 0.9, level.add(noiseAt(at.mul(0.35)).mul(0.08)));
 
 /**
  * The material of the ground: `share` of sand, the rest rock, darker the deeper below `height` 0 (cave light:
@@ -140,7 +162,7 @@ export function createPlanetMaterial(): MeshStandardNodeMaterial {
     const tilt = vec3(0).toVar();
     // far sand and rock skip the ripples
     If(amount.greaterThan(0), () => {
-      const patch = mx_noise_float(at.mul(0.23)).mul(1.5).add(0.5).clamp(0, 1);
+      const patch = noiseAt(at.mul(0.23)).mul(1.5).add(0.5).clamp(0, 1);
       const fine = windLine(LINES[0]).mul(LINES[0].share).mul(patch).add(windLine(LINES[1]).mul(LINES[1].share).mul(patch.oneMinus())).mul(FINE_STRENGTH);
       const lines = windLine(LINES[2]).mul(LINES[2].share).add(fine.mul(fineNear));
       const level = smoothstep(LEVEL.from, LEVEL.full, normalWorldGeometry.dot(up));

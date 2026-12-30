@@ -310,6 +310,7 @@ src/
 │   ├── sprite-batch.ts
 │   ├── sun.ts
 │   ├── surface.ts
+│   ├── tile-noise.ts
 │   └── wind.ts
 ├── architecture.test.ts
 ├── main.ts

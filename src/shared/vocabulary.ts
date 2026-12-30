@@ -27,6 +27,7 @@ export const TERMS = {
   prop: 'Scattered object standing on the terrain: boulder. Not: decoration.',
   boulder: 'A loose rock standing on the terrain; kinds: block, slab, pillar, rubble (small, not solid). Not: stone.',
   sandRipple: 'Wind line on level sand, only shading. Not: wave, dune.',
+  tileNoise: 'Smooth noise baked once into a texture that repeats without a seam; the ground is shaded from it.',
   sandGrain: 'Near surface grain of the sand.',
   soldier: 'The human character a player or NPC controls. Not: trooper, marine.',
   walker: 'Movement of a soldier on foot, including collision.',

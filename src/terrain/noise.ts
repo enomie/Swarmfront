@@ -1,4 +1,4 @@
-import { ease } from '../shared/math';
+import { ease, mix } from '../shared/math';
 
 /** Seeded value noise; all results are in -1..1. */
 function hash(x: number, y: number, z: number, seed: number): number {
@@ -6,8 +6,6 @@ function hash(x: number, y: number, z: number, seed: number): number {
   h = Math.imul(h ^ (h >>> 13), 1103515245);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
-
-const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 /** deterministic value in 0..1 for a grid point */
 export const random = hash;
