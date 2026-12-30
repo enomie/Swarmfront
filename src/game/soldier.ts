@@ -152,7 +152,7 @@ export function createSoldier(
       hud.aim((mark.x * window.innerWidth) / 2, (-mark.y * window.innerHeight) / 2, arsenal.shown, amount);
       shotView.update(blend);
       rocketView.update(seconds, blend);
-      hud.update(arsenal, walker.jetpack, isOnFoot);
+      hud.update(arsenal, walker.jetpack, isLampOn, isOnFoot);
 
       const isUnderRock = surround(seconds, walker.up, isOnFoot);
       storm.update(seconds, {

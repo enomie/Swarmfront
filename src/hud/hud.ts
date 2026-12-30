@@ -2,6 +2,8 @@ import { addElement } from '../app/dom';
 import { onLocaleChange, t } from '../app/i18n';
 import ammunitionIcon from '../icons/ammunition.svg?raw';
 import jetpackIcon from '../icons/jetpack.svg?raw';
+import lampOffIcon from '../icons/lamp-off.svg?raw';
+import lampIcon from '../icons/lamp.svg?raw';
 import launcherIcon from '../icons/launcher.svg?raw';
 import pistolIcon from '../icons/pistol.svg?raw';
 import rifleIcon from '../icons/rifle.svg?raw';
@@ -29,7 +31,7 @@ const setText = (node: HTMLElement, text: string): void => {
   if (node.textContent !== text) node.textContent = text;
 };
 
-/** Helmet visor: crosshair, reload progress and the panels for jetpack, weapon selection and ammunition. */
+/** Helmet visor: crosshair, reload progress and the panels for lamp, jetpack, weapon selection and ammunition. */
 export function createHud() {
   const root = element(document.body, 'hud');
   element(root, 'hud-visor');
@@ -38,6 +40,11 @@ export function createHud() {
   const guide = element(root, 'hud-guide');
   const ring = element(root, 'hud-reload');
   const warning = element(root, 'hud-warning');
+  // below the toolbar
+  const lampPanel = element(root, 'hud-panel hud-lamp');
+  const lampImage = icon(lampPanel, lampIcon);
+  let isLampShownOn = true;
+  const nameLamp = (): void => lampImage.setAttribute('aria-label', t(isLampShownOn ? 'hud.lamp-on' : 'hud.lamp-off'));
   // left to right, as they sit at the bottom of the visor
   const dock = element(root, 'hud-dock');
   const jet = element(dock, 'hud-panel hud-jetpack');
@@ -67,6 +74,7 @@ export function createHud() {
     weapons.forEach(({ image }, i) => image.setAttribute('aria-label', t(`weapon.${WEAPON_IDS[i]!}`)));
     magazinesIcon.setAttribute('aria-label', t('hud.magazines'));
     jetpackImage.setAttribute('aria-label', t('hud.jetpack'));
+    nameLamp();
   });
 
   return {
@@ -77,7 +85,14 @@ export function createHud() {
       crosshair.hidden = isAimed && weapon !== 'launcher';
       guide.hidden = !(isAimed && weapon === 'launcher');
     },
-    update(arsenal: Arsenal, jetpack: Jetpack, isVisible: boolean): void {
+    update(arsenal: Arsenal, jetpack: Jetpack, isLampOn: boolean, isVisible: boolean): void {
+      // the drawing is swapped only on a change, as it lays the page out anew
+      if (isLampOn !== isLampShownOn) {
+        isLampShownOn = isLampOn;
+        lampImage.innerHTML = isLampOn ? lampIcon : lampOffIcon;
+        lampPanel.classList.toggle('is-off', !isLampOn);
+        nameLamp();
+      }
       const id = arsenal.current;
       const state = arsenal.magazines[id];
       const { roundsPerMagazine, reloadSeconds } = WEAPONS[id];

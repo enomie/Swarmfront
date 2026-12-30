@@ -125,6 +125,20 @@
   clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%, 0 var(--cut));
 }
 
+/* top right, under the buttons of the toolbar */
+.hud-lamp {
+  position: absolute;
+  top: 64px;
+  right: 3%;
+  height: 46px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+
+.hud-lamp.is-off {
+  color: rgb(var(--visor-rgb) / 45%);
+}
+
 .hud-jetpack {
   justify-self: start;
 }

@@ -116,6 +116,7 @@ src/
 │   ├── fullscreen-enter.svg
 │   ├── fullscreen-exit.svg
 │   ├── jetpack.svg
+│   ├── lamp-off.svg
 │   ├── lamp.svg
 │   ├── launcher.svg
 │   ├── lucide-license.txt

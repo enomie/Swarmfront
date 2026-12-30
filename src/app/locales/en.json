@@ -6,6 +6,8 @@
   "hud.magazines": "Magazines",
   "hud.reloading": "Reloading",
   "hud.out-of-ammo": "Out of ammunition",
+  "hud.lamp-on": "Lamp on",
+  "hud.lamp-off": "Lamp off",
   "hud.jetpack": "Jetpack",
   "weapon.pistol": "Pistol",
   "weapon.launcher": "Launcher",
