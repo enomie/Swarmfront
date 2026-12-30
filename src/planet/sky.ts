@@ -1,5 +1,7 @@
-import { Scene, Vector3 } from 'three/webgpu';
+import { Scene, Vector3, type Node } from 'three/webgpu';
+import { cameraPosition, fog, normalize, positionWorld, vertexStage } from 'three/tsl';
 import type { Atmosphere } from '../clouds/vendor/atmosphere.js';
+import { HAZE_PER_VERTEX } from '../shared/config';
 import { createSun, SKY_LIGHT_INTENSITY, SUN_INTENSITY } from '../world/sun';
 import { viewLimit } from './blocks';
 import { daylight, starTurn, sunDirection } from './daytime';
@@ -17,7 +19,12 @@ export function createSky(scene: Scene, atmosphere: Atmosphere) {
   const up = new Vector3();
   /** how much of the day is left where the viewer is */
   let day = 1;
-  scene.fogNode = atmosphere.fogNode;
+  scene.fogNode = HAZE_PER_VERTEX
+    ? fog(
+      vertexStage(atmosphere.colorToward(normalize(positionWorld.sub(cameraPosition))) as Node<'vec3'>),
+      vertexStage(atmosphere.amount(cameraPosition, positionWorld) as Node<'float'>),
+    )
+    : atmosphere.fogNode;
   scene.backgroundNode = atmosphere.backgroundNode;
 
   const { sun, skyLight } = createSun();
