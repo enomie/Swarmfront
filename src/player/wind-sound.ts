@@ -1,7 +1,7 @@
 import type { GameAudio, Voice } from '../audio/vendor/kit/engine.js';
 
 /** by layer: the sound, how loud it gets, and which loudness of the wind it follows */
-const LOOPS = { rumble: ['windRumble', 0.45, 'rumble'], hiss: ['windSand', 0.4, 'hiss'], grit: ['windGrit', 0.12, 'hiss'] } as const;
+const LOOPS = { rumble: ['windRumble', 0.41, 'rumble'], hiss: ['windSand', 0.36, 'hiss'], grit: ['windGrit', 0.16, 'hiss'] } as const;
 
 /** What the storm sounds like to the soldier: a low rumble, a hiss of sand and the ticking of grains, mixed as it blows. */
 export function createWindSound(audio: Pick<GameAudio, 'play'>) {
