@@ -65,9 +65,8 @@ export function createPlantFalls(
         fruits.splash(piece.plant.organs ?? [], push);
         return;
       }
-      const top = nodes[0]!.position.y + 1;
       const fall = createFall(nodes, {
-        groundAt: (x, z) => groundBelow(x, top, z, tree.foot.y),
+        groundAt: (x, z, from) => groundBelow(x, from, z, tree.foot.y),
         push, gravity: FALL_GRAVITY,
         // only the heavy wood carries it, or it would stand on its branches as on stilts
         minRadius: Math.max(PLANT.solidRadius, nodes[0]!.radius * PLANT.bearing),

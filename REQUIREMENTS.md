@@ -92,6 +92,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Thick stems and limbs of plants are solid; thin parts are walked through.
 - The soldier can stand and walk on the fruits of the great tree.
 - A plant whose ground is blasted away falls.
+- A fallen plant's thick stems and limbs do not sink into the ground; they come to rest on it or lean against it. Thin branches do not matter and may break off.
 
 ## Plants: distance and cost
 

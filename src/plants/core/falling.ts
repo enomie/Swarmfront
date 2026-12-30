@@ -7,10 +7,12 @@ const TOPPLE = { start: 0.25, pull: 2.5 };
 const LEAST_TURN = 0.2;
 /** nodes whose height above the ground is asked for, at most */
 const SAMPLES = 32;
+/** how far above a node the ground is looked for, more than a node moves in a step */
+const HEADROOM = 1.5;
 
 export interface FallOptions {
-  /** height of the ground, in the coordinates of the nodes */
-  groundAt: (x: number, z: number) => number;
+  /** height of the ground below `from`, in the coordinates of the nodes */
+  groundAt: (x: number, z: number, from: number) => number;
   /** where a piece without a heavy side falls, such as the way of the shot */
   push: Vector3;
   gravity: number;
@@ -22,7 +24,7 @@ export type Fall = ReturnType<typeof createFall>;
 
 /**
  * The fall of a broken piece, whose first node is where it broke: it turns about that point, sinks until its wood meets
- * the ground and stays. A host shows it by putting `about` of the piece at `position`, turned by `turn`.
+ * the ground and stays. Ground that rises above the break stops the turn, so the piece leans against it. A host shows it by putting `about` of the piece at `position`, turned by `turn`.
  */
 export function createFall(nodes: readonly PlantNode[], { groundAt, push, gravity, minRadius }: FallOptions) {
   const about = nodes[0]!.position.clone();
@@ -46,14 +48,27 @@ export function createFall(nodes: readonly PlantNode[], { groundAt, push, gravit
 
   const place = (point: Vector3, out = new Vector3()): Vector3 => out.copy(point).sub(about).applyQuaternion(turn).add(position);
   const point = new Vector3();
-  const clearance = () =>
-    Math.min(...support.map((node) => {
-      const { x, y, z } = place(node.position, point);
-      // the end at the break may sink to its middle, or a thick foot would hold the whole piece up in the air
-      return y - (node === nodes[0] ? 0 : node.radius) - groundAt(x, z);
-    }));
+  const touch = (node: PlantNode) => {
+    const { x, y, z } = place(node.position, point);
+    const ground = groundAt(x, z, y + HEADROOM);
+    // the end at the break may sink to its middle, or a thick foot would hold the whole piece up in the air
+    return { ground, clearance: y - (node === nodes[0] ? 0 : node.radius) - ground };
+  };
+  // wood that grew into a rise cannot rest on it, and would throw the piece up
+  const carrying = support.filter((node) => {
+    const { ground, clearance } = touch(node);
+    return node === nodes[0] || ground <= about.y || clearance >= 0;
+  });
+  const clearance = () => Math.min(...carrying.map((node) => touch(node).clearance));
+  /** wood has turned into ground that rises above the break */
+  const isInRise = () =>
+    carrying.some((node) => {
+      const { ground, clearance } = touch(node);
+      return node !== nodes[0] && ground > about.y && clearance < 0;
+    });
 
   let angle = 0;
+  let last = end;
   let turnSpeed = TOPPLE.start;
   let fallSpeed = 0;
   let isResting = false;
@@ -70,8 +85,12 @@ export function createFall(nodes: readonly PlantNode[], { groundAt, push, gravit
     update(seconds: number): boolean {
       if (isResting) return false;
       turnSpeed += TOPPLE.pull * Math.sin(Math.max(angle, LEAST_TURN)) * seconds;
-      angle = Math.min(end, angle + turnSpeed * seconds);
-      turn.setFromAxisAngle(axis, angle);
+      const next = Math.min(last, angle + turnSpeed * seconds);
+      turn.setFromAxisAngle(axis, next);
+      if (next > angle && isInRise()) {
+        last = angle;
+        turn.setFromAxisAngle(axis, angle);
+      } else angle = next;
       fallSpeed += gravity * seconds;
       position.y -= fallSpeed * seconds;
       const above = clearance();
@@ -79,7 +98,7 @@ export function createFall(nodes: readonly PlantNode[], { groundAt, push, gravit
         position.y -= above;
         fallSpeed = 0;
       }
-      isResting = angle >= end && above <= 0;
+      isResting = angle >= last && above <= 0;
       return isResting;
     },
   };
