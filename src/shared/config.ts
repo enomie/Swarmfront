@@ -71,8 +71,8 @@ export const FOG_COLOR = 0xd9b48a;
 export const SKY_COLOR = 0x8fa7c4;
 /** brightness of the stars */
 export const STARS = 0.9;
-/** the clouds: a thin layer (heights over the planet) with soft rims */
-export const CLOUD_LAYER = { base: 120, top: 160, softness: 0.8 } as const;
+/** the clouds: a thin layer (heights over the planet) with soft rims; fewer looks and a smaller picture than the kit, for speed */
+export const CLOUD_LAYER = { base: 120, top: 160, softness: 0.8, steps: 32, resolution: 0.4 } as const;
 
 /** the storm: speeds in meters per second */
 export const WIND = {

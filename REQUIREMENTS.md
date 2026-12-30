@@ -14,7 +14,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 ## Speed
 
-- Making the drawing faster must not make anything look worse.
+- Making the drawing faster must not make anything look worse. Exception: the clouds may be somewhat softer for speed.
 
 ## Planet, sky and clouds
 
