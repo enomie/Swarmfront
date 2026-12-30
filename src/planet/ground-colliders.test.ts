@@ -61,6 +61,21 @@ describe('ground colliders', () => {
     expect(world.colliders.len()).toBe(0);
   });
 
+  it('has the ground of a new block ready before it is drawn, one block per call', () => {
+    const { world, terrain, colliders, ground } = setUp();
+    const meshes = [block(1), block(2)];
+    expect(colliders.prepare([5, 1902, 5], meshes)).toBe(false);
+    expect(world.colliders.len()).toBe(1);
+    expect(colliders.prepare([5, 1902, 5], meshes)).toBe(false);
+    expect(colliders.prepare([5, 1902, 5], meshes)).toBe(true);
+    colliders.update([5, 1902, 5]);
+    expect(ground()).toBeNull();
+    terrain.add(...meshes);
+    colliders.update([5, 1902, 5]);
+    expect(ground()).toBeCloseTo(1901, 2);
+    expect(world.colliders.len()).toBe(2);
+  });
+
   it('looks through the blocks only after a step or a change of them', () => {
     const mesh = block(1);
     let reads = 0;

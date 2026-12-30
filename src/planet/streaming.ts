@@ -59,7 +59,7 @@ export function createCraterFiles(craters: readonly Crater[]) {
 /**
  * Keeps the blocks around the viewer built. The shown set is only swapped once the next one is
  * complete, so there are never holes while detail changes. Blasted blocks are built ahead of all others
- * and swapped together.
+ * and swapped together, when `commit` is called.
  */
 export function createStreaming(material: Material, blasts: BlastLog) {
   const root = new Group();
@@ -120,19 +120,13 @@ export function createStreaming(material: Material, blasts: BlastLog) {
         next.mesh?.geometry.dispose();
         continue;
       }
-      // unchanged ground stays as it is: making it solid again costs a lot
-      if (old.mesh && next.mesh && isSame(old.mesh.geometry, next.mesh.geometry)) {
-        next.mesh.geometry.dispose();
-        built.set(key, { ...next, mesh: old.mesh });
+      if (next.mesh && next.mesh === old.mesh) {
+        built.set(key, next);
         continue;
       }
       const isShown = !old.mesh || old.mesh.parent === root;
       drop(old.mesh);
-      if (next.mesh) {
-        // its ground has to be solid right away
-        next.mesh.userData.isBlasted = true;
-        if (isShown) root.add(next.mesh);
-      }
+      if (next.mesh && isShown) root.add(next.mesh);
       built.set(key, next);
     }
     rebuilt.clear();
@@ -148,7 +142,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
    * them, and none would be seen before the shooting stops.
    */
   const rebuildStale = (): void => {
-    if (rebuilding.size > 0) return;
+    if (rebuilding.size > 0 || rebuilt.size > 0) return;
     ordered = blasts.craters.length;
     for (const [key, { block, craters }] of built) {
       if (cratersOf(block).length === craters) continue;
@@ -181,13 +175,13 @@ export function createStreaming(material: Material, blasts: BlastLog) {
         const result: Built = { block, craters: count, mesh: createMesh(data, block), kept: data.kept };
         if (isUrgent) {
           rebuilding.delete(key);
-          rebuilt.set(key, result);
-          if (rebuilding.size === 0) {
-            showRebuilt();
-            // further craters may have come in the meantime
-            rebuildStale();
-            feedWorkers();
+          // unchanged ground stays as it is: making it solid again costs a lot. Compared as each arrives, not all at once
+          const shownMesh = built.get(key)?.mesh;
+          if (shownMesh && result.mesh && isSame(shownMesh.geometry, result.mesh.geometry)) {
+            result.mesh.geometry.dispose();
+            result.mesh = shownMesh;
           }
+          rebuilt.set(key, result);
           return;
         }
         built.set(key, result);
@@ -226,16 +220,28 @@ export function createStreaming(material: Material, blasts: BlastLog) {
     get progress(): number {
       return wanted.length === 0 ? 0 : 1 - missing / wanted.length;
     },
-    /** returns the craters that have appeared in the ground */
-    update(eye: Position, ahead: Position): Crater[] {
+    /** once all blasted blocks are built: those that differ from the shown ones, to be made ready before `commit` */
+    get waiting(): Mesh[] | null {
+      if (rebuilding.size > 0 || rebuilt.size === 0) return null;
+      return [...rebuilt].flatMap(([key, { mesh }]) => (mesh && built.has(key) && built.get(key)!.mesh !== mesh ? [mesh] : []));
+    },
+    /** shows the rebuilt blocks */
+    commit(): void {
+      showRebuilt();
+      // further craters may have come in the meantime
+      rebuildStale();
+      feedWorkers();
+    },
+    /** the craters that have appeared in the ground since the last call */
+    takeApplied: (): Crater[] => applied.splice(0),
+    update(eye: Position, ahead: Position): void {
       viewer = eye;
       if (blasts.craters.length !== seenCraters) {
         seenCraters = blasts.craters.length;
         rebuildStale();
         feedWorkers();
       }
-      const fresh = applied.splice(0);
-      if (missing > 0) return fresh;
+      if (missing > 0) return;
       wanted = planetBlocks(eye, grading);
       queue = wanted.filter((block) => !built.has(blockKey(block)));
       // the queue is taken from its end: the most urgent last
@@ -244,7 +250,6 @@ export function createStreaming(material: Material, blasts: BlastLog) {
       missing = queue.length;
       if (missing === 0) swap();
       else feedWorkers();
-      return fresh;
     },
   };
 }

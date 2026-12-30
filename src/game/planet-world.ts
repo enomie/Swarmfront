@@ -81,9 +81,6 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
 
   const clock = { timeOfDay: link?.timeOfDay ?? 0 };
   const looking = new Vector3();
-  /** craters that appeared in the ground since the last tick */
-  let craters: Crater[] = [];
-
   /** the god rays have drawn once, so their shaders are ready */
   let isWarm = false;
 
@@ -115,12 +112,18 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
     },
     /** first of a tick: the collisions around the soldier, and what the last new craters do */
     tick(walkerPosition: Vector3): void {
-      const fresh = craters;
-      craters = [];
+      const viewer = walkerPosition.toArray();
+      // blasted ground is made solid block by block, and shown once all of it is
+      const waiting = streaming.waiting;
+      let at = meter.start();
+      if (waiting && groundColliders.prepare(viewer, waiting)) streaming.commit();
+      if (waiting) meter.stop('tick.crater.ground', at);
+      const fresh = streaming.takeApplied();
+      at = meter.start();
       // first, so that nothing becomes solid or settles onto a boulder that is gone
       const gone = boulders.blast(fresh);
-      let at = meter.start();
-      const viewer = walkerPosition.toArray();
+      if (fresh.length > 0) meter.stop('tick.crater.boulders', at);
+      at = meter.start();
       groundColliders.update(viewer);
       boulderColliders.update(viewer, boulders);
       plantCells.solidify(walkerPosition);
@@ -129,14 +132,18 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
       physics.step();
       meter.stop('tick.physics', at);
       // once the new ground is solid
+      at = meter.start();
       settleCraters(fresh, gone);
+      if (fresh.length > 0) meter.stop('tick.crater.settle', at);
     },
     /** marks and effects, after the soldier has moved and fired */
     update(seconds: number, eye: Vector3): void {
       dents.update(eye);
       regions.update(eye.toArray());
       // not while the first blocks arrive one by one, each of which would build it anew
+      const at = meter.start();
       if (streaming.progress === 1) groundShadow.update(eye.toArray(), sky.towardsSun);
+      meter.stop('view.shadow', at);
       footprints.update(eye);
       impacts.update(seconds);
       dust.update(seconds);
@@ -167,7 +174,7 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
       clock.timeOfDay = advanceTime(clock.timeOfDay, seconds, DAY_SECONDS);
       sky.update(view.position, clock.timeOfDay);
       plants.lookFrom(walkerPosition, sky.towardsSun);
-      craters.push(...streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray()));
+      streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray());
       clouds.sunDirection.copy(sky.towardsSun);
       if (clouds.mesh.visible) meter.pass('clouds', () => clouds.render(view));
     },

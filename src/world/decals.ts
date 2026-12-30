@@ -1,6 +1,8 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Group, Mesh, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
 import { attribute, texture, uv } from 'three/tsl';
+import { meter } from '../measure/vendor/meter';
+import { SLICE_MS } from '../shared/config';
 import { dustTexture } from './dust-texture';
 import { groundedMark } from './mark-cover';
 import { aimRay } from './rays';
@@ -65,6 +67,8 @@ export function createDecals(
   }));
   let next = 0;
   type Mark = (typeof marks)[number];
+  /** marks waiting to be settled on changed ground, which casts many rays: in the order they were asked for */
+  let waiting: { mark: Mark; settleIt: () => void }[] = [];
 
   /** sends only the stretch of one mark to the GPU */
   const upload = (buffer: BufferAttribute, slot: number, length: number): void => {
@@ -138,7 +142,9 @@ export function createDecals(
   return {
     root,
     add(at: Vector3, normal: Vector3, size: number, color: number, opacity: number): void {
+      const since = meter.start();
       const mark = marks[next++ % pool]!;
+      waiting = waiting.filter((job) => job.mark !== mark);
       mark.at.copy(at);
       mark.normal.copy(normal);
       mark.size = size;
@@ -151,24 +157,33 @@ export function createDecals(
       paint(mark, opacity);
       mark.isShown = mark.triangles.length > 0;
       mesh.visible = true;
+      meter.stop('shot.mark', since);
     },
     /**
      * Ground within `radius` has changed or is gone: what hangs in the air there is taken away. A mark the crater
-     * numbered `craterId` had already made room for is laid into its hollow instead.
+     * numbered `craterId` had already made room for is laid into its hollow instead. Both happen in the next updates,
+     * a few marks at a time.
      */
     loosen(center: Point, radius: number, craterId?: number): void {
       for (const mark of marks) {
         if (!mark.isShown || distanceBetween(mark.at, center) >= radius + mark.size) continue;
         // a mark that has lost a part is never laid anew, or it would slide into the hole
-        if (craterId !== undefined && craterId < mark.born && !mark.isCut) drape(mark);
+        if (craterId !== undefined && craterId < mark.born && !mark.isCut) waiting.push({ mark, settleIt: () => drape(mark) });
         else {
           mark.isCut = true;
-          lift(mark);
+          waiting.push({ mark, settleIt: () => lift(mark) });
         }
       }
-      mesh.visible = marks.some((mark) => mark.isShown);
     },
     update(seconds: number): void {
+      // at least one a frame, then as many as fit the slice
+      const until = performance.now() + SLICE_MS.marks;
+      let done = 0;
+      while (done < waiting.length && (done === 0 || performance.now() < until)) {
+        const { mark, settleIt } = waiting[done++]!;
+        if (mark.isShown) settleIt();
+      }
+      waiting.splice(0, done);
       for (const mark of marks) {
         if (!mark.isShown) continue;
         mark.age += seconds;

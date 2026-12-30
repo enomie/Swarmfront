@@ -105,7 +105,10 @@ describe('streaming', () => {
       blasts.add({ kind: 'crater', x: 0, y: PLANET_RADIUS, z: -6, radius: 3 });
       streaming.update(eye, ahead);
     };
-    const show = (): number[] => streaming.update(eye, ahead).map((crater) => crater.id!);
+    const show = (): number[] => {
+      if (streaming.waiting) streaming.commit();
+      return streaming.takeApplied().map((crater) => crater.id!);
+    };
 
     streaming.update(eye, ahead);
     FakeWorker.all.forEach((worker) => worker.onmessage!({ data: null }));
@@ -143,7 +146,9 @@ describe('streaming', () => {
     blasts.add({ kind: 'crater', x: 0, y: PLANET_RADIUS, z: -6, radius: 3 });
     streaming.update(eye, ahead);
     answer();
-    expect(streaming.update(eye, ahead)).toHaveLength(1);
+    expect(streaming.waiting).toEqual([]);
+    streaming.commit();
+    expect(streaming.takeApplied()).toHaveLength(1);
     expect(streaming.root.children).toEqual(shown);
     expect(streaming.root.children.every((mesh, i) => mesh === shown[i])).toBe(true);
   });

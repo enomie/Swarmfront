@@ -30,7 +30,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
   };
   // fine enough to follow a dent
   const blastCount = (): number => blasts.all.length;
-  const holes = createDecals(rapier, world, 80, 8, 14, sink, blastCount);
+  const holes = createDecals(rapier, world, 80, 4, 14, sink, blastCount);
   const scorches = createDecals(rapier, world, 8, 10, 30, sink, blastCount);
   const fire = createFire();
   const cover = createCraterCover();

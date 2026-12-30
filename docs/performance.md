@@ -33,7 +33,9 @@ The match runs only once it is prepared (`src/game/preparation.ts`): the surroun
 Work too long for one frame is sliced by a time budget or goes to a worker.
 
 - Time budget per frame: placing boulders (`src/planet/boulders.ts`), placing plants (`src/planet/plant-cells.ts`)
+- Time budget per frame: settling marks on blasted ground (`src/world/decals.ts`)
 - Count per frame: pressing footprints (`src/planet/block-dents.ts`)
+- Count per tick: making blasted ground solid, before it is shown (`src/planet/ground-colliders.ts`)
 - Workers: ground blocks (`src/planet/streaming.ts`), far plants (`src/planet/far-plants.ts`)
 
 ## Safety net
@@ -72,6 +74,7 @@ Times are in milliseconds, with average, 95th percentile and worst.
 | `gpu` | first to last drawing pass of the frame on the GPU, or not available |
 | `tick`, `tick.*` | one tick and its parts |
 | `view.*` | what a frame shows, before drawing |
+| `tick.crater.*`, `shot.mark` | what a new crater does in a tick; laying one mark of a shot. `view.shadow` shows the joining of the ground shadow |
 | `render`, `render.*` | handing the drawing to the GPU, per pass; `render.clouds` lies within `view.world` |
 | `gpu.*` | a pass by itself on the GPU |
 | `givenUp` | time dropped after stalls |

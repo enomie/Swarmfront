@@ -25,7 +25,7 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 ## Differs from the requirements
 
 - The limit of draw calls is shown by the measurements; no test enforces it.
-- Against [performance.md](performance.md), the match depends in places on frames: falling plant pieces are moved by the frame's length and become solid when they land; footsteps, and so footprints, follow frames; a shot takes its direction and barrel from the last frame; craters reach the tick when the frame has shown them.
+- Against [performance.md](performance.md), the match depends in places on frames: falling plant pieces are moved by the frame's length and become solid when they land; footsteps, and so footprints, follow frames; a shot takes its direction and barrel from the last frame.
 
 ## Planned, on hold
 
