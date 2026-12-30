@@ -2,7 +2,7 @@ import { PointLight, Vector3, type PerspectiveCamera } from 'three/webgpu';
 import type { Input } from '../app/input';
 import type { Audio } from '../audio/game-audio';
 import { createScreenDust } from '../hud/screen-dust';
-import { LAMP_INTENSITY } from '../shared/config';
+import { LAMP_INTENSITY, LAMP_OFFSET } from '../shared/config';
 import { DUST_CAVE, DUST_SAND, type Dust } from '../world/dust';
 import type { createFootprints } from '../world/footprints';
 import type { createRockCheck } from '../world/rays';
@@ -25,6 +25,7 @@ interface Surroundings {
 /** What the own soldier sees and hears of their body. */
 export function createSoldierFeedback({ camera, input, walker, audio, dust, footprints, checkRock }: Surroundings) {
   const lamp = new PointLight(0xffd9a0, LAMP_INTENSITY, 40, 1.6);
+  lamp.position.set(...LAMP_OFFSET);
   camera.add(lamp);
   const jetpackSound = createJetpackSound(audio);
   const footsteps = createFootsteps();

@@ -198,6 +198,8 @@ export const FOOTPRINT = {
 export const CAVE_LIGHT = 0.12;
 
 export const LAMP_INTENSITY = 60;
+/** where the lamp sits, seen from the eyes: right, up, back */
+export const LAMP_OFFSET = [0.14, 0.05, 0.04] as const;
 
 /** length of a day and night on the planet */
 export const DAY_SECONDS = 1200;
