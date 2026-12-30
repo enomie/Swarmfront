@@ -33,6 +33,7 @@ The match runs only once it is prepared (`src/game/preparation.ts`): the surroun
 Work too long for one frame is sliced by a time budget or goes to a worker.
 
 - Time budget per frame: placing boulders (`src/planet/boulders.ts`), placing plants (`src/planet/plant-cells.ts`)
+- Time budget per frame: joining the ground shadow anew (`src/planet/ground-shadow.ts`)
 - Time budget per frame: settling marks on blasted ground (`src/world/decals.ts`)
 - Count per frame: pressing footprints (`src/planet/block-dents.ts`)
 - Count per tick: making blasted ground solid, before it is shown (`src/planet/ground-colliders.ts`)

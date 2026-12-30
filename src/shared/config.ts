@@ -142,7 +142,7 @@ export const BUDGET = {
 } as const;
 
 /** how long long work on the main thread may take per frame, in milliseconds */
-export const SLICE_MS = { boulders: 3, plants: 3, marks: 1 } as const;
+export const SLICE_MS = { boulders: 3, plants: 3, marks: 1, shadow: 2 } as const;
 
 /** this game's benchmark; how is measured: src/measure/vendor/config.ts */
 export const MEASURE = {

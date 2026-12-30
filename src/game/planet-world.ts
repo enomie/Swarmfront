@@ -99,7 +99,7 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
     /** share of the surroundings of the start that is built, in 0..1 */
     get prepared(): number {
       if (streaming.progress < 1) return streaming.progress * 0.9;
-      const isReady = boulders.isComplete && plantCells.isComplete && plants.isSettled && farPlants.isComplete && regions.isComplete;
+      const isReady = boulders.isComplete && plantCells.isComplete && plants.isSettled && farPlants.isComplete && regions.isComplete && groundShadow.isComplete;
       return isReady ? 1 : 0.9;
     },
     /** draws everything once, also what is still hidden, so nothing is built for the first time in the match */
