@@ -1,5 +1,5 @@
-import { Box3, Group, InstancedMesh, Sphere, Vector3 } from 'three/webgpu';
-import { plantFieldSteps, type FieldPlant, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
+import { Box3, Group, InstancedMesh, Mesh, Sphere, Vector3 } from 'three/webgpu';
+import { plantFieldSteps, type FieldPlant, type PlantMesh } from '../plants/render/plant-field';
 
 /** where the plants are looked at from and where the sun stands, both in plant space */
 export interface Viewpoint {
@@ -44,8 +44,10 @@ export function* groupedFieldSteps(plants: readonly FieldPlant[], viewpoint: Vie
   for (const [key, group] of groups) {
     const field = yield* plantFieldSteps(group);
     const bounds = boundsOfGroup(group);
-    for (const mesh of field.object.children as InstancedMesh[]) {
-      mesh.boundingSphere = bounds;
+    for (const mesh of field.object.children as (InstancedMesh | Mesh)[]) {
+      // an instanced mesh is culled by its own sphere, the stems by that of their geometry
+      if ('isInstancedMesh' in mesh) mesh.boundingSphere = bounds;
+      else mesh.geometry.boundingSphere = bounds;
       if (key !== 0) mesh.castShadow = false;
     }
     object.add(field.object);

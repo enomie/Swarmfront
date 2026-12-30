@@ -1,6 +1,6 @@
 # Plants
 
-Kinds, shapes, colors and how many shots a fruit takes: `src/world/plant-species.ts`. Numbers for placing, solidity and damage: `PLANT` in `src/shared/config.ts`. The plant system itself is a copy from `spider` ([spider.md](spider.md)).
+Kinds, shapes, colors and how many shots a fruit takes: `src/world/plant-species.ts`. Numbers for placing, solidity and damage: `PLANT` in `src/shared/config.ts`. The plant system itself: `src/plants/`.
 
 ## Kinds
 

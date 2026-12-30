@@ -1,6 +1,7 @@
 import {
-  Color, CylinderGeometry, DoubleSide, Group, InstancedInterleavedBuffer, InstancedMesh,
-  InterleavedBufferAttribute, Matrix4, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, Quaternion, SphereGeometry, Vector3,
+  Box3, Color, CylinderGeometry, DoubleSide, Group, InstancedBufferGeometry, InstancedInterleavedBuffer, InstancedMesh,
+  InterleavedBufferAttribute, Matrix4, Mesh, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, Quaternion, Sphere,
+  SphereGeometry, Vector3,
   type BufferGeometry, type Material,
 } from 'three/webgpu';
 import {
@@ -174,14 +175,33 @@ export function* plantFieldSteps(
   // a unit cylinder standing on its base; the shader stretches it from one ring to the next
   const cylinder = new CylinderGeometry(1, 1, 1, sides, 1, true).translate(0, 0.5, 0);
   cylinder.deleteAttribute('uv');
-  const segmentData = instanceData(cylinder, segmentCount, {
+  // not an InstancedMesh: with this many named values three would build shaders of their own for every single one.
+  // The shader places the segments from those values, so they need no matrices.
+  const stems = new InstancedBufferGeometry();
+  stems.setIndex(cylinder.getIndex());
+  for (const name of ['position', 'normal']) stems.setAttribute(name, cylinder.getAttribute(name));
+  stems.instanceCount = segmentCount;
+  // its own corners are those of a unit cylinder, so what it covers is said from the plants
+  const box = new Box3();
+  const reach = new Vector3();
+  for (const { nodes } of plants) {
+    for (const { position, radius, baseRadius } of nodes) {
+      reach.setScalar(Math.max(radius, baseRadius));
+      box.expandByPoint(position.clone().sub(reach)).expandByPoint(position.clone().add(reach));
+    }
+  }
+  stems.boundingBox = box;
+  stems.boundingSphere = box.getBoundingSphere(new Sphere());
+  const segmentData = instanceData(stems, segmentCount, {
     tint: 4, along: 3, barkDark: 4, barkLight: 3, segmentStart: 4,
     segmentAxis: 4, joint0: 4, joint1: 4,
   });
-  const segments = instances(cylinder, materials().segments, segmentCount);
+  const segments = new Mesh(stems, materials().segments);
+  segments.castShadow = segments.receiveShadow = true;
+  object.add(segments);
+  resources.push(stems);
 
   const matrix = new Matrix4();
-  const turn = new Quaternion();
   const scale = new Vector3();
   const ridges = (radius: number) => Math.min(MAX_RIDGES, Math.max(MIN_RIDGES, radius * RIDGES_PER_RADIUS));
   let ball = 0;
@@ -189,7 +209,6 @@ export function* plantFieldSteps(
   // reused for every node
   const color = new Color();
   const way = new Vector3();
-  const direction = new Vector3();
   const start = new Vector3();
   for (const { nodes, bark = 'brown', footBall } of plants) {
     const { dark, light, marks, stem = STEM_COLOR, young = YOUNG_COLOR } = BARKS[bark];
@@ -211,12 +230,8 @@ export function* plantFieldSteps(
 
       if (node.parent < 0) continue;
       way.subVectors(node.position, nodes[node.parent]!.position);
-      direction.copy(way).normalize();
       start.copy(nodes[node.parent]!.position);
       const length = way.length();
-      turn.setFromUnitVectors(UP, direction);
-      matrix.compose(start, turn, scale.set(node.baseRadius, length, node.baseRadius));
-      segments.setMatrixAt(segment, matrix);
       // the bark pattern grows with the plant, so a large one is not covered in grain too fine to see
       const values = [color.r, color.g, color.b, node.wood, ridges(node.baseRadius / node.scale), start.y / node.scale,
         length / node.scale, ...barkData];
@@ -276,10 +291,9 @@ export function* plantFieldSteps(
       else if (balls && plant.footBall) vanish(balls, footed.indexOf(plant), 1);
       const first = before.reduce((sum, { nodes }) => sum + Math.max(0, nodes.length - 1), 0);
       const count = Math.max(0, plant.nodes.length - 1);
-      vanish(segments, first, count);
       // the shader places segments between rings of their own, which have to vanish with them
-      const from = cylinder.getAttribute('segmentStart');
-      const axis = cylinder.getAttribute('segmentAxis');
+      const from = stems.getAttribute('segmentStart');
+      const axis = stems.getAttribute('segmentAxis');
       for (let i = first; i < first + count; i++) {
         // the radius of a ring is in `w`
         from.setXYZW(i, 0, 0, 0, 0);

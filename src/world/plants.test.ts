@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Line3, Vector3 } from 'three/webgpu';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { growPlant, movePlant, placeOrgans } from '../spider-vendor/plants/core';
+import { growPlant, movePlant, placeOrgans } from '../plants/core';
 import { PLANT } from '../shared/config';
 import type { PlantSpot } from './plant-spot';
 import { PLANT_SPECIES } from './plant-species';

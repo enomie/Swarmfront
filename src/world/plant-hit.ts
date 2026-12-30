@@ -1,5 +1,5 @@
 import { Box3, Line3, Sphere, Vector3 } from 'three/webgpu';
-import { hitOrgan, hitPlant, type GrownPlant, type PlantOrgan } from '../spider-vendor/plants/core';
+import { hitOrgan, hitPlant, type GrownPlant, type PlantOrgan } from '../plants/core';
 import { woodOf } from './plant-damage';
 import type { Patch, Tree } from './plant-tree';
 

@@ -17,7 +17,6 @@ Start here. Each piece of information has one home; other documents point to it 
 | [soldier.md](soldier.md) | movement, weapons, aiming, helmet, controls | soldier or weapons | that changes |
 | [effects.md](effects.md) | impacts, explosions, dust, footprints | effects | that changes |
 | [audio.md](audio.md) | sounds, voices, synced copies | audio | that changes |
-| [spider.md](spider.md) | what comes from the `spider` project and how | plants, sun or creatures from `spider` | the sharing or the creature plan changes |
 | [README.md](../README.md), [README.de.md](../README.de.md) | what the game is and how to run it (English, German) | setting up | commands or the short description change |
 
 ## I want to work on X, so I read Y
@@ -26,13 +25,12 @@ Start here. Each piece of information has one home; other documents point to it 
 |---|---|---|
 | Planet, sky, clouds | [planet.md](planet.md) | `src/planet/`, `src/game/planet-world.ts` |
 | Terrain, caves, craters, rocks | [terrain.md](terrain.md) | `src/terrain/`, `src/planet/density.ts` |
-| Plants | [plants.md](plants.md), then [spider.md](spider.md) | `src/world/plant-species.ts`, `src/world/plants.ts` |
+| Plants | [plants.md](plants.md) | `src/world/plant-species.ts`, `src/world/plants.ts` |
 | Weapons | [soldier.md](soldier.md) | `src/weapon/`, `src/shared/config.ts` |
 | Effects | [effects.md](effects.md) | `src/world/impacts.ts`, `src/world/fire.ts` |
 | Storm and wind | [effects.md](effects.md#storm) | `src/game/storm.ts`, `src/world/wind.ts` |
 | Audio | [audio.md](audio.md) | `src/audio/` |
 | Speed, ticks, measuring | [performance.md](performance.md) | `src/main.ts`, `src/measure/vendor/`, `src/game/benchmark.ts` |
-| Taking over from `spider` | [spider.md](spider.md) | `scripts/sync-spider.mjs` |
 
 ## Folders
 
@@ -47,7 +45,8 @@ Start here. Each piece of information has one home; other documents point to it 
 | `src/hud/` | helmet visor and screen dust |
 | `src/app/` | input, toolbar, menu, view link, audio switch, texts |
 | `src/shared/` | settings (`config.ts`), vocabulary, the tick |
-| `src/audio/`, `src/clouds/`, `src/spider-vendor/` | game audio and generated copies of shared projects; copies are never edited here |
+| `src/plants/`, `src/sun/` | the plant system and the sun with its rays |
+| `src/audio/`, `src/clouds/` | game audio and generated copies of shared projects; copies are never edited here |
 
 All files: [src/src-tree.txt](../src/src-tree.txt). Names of concepts: [src/shared/vocabulary.ts](../src/shared/vocabulary.ts). Values: [src/shared/config.ts](../src/shared/config.ts). `src/architecture.test.ts` guards which parts may know each other.
 

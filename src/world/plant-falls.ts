@@ -1,7 +1,7 @@
 import { Group, Vector3 } from 'three/webgpu';
-import { createFall, removeOrgans, turnPlant, type Fall } from '../spider-vendor/plants/core';
-import { createPlantField, type PlantMesh } from '../spider-vendor/plants/render/plant-field';
-import type { createSplinters } from '../spider-vendor/plants/render/splinters';
+import { createFall, removeOrgans, turnPlant, type Fall } from '../plants/core';
+import { createPlantField, type PlantMesh } from '../plants/render/plant-field';
+import type { createSplinters } from '../plants/render/splinters';
 import { FALL_GRAVITY, PLANT, TICK_SECONDS } from '../shared/config';
 import type { LyingPiece } from './plant-damage';
 import { fieldPlant } from './plant-forms';

@@ -11,4 +11,4 @@ npm run dev
 
 Port: see `vite.config.ts`. `npm test` runs the tests, `npm run build` writes `dist/`.
 
-Generated copies are never edited here; `npm run sync:audio`, `sync:clouds`, `sync:measure` and `sync:spider` renew them.
+Generated copies are never edited here; `npm run sync:audio`, `sync:clouds` and `sync:measure` renew them.

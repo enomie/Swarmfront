@@ -20,7 +20,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 - Walking on it, gravity points to its centre.
 - Mood: sand colors, sun, sky, day and night.
-- A sun disc with sunshine and god rays, taken from the `spider` project and built so that other games can use it too.
+- A sun disc with sunshine and god rays, built so that other games can use it too.
 - Stars in the sky at night and seen from space.
 - Dusk and dawn in warm colors, built so that all future globe games can use them.
 - Volumetric clouds; the clouds made for Swarmfront are the ones all future projects use.
@@ -72,17 +72,17 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 ## Plants: look
 
-- Destructible plants from the node-based plant system of the `spider` project: far fewer than there, strange alien ones that fit the terrain.
+- Destructible plants from a node-based plant system: few, strange alien ones that fit the terrain.
 - The plants are alien ones of a science fiction planet, not earthly kinds.
 - Scattered, very large trees with large branches, like old withered olive trees; no leaves.
 - Each kind of hostile spider has its own kind of tree, whose fruits belong to it; larger spider, larger tree.
 - The great tree carries pale glowing round fruits. The medium tree looks alike, has violet-red fruits and spreads out more horizontally. The small tree, for the smallest spider, has blue fruits that are pressed flat a little, an umbrella shaped crown and a dark beige trunk.
 - The low shrubs between the trees are sparse and bushy, with many branches and fruits; they are much larger than at first, a few metres high, with longer branches. They carry long, plump red drop-shaped fruits in pairs that stick out from the branches that work like the tree fruits; a pair is one instance, to save draw calls.
 - Plants are subtle and take the beige cast of the biome; the trunk blends into the terrain.
-- Plants have joint balls at every joint, flush with the stem: same edges, no bulge. Their stems look as good as in `spider`.
+- Plants have joint balls at every joint, flush with the stem: same edges, no bulge. Their stems look good.
 - Broken plants show no splinters at the break; the joint ball closes it.
 - Fruits and the balls they burst into are somewhat see-through.
-- The plant system is maintained in `spider`; Swarmfront only uses it, and code improvements benefit every project.
+- Swarmfront takes nothing from the `spider` project; they are two separate things. Its plants and sun are its own code.
 
 ## Plants: behavior
 
@@ -155,8 +155,6 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - Three kinds of hostile spiders: a sci-fi fighter, a tank and a harvestman; fast to slow and large to small.
 - Animals live in the world, some of them attack the soldiers.
 - Enemies, hostile animals included, bleed glowing green, humans bleed red; bleeding works like the bursting of the tree fruits.
-- Spiders and animals come from the separate `spider` project.
-- For now the sci-fi warrior spider from `spider` is shown in the game, so that it is easy to remove again and to update when it changes there.
 
 ## Audio
 
@@ -186,7 +184,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - No flickering surfaces.
 - Top right menu as described in the General Project Guidelines.
 - UI texts in English and German.
-- When the GPU is lost, the game says so with the reason and offers a reload; `spider` does the same.
+- When the GPU is lost, the game says so with the reason and offers a reload.
 - The URL carries the current view, so the same sight can be opened again.
 
 ## Technical

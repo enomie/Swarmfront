@@ -1,8 +1,8 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Group, Quaternion, Vector3, type Mesh, type MeshStandardNodeMaterial } from 'three/webgpu';
-import { movePlant, organCenter, organsWithin, removeOrgans, turnPlant, type GrownPlant, type PlantOrgan } from '../spider-vendor/plants/core';
-import { createPlantField, stemMaterials, type FieldPlant } from '../spider-vendor/plants/render/plant-field';
-import { createSplinters } from '../spider-vendor/plants/render/splinters';
+import { movePlant, organCenter, organsWithin, removeOrgans, turnPlant, type GrownPlant, type PlantOrgan } from '../plants/core';
+import { createPlantField, stemMaterials, type FieldPlant } from '../plants/render/plant-field';
+import { createSplinters } from '../plants/render/splinters';
 import { FALL_GRAVITY, PLANT } from '../shared/config';
 import { upAt, Y_AXIS } from '../shared/up';
 import type { Crater } from '../terrain/blasts';

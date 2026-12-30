@@ -13,8 +13,7 @@
     "backup": "node scripts/backup.mjs",
     "sync:audio": "node scripts/sync.mjs audio",
     "sync:clouds": "node scripts/sync.mjs clouds",
-    "sync:measure": "node scripts/sync.mjs measure",
-    "sync:spider": "node scripts/sync-spider.mjs"
+    "sync:measure": "node scripts/sync.mjs measure"
   },
   "dependencies": {
     "@dimforge/rapier3d-simd-compat": "^0.21.0",

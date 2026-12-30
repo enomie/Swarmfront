@@ -1,6 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, type Vector3 } from 'three/webgpu';
-import { capsulePose, woodCapsules } from '../spider-vendor/plants/core';
+import { capsulePose, woodCapsules } from '../plants/core';
 import { PLANT } from '../shared/config';
 import { woodOf, type Wreck } from './plant-damage';
 

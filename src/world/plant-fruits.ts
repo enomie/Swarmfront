@@ -1,6 +1,6 @@
 import { Color, Quaternion, Vector3 } from 'three/webgpu';
-import { organCenter, type PlantOrgan } from '../spider-vendor/plants/core';
-import { createJuice } from '../spider-vendor/plants/render/juice';
+import { organCenter, type PlantOrgan } from '../plants/core';
+import { createJuice } from '../plants/render/juice';
 import { FALL_GRAVITY, PLANT } from '../shared/config';
 
 type Point = { x: number; y: number; z: number };

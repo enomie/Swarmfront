@@ -1,6 +1,6 @@
 import { Color, type MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { attribute, color, mix, positionWorld, vec3 } from 'three/tsl';
-import { BARKS } from '../spider-vendor/plants/render/bark';
+import { BARKS } from '../plants/render/bark';
 
 /** the layered rock of a world at a place */
 export type RockColor = (at: typeof positionWorld) => Node<'vec3'>;

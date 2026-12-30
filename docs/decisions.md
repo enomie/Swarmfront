@@ -14,12 +14,11 @@ Why it is this way. "Wish" means the owner asked for it ([REQUIREMENTS.md](../RE
 | The ground is smoothed first, craters are cut out of the result | a rebuild is much faster and small holes are not filled up again; wish: adopt the experiment | smoothing after blasting | `src/planet/sample-block.ts` |
 | Small rubble can be shot but not bumped into | a soldier would stumble over every piece | solid rubble | `f8addad`, `src/world/boulder-shapes.ts`, `src/planet/boulders.ts` |
 | A far plant is one flat picture | wish: flat pictures only far away, one per plant | several pictures per plant | `6db0248`, `bbe664b` |
-| Plants come from `spider` as a generated copy | wish: improvements benefit every project | an own plant system | `8ec02ce`, [spider.md](spider.md) |
+| Plants and sun are own code | wish: Swarmfront takes nothing from `spider` | a synced copy | |
 | Plants grow with +y as up and are laid against the ground around the viewer | the copied plant system stays unchanged | changing it for a round world | `c4f66f9` |
 | Alien trees and shrubs only | wish | earthly plants | `5e84b6d` |
 | Joint balls flush with the stems | wish; they close the breaks | stems without balls, which saved triangles | `bc6e835`, `d7bb478`, `1fad7d7` |
 | Plants came before creatures | the owner decided; reason unknown | creatures first | `8c41259` |
-| Splitting code in `spider` waits for running feature branches there | changes would collide | splitting at once | `d0229eb` |
 | Clouds and sun are shared modules, not own code | wish; the clouds of Swarmfront are the reference for all later projects, no longer those of Reclaim 2073, which is published | own sky effects | `00734ba`, `7fee094` |
 | The rifle is true to size, one model for first and third person | wish; the model was about as long as the soldier is tall | a separate third-person model; carrying the oversized one at the hip | `6188ff7`, `src/player/view-model.ts` |
 | Aiming the rifle zooms the whole view | wish; the world is drawn only once | drawing the world a second time for the glass | `53f0708` |

@@ -1,6 +1,6 @@
 import { Box3, Sphere, Vector3 } from 'three/webgpu';
-import { growPlant, placeLeaves, placeOrgans, type GrownPlant } from '../spider-vendor/plants/core';
-import type { FieldPlant } from '../spider-vendor/plants/render/plant-field';
+import { growPlant, placeLeaves, placeOrgans, type GrownPlant } from '../plants/core';
+import type { FieldPlant } from '../plants/render/plant-field';
 import { PLANT } from '../shared/config';
 import { Y_AXIS } from '../shared/up';
 import { woodOf, type Wreck } from './plant-damage';

@@ -16,7 +16,7 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 
 ## Not built
 
-- Creatures: spiders and animals, spawning, bleeding, their round footprints ([spider.md](spider.md))
+- Creatures: spiders and animals, spawning, bleeding, their round footprints
 - Coop: networking, sharing the blast log, NPC comrades
 - Health and damage, also from explosions
 - Supply points and restocking
@@ -26,10 +26,6 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 
 - The limit of draw calls is shown by the measurements; no test enforces it.
 - Against [performance.md](performance.md), the match depends in places on frames: falling plant pieces are moved by the frame's length and become solid when they land; footsteps, and so footprints, follow frames; a shot takes its direction and barrel from the last frame.
-
-## Planned, on hold
-
-- Showing the sci-fi warrior from `spider` near the spawn point. It waits until the owner says the work on getting up in `spider` is finished; that work is still partly built there. Plan: [spider.md](spider.md).
 
 ## Proposals, not decided
 
@@ -49,7 +45,7 @@ Found in a recorded browser trace of a developing build:
 
 - Most slow frames came from joining the ground shadow anew at once while moving, with large new buffers each time (step 1).
 - Making one ground block solid could take most of a frame by itself (step 2).
-- Shaders built during the match, against [performance.md](performance.md#start): in a developing build the console names each (`src/game/late-builds.ts`). The sprites of the effects were among them (step 3). The stems of the plants still are: every new plant mesh builds its own shaders, for drawing and for the shadow. Their instanced geometry has more attribute names than three allows for sharing a shader, so no warm up helps; it has to change in the plant system of `spider`.
+- Shaders built during the match, against [performance.md](performance.md#start): in a developing build the console names each (`src/game/late-builds.ts`). The sprites of the effects were among them (step 3). So were the plant stems, each new one with shaders of its own; they are now drawn so that all share them (step 3).
 - The worker pool reuses its workers; their long jobs do not block frames.
 - The single very long frame at the start of the trace is probably caused by starting the recording (not verified).
 
@@ -57,7 +53,7 @@ Steps:
 
 1. Built, not yet checked in a trace: the ground shadow is joined over several frames into reused buffers and swapped when done.
 2. Built, not yet checked in a trace: a ground block is made solid in parts, one per tick, switched on when all are there; only the ground right at the soldier is built whole.
-3. Built: late shader builds are logged, and the sprites are warmed up as they are drawn. Open: the plant stems; proposed is to pack their attributes in `spider` so that new plant meshes share one shader.
+3. Built: late shader builds are logged; the sprites are warmed up as they are drawn, and new plant stems build no shader.
 4. Record a new trace and decide from it what is next.
 
 ## Open questions for the owner

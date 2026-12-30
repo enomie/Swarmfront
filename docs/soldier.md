@@ -32,4 +32,4 @@ Weapon and hands are visible (`src/player/view-model.ts`, models in `src/player/
 
 ## Figure
 
-The soldier as others see them (outfit, glow and status light) is shaped in the `spider` project and described there in `src/docs/SWARMFRONT_UNIFORM.md`. The game does not show the figure yet.
+The soldier as others see them (outfit, glow and status light) is not shown by the game yet.
