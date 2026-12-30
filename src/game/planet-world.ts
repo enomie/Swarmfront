@@ -14,6 +14,7 @@ import { createGroundColliders } from '../planet/ground-colliders';
 import { createGroundShadow } from '../planet/ground-shadow';
 import { planetRock } from '../planet/material';
 import { createPlantCells } from '../planet/plant-cells';
+import { createPlantSpotSource } from '../planet/plant-spot-source';
 import { createSky } from '../planet/sky';
 import { createSkyLight } from '../planet/sky-light';
 import { createGodRays } from '../spider-vendor/sky/god-rays';
@@ -62,12 +63,11 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
   const plants = createPlants(RAPIER, physics, planetRock, (sound, point, size) => {
     audio.playAt(sound, point, { speed: clamp((0.8 / size) ** 0.35, 0.75, 1.3) });
   });
-  const plantCells = createPlantCells(plants);
-  const farPlants = createFarPlants(renderer, plants, plantCells);
-  // the plants around the spawn point stand before the first frame
-  const before = performance.now();
+  const plantSpots = createPlantSpotSource();
+  const plantCells = createPlantCells(plants, plantSpots);
+  const farPlants = createFarPlants(renderer, plants, plantSpots, plantCells);
+  // the places around the spawn point are searched first; their plants stand before the match begins
   plantCells.update(ground.start, false, 0);
-  if (import.meta.env.DEV) console.debug(`plants at the spawn point: ${Math.round(performance.now() - before)} ms`);
   /** hard like rock: boulders and the petrified wood of plants */
   const isHard = (collider: RAPIER.Collider): boolean => boulderColliders.isBoulder(collider) || plants.isPlant(collider);
 

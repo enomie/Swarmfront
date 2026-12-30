@@ -163,8 +163,8 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, dust: 
       for (const crater of craters) {
         cover.reveal(crater);
         const reach = crater.radius + BLAST.craterRoughness;
-        holes.reshape(crater, reach);
-        scorches.reshape(crater, reach);
+        holes.loosen(crater, reach, crater.id ?? 0);
+        scorches.loosen(crater, reach, crater.id ?? 0);
         particles.wake(crater, reach);
       }
     },

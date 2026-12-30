@@ -155,6 +155,7 @@ src/
 │   ├── planet-worker.ts
 │   ├── plant-cells.test.ts
 │   ├── plant-cells.ts
+│   ├── plant-spot-source.ts
 │   ├── plant-spots.ts
 │   ├── plant-worker.ts
 │   ├── remove-floating.ts

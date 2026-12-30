@@ -1,15 +1,14 @@
 import { Group, Object3D, Quaternion, Vector3, type WebGPURenderer } from 'three/webgpu';
 import { createImpostorAtlas } from '../spider-vendor/plants/render/impostor';
 import { PLANT, PLANT_FAR } from '../shared/config';
-import { meter } from '../measure/vendor/meter';
 import type { Crater } from '../terrain/blasts';
 import { createInstanceBatch } from '../world/instance-batch';
 import type { PlantSpot } from '../world/plant-spot';
-import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from '../world/plant-species';
+import { PLANT_SPECIES, PLANT_SPECIES_NAMES } from '../world/plant-species';
 import { reaches, type Plants } from '../world/plants';
 import { createCellsNearby, type Cell } from './cells';
+import type { PlantSpotSource } from './plant-spot-source';
 import { PLANT_CELL } from './plant-spots';
-import type { FoundCell } from './plant-worker';
 import { Y_AXIS } from '../shared/up';
 
 const CAPACITY = 4000;
@@ -29,10 +28,6 @@ function facePicture(position: Vector3, viewer: Vector3, out: Quaternion): Quate
   return out.multiply(spin.setFromAxisAngle(Y_AXIS, Math.atan2(toViewer.x, toViewer.z)));
 }
 
-/** those whose ground none of the craters has taken */
-const standing = (spots: PlantSpot[], craters: readonly Crater[]): PlantSpot[] =>
-  spots.filter(({ position }) => !craters.some((crater) => reaches(position, crater)));
-
 /** whether a plant shows as a picture: far enough, near enough for its size, and not damaged */
 function isSeenFar(
   { id, species, position }: PlantSpot, viewer: Vector3, isDamaged: (id: string) => boolean,
@@ -43,11 +38,11 @@ function isSeenFar(
 }
 
 /**
- * The plants beyond those that stand in full, as pictures of them, all in one draw call. Their places are
- * searched by a worker; they are the same the full plants get.
+ * The plants beyond those that stand in full, as pictures of them, all in one draw call. Their places are the same
+ * the full plants get.
  */
 export function createFarPlants(
-  renderer: WebGPURenderer, plants: Pick<Plants, 'portraits' | 'isDamaged'>,
+  renderer: WebGPURenderer, plants: Pick<Plants, 'portraits' | 'isDamaged'>, source: PlantSpotSource,
   near: { readonly version: number; shows: (key: string) => boolean },
 ) {
   const atlas = createImpostorAtlas(renderer, plants.portraits());
@@ -55,39 +50,19 @@ export function createFarPlants(
   // of the two crossed pictures only the first is drawn, turned to the viewer
   atlas.geometry.setDrawRange(0, 6);
   const batch = createInstanceBatch(atlas.geometry, atlas.material, CAPACITY, { picture: 1 });
-  const worker = new Worker(new URL('./plant-worker.ts', import.meta.url), { type: 'module' });
-  const found = new Map<string, PlantSpot[]>();
-  const asked = new Set<string>();
   let wanted: Cell[] = [];
   const drawnFrom = new Vector3();
   const nearby = createCellsNearby(PLANT_CELL, PLANT_FAR.tree);
   const craters: Crater[] = [];
+  /** plants whose ground a crater has taken */
+  const gone = new Set<string>();
+  /** the cells whose plants have been held against the craters */
+  const checked = new Set<string>();
+  const check = (spots: readonly PlantSpot[], fresh: readonly Crater[]): void => {
+    for (const { id, position } of spots) if (fresh.some((crater) => reaches(position, crater))) gone.add(id);
+  };
   let isStale = true;
-  let seenVersion = -1;
-
-  /** the jobs in the worker, in the order they were sent, for measuring */
-  const jobs: { left: number; since: number }[] = [];
-
-  worker.onmessage = ({ data }: MessageEvent<FoundCell[]>) => {
-    const job = jobs[0];
-    if (job && (job.left -= data.length) <= 0) {
-      meter.stop('job.plants', job.since);
-      jobs.shift();
-      // the next one only starts now
-      if (jobs[0]) jobs[0].since = meter.start();
-    }
-    for (const { key, spots } of data) {
-      found.set(key, standing(spots.map(({ x, y, z, species, ...spot }) => ({
-        ...spot, species: species as PlantSpeciesName, position: new Vector3(x, y, z),
-      })), craters));
-    }
-    isStale = true;
-  };
-  let hasFailed = false;
-  worker.onerror = (event) => {
-    hasFailed = true;
-    console.error('plant worker failed', event.message);
-  };
+  let seenVersion = -1, seenAnswers = -1;
 
   const body = new Object3D(), up = new Vector3();
   const draw = (viewer: Vector3): void => {
@@ -95,8 +70,14 @@ export function createFarPlants(
     for (const cell of wanted) {
       const key = cell.join();
       if (near.shows(key)) continue;
-      for (const spot of found.get(key) ?? []) {
-        if (count >= CAPACITY || !isSeenFar(spot, viewer, plants.isDamaged)) continue;
+      const spots = source.get(key);
+      if (!spots) continue;
+      if (!checked.has(key)) {
+        checked.add(key);
+        check(spots, craters);
+      }
+      for (const spot of spots) {
+        if (count >= CAPACITY || gone.has(spot.id) || !isSeenFar(spot, viewer, plants.isDamaged)) continue;
         const picture = PLANT_SPECIES_NAMES.indexOf(spot.species) * PLANT.variants + spot.variant;
         const { half, bottom, top } = atlas.sizes[picture]!;
         const sink = SINK * Math.min(1, Math.max(0, spot.position.distanceTo(viewer) - SINK_FROM) / SINK_FROM);
@@ -113,33 +94,29 @@ export function createFarPlants(
 
   return {
     root: new Group().add(batch.mesh),
-    /** the pictures around the viewer are drawn; throws if their places cannot be searched */
+    /** the pictures around the viewer are drawn */
     get isComplete(): boolean {
-      if (hasFailed) throw new Error('plant worker failed');
-      return !isStale && wanted.length > 0 && wanted.every((cell) => found.has(cell.join()));
+      return !isStale && wanted.length > 0 && wanted.every((cell) => source.get(cell.join()));
     },
     update(viewer: Vector3): void {
       const fresh = nearby(viewer, wanted.length === 0);
       if (fresh) {
         wanted = fresh;
-        const missing = wanted.filter((cell) => !asked.has(cell.join())).reverse();
-        for (const cell of missing) asked.add(cell.join());
-        if (missing.length > 0) {
-          jobs.push({ left: missing.length, since: meter.start() });
-          worker.postMessage(missing);
-        }
+        source.ask(wanted);
         isStale = true;
       }
+      if (source.version !== seenAnswers) isStale = true;
       if (!isStale && near.version === seenVersion && drawnFrom.distanceTo(viewer) < 10) return;
       isStale = false;
       seenVersion = near.version;
+      seenAnswers = source.version;
       drawnFrom.copy(viewer);
       draw(viewer);
     },
     blast(fresh: readonly Crater[]): void {
       if (fresh.length === 0) return;
       craters.push(...fresh);
-      for (const [key, spots] of found) found.set(key, standing(spots, fresh));
+      for (const key of checked) check(source.get(key)!, fresh);
       isStale = true;
     },
   };

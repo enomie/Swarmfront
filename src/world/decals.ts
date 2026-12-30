@@ -1,9 +1,8 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Group, Mesh, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
 import { attribute, texture, uv } from 'three/tsl';
-import type { Crater } from '../terrain/blasts';
 import { dustTexture } from './dust-texture';
-import { coverMark, fateOfMark, groundedMark, trimMark } from './mark-cover';
+import { groundedMark } from './mark-cover';
 import { aimRay } from './rays';
 
 const FADE_SECONDS = 3;
@@ -11,6 +10,8 @@ const FADE_SECONDS = 3;
 const LIFT = 0.025;
 /** how far a part of a mark may lie from the ground before it counts as hanging in the air */
 const GAP = 0.2;
+
+type Point = { x: number; y: number; z: number };
 
 /** Marks on the terrain. A grid is draped over the surface, so large ones follow dunes and walls. */
 export function createDecals(
@@ -94,7 +95,6 @@ export function createDecals(
     up.crossVectors(normal, right);
     const first = mark.slot * corners;
     const inwards = { x: -normal.x, y: -normal.y, z: -normal.z };
-    const depths: (number | null)[] = [];
     for (let j = 0; j < side; j++) {
       for (let i = 0; i < side; i++) {
         point.copy(at)
@@ -103,16 +103,15 @@ export function createDecals(
           .addScaledVector(normal, size * 0.5);
         // the terrain only, never a soldier
         const hit = world.castRay(aimRay(ray, point, inwards), size, false, rapier.QueryFilterFlags.ONLY_FIXED);
-        depths.push(hit ? hit.timeOfImpact : null);
         point.addScaledVector(normal, -(hit ? hit.timeOfImpact : size * 0.5));
         settle(point);
         point.addScaledVector(normal, LIFT);
         positions.setXYZ(first + j * side + i, point.x, point.y, point.z);
       }
     }
-    const trimmed = trimMark(coverMark(depths, side, size / segments), indices);
-    covers.array.set(trimmed.fade, first);
-    setTriangles(mark, trimmed.indices);
+    // all of the grid at first; `lift` takes away what has no ground
+    covers.array.fill(1, first, first + corners);
+    setTriangles(mark, indices);
     upload(positions, mark.slot, corners * 3);
     lift(mark);
   };
@@ -135,10 +134,6 @@ export function createDecals(
     if (kept.length === 0) mark.isShown = false;
   };
 
-  /** whether a mark reaches into a ball */
-  const touches = ({ at, size }: Mark, center: { x: number; y: number; z: number }, radius: number): boolean =>
-    Math.hypot(at.x - center.x, at.y - center.y, at.z - center.z) < radius + size;
-
   return {
     root,
     add(at: Vector3, normal: Vector3, size: number, color: number, opacity: number): void {
@@ -156,28 +151,20 @@ export function createDecals(
       mark.isShown = mark.triangles.length > 0;
       mesh.visible = true;
     },
-    /** takes the marks off removed ground and lays those of the blast itself into its hollow */
-    reshape(crater: Crater, reach: number): void {
+    /**
+     * Ground within `radius` has changed or is gone: what hangs in the air there is taken away. A mark the crater
+     * numbered `craterId` had already made room for is laid into its hollow instead.
+     */
+    loosen(center: Point, radius: number, craterId?: number): void {
       for (const mark of marks) {
-        if (!mark.isShown) continue;
-        const { x, y, z } = mark.at;
-        const fate = fateOfMark({ x, y, z, size: mark.size, born: mark.born }, crater, reach);
-        if (fate === 'hide') hide(mark);
-        // a cut mark is never draped again, or it would slide into the hole
-        if (fate === 'drape' && !mark.isCut) drape(mark);
-        if (fate !== 'cut') continue;
-        mark.isCut = true;
-        for (let c = mark.slot * corners; c < (mark.slot + 1) * corners; c++) {
-          point.fromBufferAttribute(positions, c);
-          if (Math.hypot(point.x - crater.x, point.y - crater.y, point.z - crater.z) < reach) covers.setX(c, 0);
+        if (!mark.isShown || Math.hypot(mark.at.x - center.x, mark.at.y - center.y, mark.at.z - center.z) >= radius + mark.size) continue;
+        // a mark that has lost a part is never laid anew, or it would slide into the hole
+        if (craterId !== undefined && craterId < mark.born && !mark.isCut) drape(mark);
+        else {
+          mark.isCut = true;
+          lift(mark);
         }
-        lift(mark);
       }
-      mesh.visible = marks.some((mark) => mark.isShown);
-    },
-    /** something that carried marks is gone, such as a blasted boulder */
-    loosen(center: { x: number; y: number; z: number }, radius: number): void {
-      for (const mark of marks) if (mark.isShown && touches(mark, center, radius)) lift(mark);
       mesh.visible = marks.some((mark) => mark.isShown);
     },
     update(seconds: number): void {

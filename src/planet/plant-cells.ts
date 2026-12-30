@@ -1,20 +1,17 @@
 import { Vector3 } from 'three';
 import { SLICE_MS, SOLID_REACH } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
-import type { PlantSpot } from '../world/plant-spot';
 import type { Plants } from '../world/plants';
-import { isBoulderNear } from './boulder-spots';
 import { createCellsNearby, type Cell } from './cells';
 import { PLANET_RADIUS } from './density';
-import { PLANT_CELL, placeCell } from './plant-spots';
+import type { PlantSpotSource } from './plant-spot-source';
+import { PLANT_CELL } from './plant-spots';
 
 const REACH = 170;
 /** plant space is laid anew after this way, before the ground falls away under it too much */
 const RECENTER = 250;
 /** The plants around the viewer on the planet, always the same at the same place. */
-export function createPlantCells(plants: Plants) {
-  /** spots are searched once */
-  const found = new Map<string, PlantSpot[]>();
+export function createPlantCells(plants: Plants, source: PlantSpotSource) {
   const shown = new Map<string, Vector3>();
   let wanted = new Map<string, Cell>();
   let open: Cell[] = [];
@@ -55,15 +52,17 @@ export function createPlantCells(plants: Plants) {
           version++;
         }
         open = [...wanted.values()].filter((cell) => !shown.has(cell.join()));
+        source.ask(open);
       }
-      // with nothing standing, at the spawn point or when plant space is laid anew, all are placed at once
+      // with nothing standing, at the spawn point or when plant space is laid anew, all are placed at once, as soon
+      // as all of them are found
       const isBare = shown.size === 0;
-      if (isComplete || isBare) {
+      if (isBare ? open.every((cell) => source.get(cell.join())) : isComplete) {
         const until = isBare ? Infinity : performance.now() + SLICE_MS.plants;
         for (let i = open.length - 1; i >= 0 && performance.now() < until; i--) {
           const key = open[i]!.join();
-          const spots = found.get(key) ?? placeCell(open[i]!, isBoulderNear);
-          found.set(key, spots);
+          const spots = source.get(key);
+          if (!spots) continue;
           plants.add(key, spots, craters);
           const [x, y, z] = open[i]!.map((v) => (v + 0.5) * PLANT_CELL);
           shown.set(key, new Vector3(x, y, z));
@@ -72,7 +71,7 @@ export function createPlantCells(plants: Plants) {
         }
       }
       plants.update(seconds);
-      if (isBare) plants.finish();
+      if (isBare && shown.size > 0) plants.finish();
     },
     /** makes the plants around the viewer solid for the physics, and those left behind not */
     solidify(viewer: Vector3): void {
