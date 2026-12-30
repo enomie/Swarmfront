@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { BoxGeometry, Group, Mesh } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { WEAPONS } from '../shared/config';
+import { GROUND_PART_TRIANGLES, WEAPONS } from '../shared/config';
 import { BLOCK_CELLS } from './blocks';
 import { createGroundColliders } from './ground-colliders';
 
@@ -74,6 +74,21 @@ describe('ground colliders', () => {
     colliders.update([5, 1902, 5]);
     expect(ground()).toBeCloseTo(1901, 2);
     expect(world.colliders.len()).toBe(2);
+  });
+
+  it('builds a large block part by part and switches it on when whole', () => {
+    const { world, terrain, colliders, ground } = setUp();
+    // more triangles than one part holds
+    const side = Math.ceil(Math.sqrt(GROUND_PART_TRIANGLES));
+    const large = block(1);
+    large.geometry = new BoxGeometry(20, 2, 20, side, 1, side).translate(10, 1900, 10);
+    const parts = Math.ceil(large.geometry.index!.count / 3 / GROUND_PART_TRIANGLES);
+    for (let i = 0; i < parts; i++) expect(colliders.prepare([5, 1902, 5], [large])).toBe(false);
+    expect(colliders.prepare([5, 1902, 5], [large])).toBe(true);
+    expect(world.colliders.len()).toBe(parts);
+    terrain.add(large);
+    colliders.update([5, 1902, 5]);
+    expect(ground()).toBeCloseTo(1901, 2);
   });
 
   it('looks through the blocks only after a step or a change of them', () => {

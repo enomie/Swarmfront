@@ -36,7 +36,7 @@ Work too long for one frame is sliced by a time budget or goes to a worker.
 - Time budget per frame: joining the ground shadow anew (`src/planet/ground-shadow.ts`)
 - Time budget per frame: settling marks on blasted ground (`src/world/decals.ts`)
 - Count per frame: pressing footprints (`src/planet/block-dents.ts`)
-- Count per tick: making blasted ground solid, before it is shown (`src/planet/ground-colliders.ts`)
+- Count per tick: making ground solid, block part by block part (`src/planet/ground-colliders.ts`)
 - Workers: ground blocks (`src/planet/streaming.ts`), far plants (`src/planet/far-plants.ts`)
 
 ## Safety net

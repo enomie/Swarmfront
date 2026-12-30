@@ -48,7 +48,7 @@ Proposed, not built. One step at a time, each its own commit; what a step shows 
 Found in a recorded browser trace of a developing build:
 
 - Most slow frames came from joining the ground shadow anew at once while moving, with large new buffers each time (step 1).
-- Making one ground block solid can take most of a frame by itself (`src/planet/ground-colliders.ts`).
+- Making one ground block solid could take most of a frame by itself (step 2).
 - Some shaders are still built during the match, against [performance.md](performance.md#start). Which objects cause it is not known yet.
 - The worker pool reuses its workers; their long jobs do not block frames.
 - The single very long frame at the start of the trace is probably caused by starting the recording (not verified).
@@ -56,7 +56,7 @@ Found in a recorded browser trace of a developing build:
 Steps:
 
 1. Built, not yet checked in a trace: the ground shadow is joined over several frames into reused buffers and swapped when done.
-2. Make a ground block solid in parts, one per tick, switched on when all are there; new ground and craters become solid a little later.
+2. Built, not yet checked in a trace: a ground block is made solid in parts, one per tick, switched on when all are there; only the ground right at the soldier is built whole.
 3. Log what is built after the preparation, then add it to the warm up.
 4. Record a new trace and decide from it what is next.
 

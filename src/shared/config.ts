@@ -255,6 +255,9 @@ export const SOLID_REACH = {
   plant: 96,
 };
 
+/** a ground block is made solid in parts of this many triangles, one per tick */
+export const GROUND_PART_TRIANGLES = 4000;
+
 export const VIEW_FOV = 70;
 /** `appearsAt` is the share of aiming at which the surroundings of the glass start to blur, `blur` is how far, in screen heights */
 export const SCOPE = { magnification: 4, appearsAt: 0.7, blur: 0.012 } as const;
