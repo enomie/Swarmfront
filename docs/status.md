@@ -41,6 +41,25 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 - Helmet display also shows health, a compass to supply points and the comrades.
 - A key that throws the displayed warrior over, to see it get up.
 
+## Frame spikes in play: plan
+
+Proposed, not built. One step at a time, each its own commit; what a step shows is written here before the next one starts.
+
+Found in a recorded browser trace of a developing build:
+
+- Most slow frames come from joining the ground shadow anew, which happens at once while moving (`src/planet/ground-shadow.ts`, `src/planet/concat-geometries.ts`). The large new buffers of each join also feed garbage collection on the main thread.
+- Making one ground block solid can take most of a frame by itself (`src/planet/ground-colliders.ts`).
+- Some shaders are still built during the match, against [performance.md](performance.md#start). Which objects cause it is not known yet.
+- The worker pool reuses its workers; their long jobs do not block frames.
+- The single very long frame at the start of the trace is probably caused by starting the recording (not verified).
+
+Steps:
+
+1. Join the ground shadow over several frames into reused buffers and swap when done; same look, same draw calls.
+2. Make a ground block solid in parts, one per tick, switched on when all are there; new ground and craters become solid a little later.
+3. Log what is built after the preparation, then add it to the warm up.
+4. Record a new trace and decide from it what is next.
+
 ## Open questions for the owner
 
 The questions about the game itself are listed in [REQUIREMENTS.md](../REQUIREMENTS.md#open-questions). About the requirements:
