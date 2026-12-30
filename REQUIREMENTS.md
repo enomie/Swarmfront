@@ -112,7 +112,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The rifle scope looks like science fiction, and the sight on the weapon model matches it, so the change into aiming is believable.
 - The rifle sight follows the owner's sketch: from the back a double-walled frame with a flat bottom, narrower at the top than at the widest points low on the sides, on a small mount block, with no plate jutting out under the frame; from the side a long body with slanted ends, shorter on top, on a thin base.
 - The rifle and its sight look cool and not comic-like.
-- The rifle has the dimensions of a heavy machine gun, not of a submachine gun: long, bulky in front, with a large drum magazine.
+- The rifle is as large as a real one: it has the true-to-life dimensions of a heavy machine gun, not of a submachine gun: long, bulky in front, with a large drum magazine.
 - The weapon sways noticeably when turning and moving; a better crosshair shows the offset caused by the sway, and shots hit where the swaying weapon points.
 - Rounds and rockets are real flying projectiles that drop under gravity, rockets only slightly; they hit where they arrive.
 - Rifle: 130 rounds per magazine, 4 magazines on the body.

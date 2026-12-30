@@ -17,7 +17,7 @@ import { strideShare } from './footsteps';
 
 /** distance at which the barrel line meets the line of sight */
 const AIM_DISTANCE = 12;
-const SCALE: Record<WeaponId, number> = { rifle: 1.15, pistol: 0.9, launcher: 0.9 };
+const SCALE: Record<WeaponId, number> = { rifle: 0.78, pistol: 0.9, launcher: 0.9 };
 
 interface ViewState {
   weapon: WeaponId;

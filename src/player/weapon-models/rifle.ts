@@ -131,7 +131,7 @@ export function createRifle(): WeaponModel & { setEnvironment(environment: Textu
     ...groups,
     tip: new Vector3(0, 0.008, -1.01),
     sight: new Vector3(0, SIGHT_HEIGHT, 0),
-    aimDepth: -0.07,
+    aimDepth: -0.047,
     rest: new Vector3(0.26, -0.17, -0.76),
     grab: new Vector3(0, -0.12, 0.31),
     flash: 1,
