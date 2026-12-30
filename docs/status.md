@@ -37,24 +37,11 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 - Helmet display also shows health, a compass to supply points and the comrades.
 - A key that throws the displayed warrior over, to see it get up.
 
-## Frame spikes in play: plan
+## Frame spikes in play
 
-Proposed, not built. One step at a time, each its own commit; what a step shows is written here before the next one starts.
+A browser trace of a developing build had long frames while playing: the ground shadow was joined at once, ground blocks were made solid whole, and shaders of new plants and effects were built in the match. All three are changed, and a second trace shows no long frames any more.
 
-Found in a recorded browser trace of a developing build:
-
-- Most slow frames came from joining the ground shadow anew at once while moving, with large new buffers each time (step 1).
-- Making one ground block solid could take most of a frame by itself (step 2).
-- Shaders built during the match, against [performance.md](performance.md#start): in a developing build the console names each (`src/game/late-builds.ts`). The sprites of the effects were among them (step 3). So were the plant stems, each new one with shaders of its own; they are now drawn so that all share them (step 3).
-- The worker pool reuses its workers; their long jobs do not block frames.
-- The single very long frame at the start of the trace is probably caused by starting the recording (not verified).
-
-Steps:
-
-1. Built, not yet checked in a trace: the ground shadow is joined over several frames into reused buffers and swapped when done.
-2. Built, not yet checked in a trace: a ground block is made solid in parts, one per tick, switched on when all are there; only the ground right at the soldier is built whole.
-3. Built: late shader builds are logged; the sprites are warmed up as they are drawn, and new plant stems build no shader.
-4. Record a new trace and decide from it what is next.
+What is still the largest in its slower frames, none of it needing work now: joining distant ground into regions (`src/planet/block-regions.ts`), handing joined buffers to the GPU, and asking the worker for plant places (`src/planet/far-plants.ts`).
 
 ## Open questions for the owner
 
