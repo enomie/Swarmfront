@@ -25,6 +25,22 @@ export const ATMOSPHERE_DEFAULTS = {
   spaceColor: 0x07080d,
   /** brightness of the stars seen at night and from space; 0: none */
   stars: 0,
+  /**
+   * dawn and dusk, or null for none: `{ glow, opposite, sun, skyLight, dawn: { glow, opposite, sun, skyLight, haze } }`,
+   * the colours of the horizon towards the low sun and away from it, what the sun's and the sky's light are
+   * multiplied by, and for the morning its own ones with the haze as a factor
+   */
+  dusk: null,
+};
+
+/** how wide the evening glow is (in sine of the sun's height, squared), and how much of the colour it takes */
+const GLOW_WIDTH = 0.025, GLOW_SHARE = 0.85, OPPOSITE_SHARE = 0.6;
+/** sun heights (sine) between which its light turns from the low colour to the day's */
+const LOW_SUN = [0.02, 0.35];
+
+const step = (from, to, value) => {
+  const share = Math.max(0, Math.min(1, (value - from) / (to - from)));
+  return share * share * (3 - 2 * share);
 };
 
 /** cells across a unit of direction, the share of them with a star, and a star's radius in cells */
@@ -42,14 +58,42 @@ export function createAtmosphere(options = {}) {
   const starTurn = uniform(new Matrix3());
   /** times the thickness of the haze, for gusts of dust; 1: as set */
   const haze = uniform(1);
+  const sunDirection = uniform(new Vector3(0, 1, 0));
+  const morning = uniform(0);
+  /** times the haze, thicker in the morning */
+  const dawnHaze = uniform(1);
+  const dusk = set.dusk;
+  /** a colour of the evening, turned into that of the morning */
+  const evening = (name) => mix(color(new Color(dusk[name])), color(new Color(dusk.dawn[name])), morning);
+  const white = new Color(1, 1, 1);
+  const sunTint = new Color(1, 1, 1), skyTint = new Color(1, 1, 1);
+  const low = new Color(), lowMorning = new Color();
+
+  /** how strong the evening glow is with the sun at this height */
+  const glowAt = (height) => exp(height.mul(height).div(-GLOW_WIDTH)).mul(smoothstep(-0.25, -0.05, height));
+  const withDusk = (sky, direction) => {
+    const height = dot(up, sunDirection);
+    const towards = dot(direction, sunDirection).mul(0.5).add(0.5);
+    const near = float(1).sub(smoothstep(0, 0.5, dot(direction, up)));
+    const glow = glowAt(height).mul(near);
+    const opposite = mix(sky, evening('opposite'), glow.mul(float(1).sub(towards).pow(2)).mul(OPPOSITE_SHARE));
+    return mix(opposite, evening('glow'), glow.mul(towards.pow(3)).mul(GLOW_SHARE));
+  };
 
   const heightOf = (p) => (isFlat ? p.y : length(p.sub(centre)).sub(set.radius));
   /** the colour of the sky in a direction; the haze takes it too */
-  const colorToward = (direction) => mix(
-    mix(color(new Color(set.nightHorizonColor)), color(new Color(set.horizonColor)), day),
-    mix(color(new Color(set.nightZenithColor)), color(new Color(set.zenithColor)), day),
-    smoothstep(0, 0.45, dot(direction, up)),
-  );
+  const colorToward = (direction) => {
+    const sky = mix(
+      mix(color(new Color(set.nightHorizonColor)), color(new Color(set.horizonColor)), day),
+      mix(color(new Color(set.nightZenithColor)), color(new Color(set.zenithColor)), day),
+      smoothstep(0, 0.45, dot(direction, up)),
+    );
+    return dusk ? withDusk(sky, direction) : sky;
+  };
+  /** what the sun's light is multiplied by where it stands `height` (sine) over the horizon; null without dusk */
+  const sunTintNode = dusk
+    ? (height) => mix(evening('sun'), vec3(1), smoothstep(LOW_SUN[0], LOW_SUN[1], height))
+    : null;
   /** how much of what lies at `to`, seen from `from`, the air covers (0..1); both in world space */
   const amount = (from, to) => {
     const distance = length(to.sub(from));
@@ -57,7 +101,7 @@ export function createAtmosphere(options = {}) {
     const e0 = exp(h0.div(-set.scaleHeight)), e1 = exp(h1.div(-set.scaleHeight));
     const rise = h1.sub(h0);
     const mean = abs(rise).lessThan(1).select(e0, e0.sub(e1).mul(set.scaleHeight).div(rise));
-    const clear = exp(distance.mul(mean).mul(-set.density).mul(haze));
+    const clear = exp(distance.mul(mean).mul(-set.density).mul(haze).mul(dawnHaze));
     const edge = smoothstep(edgeNear, edgeFar, distance)
       .mul(float(1).sub(smoothstep(set.edgeHeights[0], set.edgeHeights[1], heightOf(to))));
     return float(1).sub(clear.mul(float(1).sub(edge)));
@@ -89,6 +133,10 @@ export function createAtmosphere(options = {}) {
   return {
     colorToward,
     amount,
+    sunTintNode,
+    /** what the viewer's sun light and sky light are to be multiplied by; white without dusk and by day */
+    sunTint,
+    skyTint,
     /** for `scene.fogNode` */
     fogNode: fog(colorToward(normalize(positionWorld.sub(cameraPosition))), amount(cameraPosition, positionWorld)),
     /** for `scene.backgroundNode` */
@@ -97,8 +145,11 @@ export function createAtmosphere(options = {}) {
     starTurn: starTurn.value,
     /** `haze.value` thickens the air, for sky edge, ground and clouds alike */
     haze,
-    /** `daylight` 0..1; the loaded world fades out between the two distances */
-    update(viewer, daylight, near, far) {
+    /**
+     * `daylight` 0..1; the loaded world fades out between the two distances. For dawn and dusk also the direction
+     * towards the sun and how much it is morning (0..1) where the viewer is
+     */
+    update(viewer, daylight, near, far, sun, isMorning = 0) {
       const height = isFlat ? viewer.y : Math.hypot(viewer.x - set.centre[0], viewer.y - set.centre[1], viewer.z - set.centre[2]) - set.radius;
       if (isFlat) up.value.set(0, 1, 0);
       else up.value.copy(viewer).sub(centre.value).normalize();
@@ -106,6 +157,17 @@ export function createAtmosphere(options = {}) {
       air.value = Math.max(0, Math.min(1, 1 - (height - 40) / set.spaceHeight));
       edgeNear.value = near;
       edgeFar.value = far;
+      if (!dusk || !sun) return;
+      sunDirection.value.copy(sun);
+      morning.value = isMorning;
+      const sunHeight = up.value.dot(sun);
+      const lowness = (1 - step(LOW_SUN[0], LOW_SUN[1], sunHeight)) * air.value;
+      const tint = (name, target) => target.copy(white)
+        .lerp(low.set(dusk[name]).lerp(lowMorning.set(dusk.dawn[name]), isMorning), lowness);
+      tint('sun', sunTint);
+      tint('skyLight', skyTint);
+      const glow = Math.exp((-sunHeight * sunHeight) / GLOW_WIDTH);
+      dawnHaze.value = 1 + (dusk.dawn.haze - 1) * isMorning * glow;
     },
   };
 }

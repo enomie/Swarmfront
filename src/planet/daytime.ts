@@ -12,6 +12,12 @@ const AXIS = Y_AXIS.clone().cross(START).normalize();
 export const sunDirection = (timeOfDay: number, out: Vector3): Vector3 =>
   out.copy(START).applyAxisAngle(AXIS, timeOfDay * Math.PI * 2);
 
+const eastward = new Vector3();
+
+/** how much it is morning where up is `up`: 1 while the sun climbs there, 0 while it sinks */
+export const morningShare = (up: Vector3, sun: Vector3): number =>
+  smoothstep(-0.2, 0.2, up.dot(eastward.crossVectors(AXIS, sun)));
+
 const turning = new Matrix4();
 
 /** turns world directions into those of the stars, which circle the planet along with the sun */

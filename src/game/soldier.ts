@@ -173,6 +173,7 @@ export function createSoldier(
           isUnderRock,
           towardsSun: sky.towardsSun,
           daylight: sky.daylight,
+          sunTint: sky.sunTint,
           weapon: arsenal.shown,
           loaded: magazines.loaded,
           lower: Math.min(1, stance.lower + switchLower({ ...arsenal, switching })),

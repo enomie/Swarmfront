@@ -19,7 +19,7 @@ import { createSky } from '../planet/sky';
 import { createSkyLight } from '../planet/sky-light';
 import { createGodRays } from '../spider-vendor/sky/god-rays';
 import { createSunDisc } from '../spider-vendor/sky/sun-disc';
-import { BLAST, CLOUD_LAYER, DAY_SECONDS, FOG_COLOR, SKY_COLOR, STARS, SUN, SUN_SHINE, TICK_SECONDS } from '../shared/config';
+import { BLAST, CLOUD_LAYER, DAY_SECONDS, DUSK, FOG_COLOR, SKY_COLOR, STARS, SUN, SUN_SHINE, TICK_SECONDS } from '../shared/config';
 import { meter } from '../measure/vendor/meter';
 import type { Crater } from '../terrain/blasts';
 import { createDust } from '../world/dust';
@@ -36,7 +36,7 @@ import type { Stage } from './stage';
 export async function createPlanetWorld({ renderer, scene, camera }: Stage, ground: Ground, audio: Audio) {
   const { material, blasts, streaming, link } = ground;
   const atmosphere = createAtmosphere({
-    radius: PLANET_RADIUS, horizonColor: FOG_COLOR, zenithColor: SKY_COLOR, stars: STARS,
+    radius: PLANET_RADIUS, horizonColor: FOG_COLOR, zenithColor: SKY_COLOR, stars: STARS, dusk: DUSK,
   });
   const sky = createSky(scene, atmosphere);
   const boulders = createBoulders(material);

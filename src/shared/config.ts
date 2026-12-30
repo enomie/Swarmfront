@@ -69,6 +69,11 @@ export const PLANT = {
 
 export const FOG_COLOR = 0xd9b48a;
 export const SKY_COLOR = 0x8fa7c4;
+/** dawn and dusk, warm: copper to the low sun, violet opposite, a rosier and hazier morning */
+export const DUSK = {
+  glow: 0xd8703a, opposite: 0x6a5478, sun: 0xff9a55, skyLight: 0xb9a6d0,
+  dawn: { glow: 0xe08a70, opposite: 0x66668c, sun: 0xffa880, skyLight: 0xaaaad8, haze: 1.6 },
+} as const;
 /** brightness of the stars */
 export const STARS = 0.9;
 /** the haze is worked out at the corners of the triangles instead of for every pixel; false: the exact way */

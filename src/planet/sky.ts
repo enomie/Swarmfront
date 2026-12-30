@@ -1,10 +1,10 @@
-import { Scene, Vector3, type Node } from 'three/webgpu';
+import { Color, Scene, Vector3, type Node } from 'three/webgpu';
 import { cameraPosition, fog, normalize, positionWorld, vertexStage } from 'three/tsl';
 import type { Atmosphere } from '../clouds/vendor/atmosphere.js';
 import { HAZE_PER_VERTEX } from '../shared/config';
 import { createSun, SKY_LIGHT_INTENSITY, SUN_INTENSITY } from '../world/sun';
 import { viewLimit } from './blocks';
-import { daylight, starTurn, sunDirection } from './daytime';
+import { daylight, morningShare, starTurn, sunDirection } from './daytime';
 import { PLANET_RADIUS } from './density';
 
 /** share of the sky light left at night */
@@ -30,10 +30,13 @@ export function createSky(scene: Scene, atmosphere: Atmosphere) {
   const { sun, skyLight } = createSun();
   scene.add(sun, sun.target, skyLight);
   const towardsSun = new Vector3();
+  const sunColor = new Color().copy(sun.color), skyColor = new Color().copy(skyLight.color);
 
   return {
     shadow: sun.shadow,
     towardsSun,
+    /** what a low sun multiplies the sun light by */
+    sunTint: atmosphere.sunTint,
     get daylight(): number {
       return day;
     },
@@ -48,7 +51,9 @@ export function createSky(scene: Scene, atmosphere: Atmosphere) {
       const inSpace = Math.min(1, height / 600);
       sun.intensity = SUN_INTENSITY * (day + (1 - day) * inSpace);
       skyLight.intensity = SKY_LIGHT_INTENSITY * (NIGHT_LIGHT + (1 - NIGHT_LIGHT) * day);
-      atmosphere.update(viewer, day, reach * 0.3 + height * 6, reach * 0.95 + height * 20);
+      atmosphere.update(viewer, day, reach * 0.3 + height * 6, reach * 0.95 + height * 20, towardsSun, morningShare(up, towardsSun));
+      sun.color.copy(sunColor).multiply(atmosphere.sunTint);
+      skyLight.color.copy(skyColor).multiply(atmosphere.skyTint);
       sun.target.position.copy(viewer);
       sun.position.copy(viewer).addScaledVector(towardsSun, 150);
     },

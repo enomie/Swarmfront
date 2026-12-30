@@ -1,4 +1,11 @@
-import type { Matrix3, Node, Vector3 } from 'three/webgpu';
+import type { Color, Matrix3, Node, Vector3 } from 'three/webgpu';
+
+export interface DuskColors {
+  glow: number;
+  opposite: number;
+  sun: number;
+  skyLight: number;
+}
 
 export interface AtmosphereOptions {
   shape?: 'planet' | 'flat';
@@ -14,6 +21,7 @@ export interface AtmosphereOptions {
   nightZenithColor?: number;
   spaceColor?: number;
   stars?: number;
+  dusk?: (DuskColors & { dawn: DuskColors & { haze: number } }) | null;
 }
 
 export declare const ATMOSPHERE_DEFAULTS: Required<AtmosphereOptions>;
@@ -26,7 +34,10 @@ export interface Atmosphere {
   starTurn: Matrix3;
   /** times the thickness of the haze; 1: as set */
   haze: { value: number };
-  update(viewer: Vector3, daylight: number, near: number, far: number): void;
+  sunTintNode: ((height: Node) => Node) | null;
+  sunTint: Color;
+  skyTint: Color;
+  update(viewer: Vector3, daylight: number, near: number, far: number, sun?: Vector3, isMorning?: number): void;
 }
 
 export declare function createAtmosphere(options?: AtmosphereOptions): Atmosphere;

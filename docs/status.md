@@ -4,7 +4,7 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 
 ## Built
 
-- The planet with caves, levels of detail, day and night, sun with god rays, stars, clouds and one atmosphere
+- The planet with caves, levels of detail, day and night, sun with god rays, dawn and dusk, stars, clouds and one atmosphere
 - Destructible terrain (rockets and shots) and boulders
 - Alien trees and shrubs that break, fall and burst
 - The soldier in first person: walking, jetpack, landing, three weapons, reloading, aiming, guided rockets, lamp, helmet display

@@ -1,5 +1,5 @@
 import {
-  type BufferGeometry, ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Scene,
+  type BufferGeometry, Color, ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Scene,
   Euler, PMREMGenerator, Quaternion, SphereGeometry, Vector3, type WebGPURenderer,
 } from 'three/webgpu';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -35,6 +35,8 @@ interface ViewState {
   /** where the world has day and night */
   towardsSun?: Vector3;
   daylight?: number;
+  /** what a low sun multiplies its light by */
+  sunTint?: Color;
   /** 0 from the hip, 1 aiming */
   aim: number;
   /** direction the weapon points, relative to the view */
@@ -58,6 +60,7 @@ function createFlash(): Mesh {
 }
 
 const flatSun = new Vector3(...SUN.direction);
+const sunColor = new Color(SUN.color);
 /** brightness of the sun and of the two other lights by day, in the open */
 const SUN_LIGHT = 2.4, AMBIENT_LIGHT = 1.6;
 
@@ -183,6 +186,8 @@ export function createViewModel() {
       const day = state.daylight ?? 1;
       sun.position.copy(state.towardsSun ?? flatSun).applyQuaternion(turned.copy(view.quaternion).invert());
       sun.intensity = SUN_LIGHT * shade * day;
+      sun.color.copy(sunColor);
+      if (state.sunTint) sun.color.multiply(state.sunTint);
       // by night only little is left to see the weapon by
       const ambient = shade * (0.2 + 0.8 * day);
       sky.intensity = fill.intensity = AMBIENT_LIGHT * ambient;

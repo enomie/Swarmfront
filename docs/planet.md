@@ -15,7 +15,7 @@ The planet is built from cubic blocks around the viewer. A block has the same nu
 
 ## Sky
 
-The sun circles the planet, so there is day and night; at night and from space the stars show. The sun disc with its rays comes from `spider` ([spider.md](spider.md)); god rays are drawn in the view of the soldier only. The clouds and the one air of sky, ground and clouds are a copy of the shared cloud kit (`src/clouds/vendor/`, `npm run sync:clouds`, never edited here). To keep them cheap, nothing behind the solid core is marched and the picture is built up over several frames. This game's cloud layer and sun: `src/shared/config.ts`. The address of the page keeps the time of day with the view.
+The sun circles the planet, so there is day and night; at night and from space the stars show. The sun disc with its rays comes from `spider` ([spider.md](spider.md)); god rays are drawn in the view of the soldier only. The clouds and the one air of sky, ground and clouds are a copy of the shared cloud kit (`src/clouds/vendor/`, `npm run sync:clouds`, never edited here). To keep them cheap, nothing behind the solid core is marched and the picture is built up over several frames. This game's cloud layer and sun: `src/shared/config.ts`. Dawn and dusk are part of that kit; this game's warm colours are `DUSK` in the config, and `daytime.ts` says where it is morning. The address of the page keeps the time of day with the view.
 
 ## Tick
 

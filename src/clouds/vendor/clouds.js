@@ -251,11 +251,15 @@ export function createClouds(renderer, options = {}) {
         });
       });
       const cover = float(1).sub(through);
-      let lit = sunColor.mul(light.x).add(skyColor.mul(light.y));
-      lit = lit.mul(mix(vec3(1), tint, low.div(max(cover, 1e-4))));
       const hazy = set.atmosphere;
+      const reach = depth.div(max(cover, 1e-4));
+      let sunlit = sunColor.mul(light.x);
+      // a low sun colours the clouds where they are, so the twilight also shows from space
+      if (hazy?.sunTintNode) sunlit = sunlit.mul(hazy.sunTintNode(dot(upOf(from.add(direction.mul(reach))), sunDirection)));
+      let lit = sunlit.add(skyColor.mul(light.y));
+      lit = lit.mul(mix(vec3(1), tint, low.div(max(cover, 1e-4))));
       if (hazy) {
-        const at = eye.add(direction.mul(depth.div(max(cover, 1e-4))));
+        const at = eye.add(direction.mul(reach));
         lit = mix(lit, hazy.colorToward(direction).mul(cover), hazy.amount(eye, at));
       }
       result.assign(vec4(lit, cover));
