@@ -15,12 +15,13 @@ Why it is this way. "Wish" means the owner asked for it ([REQUIREMENTS.md](../RE
 | Small rubble can be shot but not bumped into | a soldier would stumble over every piece | solid rubble | `f8addad`, `src/world/boulder-shapes.ts`, `src/planet/boulders.ts` |
 | A far plant is one flat picture | wish: flat pictures only far away, one per plant | several pictures per plant | `6db0248`, `bbe664b` |
 | Plants and sun are own code | wish: Swarmfront takes nothing from `spider` | a synced copy | |
-| Plants grow with +y as up and are laid against the ground around the viewer | the copied plant system stays unchanged | changing it for a round world | `c4f66f9` |
+| Plants grow with +y as up and are laid against the ground around the viewer | the plant system needs no knowledge of the planet | changing it for a round world | `c4f66f9` |
 | Alien trees and shrubs only | wish | earthly plants | `5e84b6d` |
 | Joint balls flush with the stems | wish; they close the breaks | stems without balls, which saved triangles | `bc6e835`, `d7bb478`, `1fad7d7` |
 | Plants came before creatures | the owner decided; reason unknown | creatures first | `8c41259` |
-| Clouds and sun are shared modules, not own code | wish; the clouds of Swarmfront are the reference for all later projects, no longer those of Reclaim 2073, which is published | own sky effects | `00734ba`, `7fee094` |
+| Clouds are a shared module, not own code | wish; the clouds of Swarmfront are the reference for all later projects, no longer those of Reclaim 2073, which is published | own sky effects | `00734ba`, `7fee094` |
 | The rifle is true to size, one model for first and third person | wish; the model was about as long as the soldier is tall | a separate third-person model; carrying the oversized one at the hip | `6188ff7`, `src/player/view-model.ts` |
 | Aiming the rifle zooms the whole view | wish; the world is drawn only once | drawing the world a second time for the glass | `53f0708` |
 | The lamp is switched off by its intensity | hiding a light compiles all shaders anew | hiding the light | `src/game/soldier.ts` |
 | Blowing sand is ribbons that ask for the ground as they go | wish: it follows the terrain and bends | straight streaks in a box around the eye; streaks across the visor, which cannot follow the ground | `04618f3`, `src/world/sand-ribbons.ts` |
+| Long work on the main thread is cut into pieces: the ground shadow is joined over several frames into reused buffers, a ground block is made solid part by part | wish: shooting and moving stay fluid; long frames in a recorded trace | all at once | `src/planet/ground-shadow.ts`, `src/planet/ground-colliders.ts` |

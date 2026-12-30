@@ -26,7 +26,7 @@ One loop, in `src/main.ts`, in this order every frame:
 
 ## Start
 
-The match runs only once it is prepared (`src/game/preparation.ts`): the surroundings of the start are built, all sounds and voices are rendered, and everything is drawn once behind a cover, hidden and empty things included (`src/game/reveal.ts`), so no shader is built in play. What is added later has to be part of the scene from the start, or be drawn by that warm up. A failed part or a preparation that stops moving throws.
+The match runs only once it is prepared (`src/game/preparation.ts`): the surroundings of the start are built, all sounds and voices are rendered, and everything is drawn once behind a cover, hidden and empty things included (`src/game/reveal.ts`), so no shader is built in play. What is added later has to be part of the scene from the start, or be drawn by that warm up, or share a shader that was. In a developing build the console names every shader built in the match (`src/game/late-builds.ts`). Two things make three build one per object: an instanced mesh whose geometry has many named attributes (the plant stems are therefore an instanced geometry, `src/plants/render/plant-field.ts`), and a sprite of a single puff beside one of several (`src/world/sprite-batch.ts`). A failed part or a preparation that stops moving throws.
 
 ## Long work
 

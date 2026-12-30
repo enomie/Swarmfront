@@ -35,13 +35,10 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 - Supply points: one at the base, a few outposts further out.
 - Friendly fire: off.
 - Helmet display also shows health, a compass to supply points and the comrades.
-- A key that throws the displayed warrior over, to see it get up.
 
-## Frame spikes in play
+## Speed in play
 
-A browser trace of a developing build had long frames while playing: the ground shadow was joined at once, ground blocks were made solid whole, and shaders of new plants and effects were built in the match. All three are changed, and a second trace shows no long frames any more.
-
-What is still the largest in its slower frames, none of it needing work now: joining distant ground into regions (`src/planet/block-regions.ts`), handing joined buffers to the GPU, and asking the worker for plant places (`src/planet/far-plants.ts`).
+A recorded trace of a developing build shows no long frames. The largest parts of its slower frames, none needing work now: joining distant ground into regions (`src/planet/block-regions.ts`), handing joined buffers to the GPU, and asking the worker for plant places (`src/planet/far-plants.ts`).
 
 ## Open questions for the owner
 
