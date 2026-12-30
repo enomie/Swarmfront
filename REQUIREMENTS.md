@@ -153,6 +153,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - One player hosts, the others connect directly (WebRTC).
 - The host computes the world and the creatures, the PHP server only brokers the connection; a dedicated server stays possible later.
 - Creatures keep spawning, never visibly.
+- Creatures see light well: a soldier with the lamp on is noticed from far farther than one without (about 300 m against 100 m), so switching it off pays; detection stays very cheap.
 - Three kinds of hostile spiders: a sci-fi fighter, a tank and a harvestman; fast to slow and large to small.
 - Animals live in the world, some of them attack the soldiers.
 - Enemies, hostile animals included, bleed glowing green, humans bleed red; bleeding works like the bursting of the tree fruits.
