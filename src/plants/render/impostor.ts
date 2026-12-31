@@ -4,11 +4,8 @@ import {
 } from 'three/webgpu';
 import { attribute, materialColor, normalLocal, texture, transformNormalToView, uv, vec2 } from 'three/tsl';
 import { movePlant } from '../core';
-import { ditherMask } from './fade';
 import { createPlantField, type FieldPlant } from './plant-field';
 
-/** texture height in pixels; the width follows the plant */
-const HEIGHT = 512;
 /** pixels more transparent than this are cut away */
 const CUT = 0.3;
 /** light of the photograph, as shares of the plain color: from the sun above and from all around */
@@ -97,32 +94,6 @@ function pictureMaterial(map: RenderTarget['texture'], glow: RenderTarget['textu
   return material;
 }
 
-/** Photographs a plant standing at the origin from two sides, with a sun of its own. */
-export function createImpostor(renderer: WebGPURenderer, plant: FieldPlant): Impostor {
-  const stage = stagePlant(plant);
-  const width = Math.max(128, Math.min(HEIGHT * 2, Math.round((HEIGHT * 4 * stage.half) / stage.height)));
-  const target = new RenderTarget(width, HEIGHT, { generateMipmaps: true });
-  photograph(renderer, target, () => renderer.render(stage.scene, stage.camera));
-  const glow = new RenderTarget(width, HEIGHT, { generateMipmaps: true });
-  stage.darken();
-  photograph(renderer, glow, () => renderer.render(stage.scene, stage.camera));
-  stage.dispose();
-
-  const geometry = createPictureQuads(stage.half, stage.bottom, stage.top);
-  const material = pictureMaterial(target.texture, glow.texture);
-  material.maskNode = ditherMask(attribute<'float'>('fade', 'float'));
-  return {
-    geometry,
-    material,
-    dispose: () => {
-      target.dispose();
-      glow.dispose();
-      geometry.dispose();
-      material.dispose();
-    },
-  };
-}
-
 /** where in an atlas of `count` plants a picture lies */
 export function pictureCell(index: number, count: number): { column: number; row: number; columns: number; rows: number } {
   const columns = Math.ceil(Math.sqrt((count * CELL.height) / CELL.width));
@@ -186,8 +157,9 @@ export function createImpostorAtlas(renderer: WebGPURenderer, plants: readonly F
   };
 }
 
-/** two upright quads at right angles, both carrying the whole picture */
-export function createPictureQuads(half = 1, bottom = 0, top = 1): BufferGeometry {
+/** two upright quads at right angles, one unit wide to each side and one high, both carrying the whole picture */
+function createPictureQuads(): BufferGeometry {
+  const half = 1, bottom = 0, top = 1;
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];

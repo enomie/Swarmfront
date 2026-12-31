@@ -197,15 +197,13 @@ src/
 │   └── render/
 │       ├── bark.ts
 │       ├── drop-geometry.ts
-│       ├── fade.ts
 │       ├── impostor.ts
 │       ├── juice.ts
 │       ├── leaf-geometry.ts
 │       ├── organ-geometry.ts
 │       ├── plant-field.ts
 │       ├── splinters.ts
-│       ├── translucent-volume.ts
-│       └── tufts.ts
+│       └── translucent-volume.ts
 ├── player/
 │   ├── weapon-models/
 │   │   ├── kit.ts

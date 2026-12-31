@@ -9,7 +9,6 @@ import {
 } from 'three/tsl';
 import type { BarkKind, LeafShape, PlantLeaf, PlantNode, PlantOrgan } from '../core';
 import { BARKS, createPlantMaterial } from './bark';
-import { ditherMask } from './fade';
 import { createLeafGeometry } from './leaf-geometry';
 import { createOrganGeometry, ORGAN_AXIS } from './organ-geometry';
 import { seeThrough } from './translucent-volume';
@@ -47,11 +46,6 @@ export interface FieldPlant {
   bark?: BarkKind;
   /** without joint balls: one at the foot all the same, as large as this share of the joint ball there */
   footBall?: number;
-}
-
-/** dissolves a whole field; see `ditherMask` for the values */
-export function setFade({ object }: PlantMesh, value: number): void {
-  for (const child of object.children) child.userData.fade = value;
 }
 
 export interface PlantMesh {
@@ -108,9 +102,6 @@ const createMaterials = () => {
     glow: createGlowMaterial(),
     orb: createOrbMaterial(),
   };
-  // read per object, so fields can dissolve one by one although they share the materials
-  const fade = uniform(1).onObjectUpdate(({ object }) => (object?.userData.fade as number | undefined) ?? 1);
-  for (const material of Object.values(all)) material.maskNode = ditherMask(fade);
   return all;
 };
 let shared: ReturnType<typeof createMaterials> | null = null;
