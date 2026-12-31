@@ -30,6 +30,8 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The clouds are built so that any other Three.js WebGPU game can integrate them.
 - One atmosphere for sky, landscape and clouds: they look like one picture, the clouds do not stand on top of the haze.
 - The planet has a radius of 7 km.
+- The world is computed relative to an anchor that moves along with the player, so the planet can become any size.
+- Later the planet may become much larger, built on the same principle, with varied landscapes: seas, high mountain ranges, deserts with smaller mountains and holes, places with fewer canyons and walls, caves here and there but not everywhere.
 - The terrain has levels of detail: distant ground is coarser; far away it may be very coarse.
 - Near the ground the planet looks like the flat landscape, in the same detail.
 - Ground that cannot be seen is not computed.

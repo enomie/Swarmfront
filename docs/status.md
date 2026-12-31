@@ -18,6 +18,10 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 
 What is still open for us; not built yet. The order is not decided.
 
+### Planet
+- Anchor: compute the world relative to a point that moves with the player, with nothing visibly changed; before enemies and player are built, so they use it from the start
+- Later, once enemies and player are fun: a larger planet with a coarse world map of landscapes (seas and water, high mountains, deserts, canyon land, caves only in places)
+
 ### Player
 - Build the player anew
 
