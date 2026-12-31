@@ -1,14 +1,16 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Group, Quaternion, Vector3, type Mesh, type MeshStandardNodeMaterial } from 'three/webgpu';
-import { movePlant, organCenter, organsWithin, removeOrgans, turnPlant, type GrownPlant, type PlantOrgan } from '../../plants/core';
-import { createPlantField, stemMaterials, type FieldPlant } from '../../plants/render/plant-field';
+import { Group, Quaternion, Vector3 } from 'three/webgpu';
+import { movePlant, organCenter, removeOrgans, turnPlant, type GrownPlant, type PlantOrgan } from '../../plants/core';
+import { createPlantField, type FieldPlant } from '../../plants/render/plant-field';
+import { stemMaterials } from '../../plants/render/plant-materials';
 import { createSplinters } from '../../plants/render/splinters';
 import { FALL_GRAVITY, PLANT } from '../../shared/config';
 import { upAt, Y_AXIS } from '../../shared/up';
 import type { Crater } from '../../terrain/blasts';
 import { petrify, type RockColor } from './petrify';
 import { createPlantColliders } from './plant-colliders';
-import { blastWreck, clearPieces, createWreck, fellWreck, strikeWreck, type LyingPiece, type Wreck } from './plant-damage';
+import { createWreck, strikeWreck, type LyingPiece, type Wreck } from './plant-damage';
+import { createPlantBlast, reaches } from './plant-blast';
 import { boundsOf, fieldPlant, growForms } from './plant-forms';
 import { createPlantFruits } from './plant-fruits';
 import { createPlantSpace } from './plant-space';
@@ -17,9 +19,8 @@ import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpecies } from './plant-s
 import { createGroundCast } from '../rays';
 import { createPlantDrawing } from './plant-drawing';
 import { createPlantFalls } from './plant-falls';
-import { firstHit, FRUIT_REACH } from './plant-hit';
+import { firstHit } from './plant-hit';
 import type { Patch, Tree } from './plant-tree';
-import { distanceBetween } from '../../shared/math';
 
 /** seconds a plant without ground waits, until the crater is in the collision it falls onto */
 const UNDERMINED = 0.7;
@@ -28,10 +29,6 @@ const HIT_CHIPS = 6;
 /** how far below a falling piece the ground is looked for */
 const REACH = 60;
 const ORIGIN = new Vector3();
-
-/** whether a crater takes the ground of a plant that stands here */
-export const reaches = (position: Vector3, crater: Crater): boolean =>
-  distanceBetween(position, crater) < crater.radius + PLANT.room / 2;
 
 interface PlantStrike {
   distance: number;
@@ -163,8 +160,6 @@ export function createPlants(
   // every form once, kept out of sight: what it is drawn with stays built, whichever plants show up later
   const spare = createPlantField(portraits());
   spare.object.visible = false;
-  // nothing dissolves in this game; without its mask the GPU can skip what is covered before it shades it
-  for (const mesh of spare.object.children as Mesh[]) (mesh.material as MeshStandardNodeMaterial).maskNode = null;
   const seenAt = new Vector3(), seenSun = new Vector3();
   root.add(spare.object);
 
@@ -210,41 +205,7 @@ export function createPlants(
       for (const tree of patch.trees) solidify(tree, isSolid);
     },
     /** a plant without ground falls, one in reach of a blast breaks; low growth is blown away */
-    blast(craters: readonly Crater[]): void {
-      const point = new Vector3(), push = new Vector3();
-      for (const crater of craters) {
-        toLocal(crater, point);
-        fruits.clear(point, crater.radius);
-        for (const patch of patches.values()) {
-          for (const tree of patch.trees) {
-            if (tree.bounds.distanceToPoint(point) > crater.radius + FRUIT_REACH) continue;
-            push.copy(tree.foot).sub(point).setY(0).normalize();
-            const isLoose = reaches(tree.foot, { ...crater, ...point });
-            // a shot breaks nothing around its hole
-            if (crater.isShot && !isLoose) continue;
-            burst(tree, organsWithin(tree.wreck.plant?.organs ?? [], point, crater.radius), push);
-            const cleared = clearPieces(tree.wreck, point, crater.radius);
-            if (cleared.length > 0) {
-              for (const piece of cleared) drawing.hide(piece);
-              remember(tree);
-              refresh(tree);
-            }
-            damage(tree, push, (wreck) => {
-              if (PLANT_SPECIES[tree.spot.species].isTree) {
-                return isLoose ? fellWreck(wreck) : blastWreck(wreck, point, crater.radius, PLANT.rocketHits);
-              }
-              // no pieces: it is gone
-              if (isLoose && wreck.plant) {
-                wreck.plant = null;
-                drawing.hide(tree);
-                refresh(tree);
-              }
-              return [];
-            });
-          }
-        }
-      }
-    },
+    blast: createPlantBlast({ patches, toLocal, fruits, drawing, burst, remember, refresh, damage }),
     /** the first wood a shot meets within `length`; lying pieces only take the hit */
     hit(origin: Vector3, direction: Vector3, length: number): PlantStrike | null {
       const way = direction.clone().applyQuaternion(spaceBack);

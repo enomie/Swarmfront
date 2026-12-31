@@ -202,6 +202,8 @@ src/
 │       ├── leaf-geometry.ts
 │       ├── organ-geometry.ts
 │       ├── plant-field.ts
+│       ├── plant-instances.ts
+│       ├── plant-materials.ts
 │       ├── splinters.ts
 │       └── translucent-volume.ts
 ├── player/
@@ -273,6 +275,7 @@ src/
 ├── world/
 │   ├── plants/
 │   │   ├── petrify.ts
+│   │   ├── plant-blast.ts
 │   │   ├── plant-colliders.ts
 │   │   ├── plant-damage.ts
 │   │   ├── plant-drawing.ts

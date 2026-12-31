@@ -1,17 +1,14 @@
 import {
-  Box3, Color, CylinderGeometry, DoubleSide, Group, InstancedBufferGeometry, InstancedInterleavedBuffer, InstancedMesh,
-  InterleavedBufferAttribute, Matrix4, Mesh, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, Quaternion, Sphere,
-  SphereGeometry, Vector3,
+  Box3, Color, CylinderGeometry, Group, InstancedBufferGeometry, InstancedInterleavedBuffer, InstancedMesh,
+  InterleavedBufferAttribute, Matrix4, Mesh, Quaternion, Sphere, SphereGeometry, Vector3,
   type BufferGeometry, type Material,
 } from 'three/webgpu';
-import {
-  cameraWorldMatrix, diffuseColor, normalView, normalWorld, positionViewDirection, positionWorld, sin, time, uniform, vec3,
-} from 'three/tsl';
 import type { BarkKind, LeafShape, PlantLeaf, PlantNode, PlantOrgan } from '../core';
-import { BARKS, createPlantMaterial } from './bark';
+import { BARKS } from './bark';
 import { createLeafGeometry } from './leaf-geometry';
-import { createOrganGeometry, ORGAN_AXIS } from './organ-geometry';
-import { seeThrough } from './translucent-volume';
+import { createOrganGeometry } from './organ-geometry';
+import { fillLeaves, fillOrgans, groupFoliage, groupOrgans, rangesOf } from './plant-instances';
+import { materials, organMaterial } from './plant-materials';
 
 const STEM_COLOR = new Color(0x3f7d2c);
 const YOUNG_COLOR = new Color(0x7fb841);
@@ -55,63 +52,6 @@ export interface PlantMesh {
   /** takes one blossom or fruit of a plant out of the drawing; costs no draw call */
   hideOrgan: (plant: number, organ: PlantOrgan) => void;
   dispose: () => void;
-}
-
-/** how much of what lies behind a fruit is hidden */
-const FRUIT_OPACITY = 0.8;
-
-/** fruits that shine from within, in slow waves that run through a plant */
-function createGlowMaterial(): MeshStandardNodeMaterial {
-  const material = new MeshStandardNodeMaterial({ roughness: 0.4, vertexColors: true, transparent: true, opacity: FRUIT_OPACITY });
-  const wave = sin(time.mul(1.6).add(positionWorld.y.mul(0.5)).add(positionWorld.x.mul(0.3))).mul(0.5).add(0.5);
-  // brightest where the eye looks straight into the fruit
-  const core = normalView.dot(positionViewDirection).abs();
-  material.emissiveNode = diffuseColor.rgb.mul(wave.mul(0.9).add(0.25)).mul(core.mul(0.7).add(0.3));
-  return material;
-}
-
-const organMaterial = (shape: PlantOrgan['shape']): Material =>
-  shape === 'orb' || shape === 'squat' ? materials().orb : shape === 'spike' || shape === 'pods' ? materials().glow : materials().organs;
-
-const ORB_COLORS = { lobes: 0xa8956a, gut: 0x857250 };
-
-/** a glossy ball one can look into, like the body of a harvestman, lit in the same slow waves */
-function createOrbMaterial(): MeshPhysicalNodeMaterial {
-  const material = new MeshPhysicalNodeMaterial({
-    roughness: 0.5, clearcoat: 0.9, clearcoatRoughness: 0.1, transparent: true, opacity: FRUIT_OPACITY,
-  });
-  // a ball looks the same however it is turned, so its normal and the view ray of the world do for its own space
-  const { clear, innards } = seeThrough({
-    surface: normalWorld, ray: positionViewDirection.negate().transformDirection(cameraWorldMatrix), isBody: true,
-    lobeColor: uniform(new Color(ORB_COLORS.lobes)), gutColor: uniform(new Color(ORB_COLORS.gut)),
-  });
-  material.colorNode = vec3(1).mul(clear).add(innards);
-  const wave = sin(time.mul(1.6).add(positionWorld.y.mul(0.5))).mul(0.5).add(0.5);
-  const rim = normalView.dot(positionViewDirection).abs().oneMinus().pow(3);
-  // in the fruit's own color
-  material.emissiveNode = diffuseColor.rgb.mul(clear.mul(wave.mul(0.4).add(0.3)).add(rim.mul(0.3)));
-  return material;
-}
-
-const createMaterials = () => {
-  const all = {
-    balls: createPlantMaterial(),
-    segments: createPlantMaterial({ isJointed: true }),
-    leaves: new MeshStandardNodeMaterial({ roughness: 0.6, vertexColors: true, side: DoubleSide }),
-    organs: new MeshStandardNodeMaterial({ roughness: 0.7, vertexColors: true, side: DoubleSide }),
-    glow: createGlowMaterial(),
-    orb: createOrbMaterial(),
-  };
-  return all;
-};
-let shared: ReturnType<typeof createMaterials> | null = null;
-/** all fields share their materials, so a new field compiles no new shader */
-const materials = () => (shared ??= createMaterials());
-
-/** what the stems of all fields are drawn with, for a host that gives its wood a look of its own */
-export function stemMaterials(): MeshStandardNodeMaterial[] {
-  const { balls, segments } = materials();
-  return [balls, segments];
 }
 
 /**
@@ -335,76 +275,4 @@ function instanceData(geometry: BufferGeometry, count: number, sizes: Record<str
     offset += size;
   }
   return (index: number, values: number[]) => buffer.array.set(values, index * stride);
-}
-
-/** the run of instances each plant takes in a mesh filled plant by plant */
-function rangesOf(plants: readonly FieldPlant[], countOf: (plant: FieldPlant) => number) {
-  let first = 0;
-  return new Map(
-    plants.map((plant) => {
-      const range = { first, count: countOf(plant) };
-      first += range.count;
-      return [plant, range];
-    }),
-  );
-}
-
-/** leaves that can share one geometry */
-function groupFoliage(plants: readonly FieldPlant[]): (Foliage & { key: string })[] {
-  const groups = new Map<string, Foliage & { key: string; leaves: PlantLeaf[] }>();
-  for (const { foliage } of plants) {
-    if (!foliage || foliage.leaves.length === 0) continue;
-    const key = `${foliage.shape}:${foliage.droop}`;
-    const group = groups.get(key) ?? { key, shape: foliage.shape, droop: foliage.droop, leaves: [] };
-    for (const leaf of foliage.leaves) group.leaves.push(leaf);
-    groups.set(key, group);
-  }
-  return [...groups.values()];
-}
-
-function groupOrgans(plants: readonly FieldPlant[]): Map<PlantOrgan['shape'], PlantOrgan[]> {
-  const groups = new Map<PlantOrgan['shape'], PlantOrgan[]>();
-  for (const { organs = [] } of plants) {
-    for (const organ of organs) {
-      const group = groups.get(organ.shape);
-      if (group) group.push(organ);
-      else groups.set(organ.shape, [organ]);
-    }
-  }
-  return groups;
-}
-
-function fillOrgans(mesh: InstancedMesh, organs: readonly PlantOrgan[], first: number, end: number): void {
-  const matrix = new Matrix4();
-  const turn = new Quaternion();
-  const roll = new Quaternion();
-  const size = new Vector3();
-  const color = new Color();
-  for (let index = first; index < end; index++) {
-    const organ = organs[index]!;
-    turn.setFromUnitVectors(ORGAN_AXIS, organ.direction).multiply(roll.setFromAxisAngle(ORGAN_AXIS, organ.roll));
-    mesh.setMatrixAt(index, matrix.compose(organ.position, turn, size.setScalar(organ.size)));
-    mesh.setColorAt(index, color.set(organ.color).multiplyScalar(0.85 + 0.3 * organ.tint));
-  }
-}
-
-function fillLeaves(mesh: InstancedMesh, leaves: readonly PlantLeaf[], first: number, end: number): void {
-  const basis = new Matrix4();
-  const tint = new Color();
-  const up = new Vector3();
-  const across = new Vector3();
-  const size = new Vector3();
-  for (let index = first; index < end; index++) {
-    const leaf = leaves[index]!;
-    // upper side toward the sky, so the droop pulls toward the ground on every stem
-    const forward = leaf.direction;
-    up.copy(UP).addScaledVector(forward, -forward.y);
-    if (up.lengthSq() < 1e-6) up.copy(leaf.along).addScaledVector(forward, -forward.dot(leaf.along));
-    up.normalize();
-    if (leaf.roll) up.applyAxisAngle(forward, leaf.roll);
-    basis.makeBasis(across.crossVectors(up, forward), up, forward);
-    basis.scale(size.setScalar(leaf.size)).setPosition(leaf.position);
-    mesh.setMatrixAt(index, basis);
-    mesh.setColorAt(index, tint.setScalar(0.85 + 0.3 * leaf.tint));
-  }
 }
