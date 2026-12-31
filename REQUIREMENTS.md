@@ -31,9 +31,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - One atmosphere for sky, landscape and clouds: they look like one picture, the clouds do not stand on top of the haze.
 - The planet has a radius of 7 km.
 - The world is computed relative to an anchor that moves along with the player, so the planet can become any size.
-- Later the planet may become much larger, built on the same principle, with varied landscapes: seas, high mountain ranges, deserts with smaller mountains and holes, places with fewer canyons and walls, caves here and there but not everywhere.
-- The larger planet, as the current idea: 1000 km radius, the deepest sea 5 km below sea level, the highest peak 5 km above it.
-- It has seas, lakes and puddles, placed deterministically. A lake fills a hollow of the terrain as it is, searched on shells every 100 m of height; shooting its rim open lowers its water to the hole.
+- The planet of this game has no sea; a much larger planet with seas is its own project (planet2027).
 - The terrain has levels of detail: distant ground is coarser; far away it may be very coarse.
 - Near the ground the planet looks like the flat landscape, in the same detail.
 - Ground that cannot be seen is not computed.

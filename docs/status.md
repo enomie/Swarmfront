@@ -20,8 +20,6 @@ What is still open for us; not built yet. The order is not decided.
 
 ### Planet
 - Anchor: compute the world relative to a point that moves with the player, with nothing visibly changed; before enemies and player are built, so they use it from the start
-- Later, once enemies and player are fun: a larger planet with a coarse world map of landscapes (seas and water, high mountains, deserts, canyon land, caves only in places)
-- Lake idea for that planet, not tried: on each water shell near the ground, spread from a hollow through air; closed by rock within a maximum size means a lake, otherwise none, and after holes it is checked again further down. Search on the same coarse grid near and far, so distant lakes do not change when approached. Open: shells this far apart miss most shallow hollows, closer ones give more lakes
 
 ### Player
 - Build the player anew
