@@ -1,5 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { SOLID_REACH } from '../shared/config';
+import { distanceBetween } from '../shared/math';
 import type { Obstacle } from './boulders';
 import type { Position } from './density';
 import { createLookAgain } from './look-again';
@@ -19,8 +20,8 @@ export function createBoulderColliders(rapier: typeof RAPIER, world: RAPIER.Worl
     update(viewer: Position, { obstacles, version }: { readonly obstacles: readonly Obstacle[]; readonly version: number }): void {
       if (!look.isDue(viewer, version !== seenVersion)) return;
       seenVersion = version;
-      const wanted = new Set(obstacles.filter(({ center }) =>
-        Math.hypot(center.x - viewer[0], center.y - viewer[1], center.z - viewer[2]) <= SOLID_REACH.boulder));
+      const [x, y, z] = viewer, here = { x, y, z };
+      const wanted = new Set(obstacles.filter(({ center }) => distanceBetween(center, here) <= SOLID_REACH.boulder));
       for (const [collider, obstacle] of colliders) {
         // what is left in `wanted` after this has no collider yet
         if (wanted.delete(obstacle)) continue;

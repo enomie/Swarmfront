@@ -10,6 +10,7 @@ import { createCellsNearby, type Cell } from './cells';
 import type { PlantSpotSource } from './plant-spot-source';
 import { PLANT_CELL } from './plant-spots';
 import { Y_AXIS } from '../shared/up';
+import { clamp } from '../shared/math';
 
 const CAPACITY = 4000;
 /** tint and brightness of the pictures, matched by eye to the full plants of this world, which shade themselves */
@@ -80,7 +81,7 @@ export function createFarPlants(
         if (count >= CAPACITY || gone.has(spot.id) || !isSeenFar(spot, viewer, plants.isDamaged)) continue;
         const picture = PLANT_SPECIES_NAMES.indexOf(spot.species) * PLANT.variants + spot.variant;
         const { half, bottom, top } = atlas.sizes[picture]!;
-        const sink = SINK * Math.min(1, Math.max(0, spot.position.distanceTo(viewer) - SINK_FROM) / SINK_FROM);
+        const sink = SINK * clamp((spot.position.distanceTo(viewer) - SINK_FROM) / SINK_FROM, 0, 1);
         up.copy(spot.position).normalize();
         body.position.copy(spot.position).addScaledVector(up, bottom - sink);
         facePicture(spot.position, viewer, body.quaternion);

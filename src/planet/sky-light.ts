@@ -4,6 +4,7 @@ import type { Crater } from '../terrain/blasts';
 import { SKY_REACH, skyView } from '../terrain/sky-view';
 import { blastedDensity } from './blasted-density';
 import { Y_AXIS } from '../shared/up';
+import { distanceBetween } from '../shared/math';
 import { cubeKey } from '../shared/spatial-index';
 
 
@@ -49,8 +50,8 @@ export function bakeSky(
   const sky = new Float32Array(p.length / 3);
   for (let v = 0; v < sky.length; v++) {
     const x = p[v * 3]!, y = p[v * 3 + 1]!, z = p[v * 3 + 2]!;
-    const isChanged = fresh.some((crater) =>
-      Math.hypot(x - crater.x, y - crater.y, z - crater.z) < crater.radius + BLAST.craterRoughness + SKY_REACH);
+    const here = { x, y, z };
+    const isChanged = fresh.some((crater) => distanceBetween(here, crater) < crater.radius + BLAST.craterRoughness + SKY_REACH);
     const old = isChanged ? undefined : known.get(placeKey(p, v * 3, origin));
     sky[v] = old ?? seen(x, y, z, n[v * 3]!, n[v * 3 + 1]!, n[v * 3 + 2]!);
   }

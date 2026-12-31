@@ -3,6 +3,7 @@ import {
   AdditiveBlending, BoxGeometry, Group, MeshBasicNodeMaterial, MeshStandardNodeMaterial, Object3D, TetrahedronGeometry, Vector3,
 } from 'three/webgpu';
 import { upAt } from '../shared/up';
+import { distanceBetween } from '../shared/math';
 import { createInstanceBatch } from './instance-batch';
 import { aimRay } from './rays';
 
@@ -68,8 +69,7 @@ export function createParticles(rapier: typeof RAPIER, world: RAPIER.World) {
     wake(center: { x: number; y: number; z: number }, radius: number): void {
       for (const { items } of Object.values(pools)) {
         for (const particle of items) {
-          const { x, y, z } = particle.body.position;
-          if (!particle.isResting || Math.hypot(x - center.x, y - center.y, z - center.z) > radius) continue;
+          if (!particle.isResting || distanceBetween(particle.body.position, center) > radius) continue;
           particle.isResting = false;
           particle.velocity.set(0, 0, 0);
         }

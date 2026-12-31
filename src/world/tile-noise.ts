@@ -1,4 +1,5 @@
-import { mix } from '../shared/math';
+import { clamp, mix } from '../shared/math';
+import { mixBits } from './mix-bits';
 
 /** cells of the gradient noise across one tile: it repeats after so many of its shapes */
 export const NOISE_CELLS = 32;
@@ -17,10 +18,8 @@ const STRENGTH = 0.982;
 /** fixed random gradient of a corner of the grid, repeating with the tile */
 function gradient(x: number, y: number, z: number): (typeof GRADIENTS)[number] {
   const wrap = NOISE_CELLS - 1;
-  let h = Math.imul(x & wrap, 374761393) ^ Math.imul((y & wrap) + 1, 668265263) ^ Math.imul((z & wrap) + 2, 1442695041);
-  h = Math.imul(h ^ (h >>> 15), 2246822519);
-  h = Math.imul(h ^ (h >>> 13), 3266489917);
-  return GRADIENTS[(h ^ (h >>> 16)) & 15]!;
+  const h = Math.imul(x & wrap, 374761393) ^ Math.imul((y & wrap) + 1, 668265263) ^ Math.imul((z & wrap) + 2, 1442695041);
+  return GRADIENTS[mixBits(h) & 15]!;
 }
 
 const fade = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
@@ -53,7 +52,7 @@ export function buildTileNoise(): Uint8Array<ArrayBuffer> {
               ) * STRENGTH;
               const index = ((cz * TEXELS_PER_CELL + tz) * NOISE_TEXELS + cy * TEXELS_PER_CELL + ty) * NOISE_TEXELS
                 + cx * TEXELS_PER_CELL + tx;
-              data[index] = Math.round(Math.max(0, Math.min(1, value * 0.5 + 0.5)) * 255);
+              data[index] = Math.round(clamp(value * 0.5 + 0.5, 0, 1) * 255);
             }
           }
         }

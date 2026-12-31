@@ -241,8 +241,6 @@ src/
 │   └── vocabulary.ts
 ├── sun/
 │   ├── god-rays.ts
-│   ├── index.ts
-│   ├── sun-direction.ts
 │   ├── sun-disc.ts
 │   ├── sun-frame.ts
 │   ├── sun-on-screen.ts
@@ -287,6 +285,7 @@ src/
 │   ├── impacts.ts
 │   ├── instance-batch.ts
 │   ├── mark-cover.ts
+│   ├── mix-bits.ts
 │   ├── particles.ts
 │   ├── petrify.ts
 │   ├── plant-colliders.ts

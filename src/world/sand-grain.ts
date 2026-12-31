@@ -1,12 +1,12 @@
+import { mixBits } from './mix-bits';
+
 /** cells of the grain noise across one tile; every cell is a grain */
 export const GRAIN_SIZE = 256;
 
 /** Fixed random value per cell, repeating with the tile. */
 function cell(x: number, y: number): number {
-  let h = Math.imul(x & (GRAIN_SIZE - 1), 374761393) ^ Math.imul((y & (GRAIN_SIZE - 1)) + 1, 668265263);
-  h = Math.imul(h ^ (h >>> 15), 2246822519);
-  h = Math.imul(h ^ (h >>> 13), 3266489917);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  const h = Math.imul(x & (GRAIN_SIZE - 1), 374761393) ^ Math.imul((y & (GRAIN_SIZE - 1)) + 1, 668265263);
+  return mixBits(h) / 4294967295;
 }
 
 /** Tiling grain: red is the shade, green and blue the slope in x and y (0.5 is level). */
