@@ -18,6 +18,9 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 
 What is still open for us; not built yet. The order is not decided.
 
+### Player
+- Build the player anew
+
 ### Enemies
 - Integrate enemies into the game
 - The three sci-fi spiders: fighter, tank, harvestman

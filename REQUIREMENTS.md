@@ -73,6 +73,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 ## Plants: look
 
+- The plants are final.
 - Destructible plants from a node-based plant system: few, strange alien ones that fit the terrain.
 - The plants are alien ones of a science fiction planet, not earthly kinds.
 - Scattered, very large trees with large branches, like old withered olive trees; no leaves.
@@ -133,6 +134,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 
 ## Soldier and controls
 
+- The player is built anew later.
 - The soldier's outfit has combat boots, combat trousers and only a few details, with as few polygons as possible and no complicated spots; boots, trousers and details are one mesh.
 - The soldier's torso has nothing like suspenders, a device with a screen on the forearms, the jetpack as a light backpack and no magazines on the body model; the upper body is one mesh.
 - The jetpack backpack does not widen toward the top, and a status light sits near its top. The status light and the forearm screens glow; the status light shows the fuel of the jetpack.
