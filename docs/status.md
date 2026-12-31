@@ -20,6 +20,7 @@ What is still open for us; not built yet. The order is not decided.
 
 ### Planet
 - Anchor: compute the world relative to a point that moves with the player, with nothing visibly changed; before enemies and player are built, so they use it from the start
+- Map view on M: its own coarse globe, instead of the view from above that rebuilds the terrain
 
 ### Player
 - Build the player anew
