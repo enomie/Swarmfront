@@ -20,7 +20,7 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 What is still open for us; not built yet. The order is not decided.
 
 ### Planet
-- Anchor: compute the world relative to a point that moves with the player, with nothing visibly changed; before enemies and player are built, so they use it from the start
+- Anchor: compute the world relative to a point that moves with the player, with nothing visibly changed; before enemies and player are built, so they use it from the start; plan: [anchor.md](anchor.md)
 
 ### Player
 - Build the player anew
