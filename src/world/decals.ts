@@ -1,4 +1,4 @@
-import { fromAnchor } from '../shared/anchor';
+import { anchor, fromAnchor, onAnchorShift } from '../shared/anchor';
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Group, Mesh, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
 import { attribute, texture, uv } from 'three/tsl';
@@ -61,6 +61,14 @@ export function createDecals(
   mesh.visible = false;
   mesh.frustumCulled = false;
   root.add(mesh);
+  mesh.position.copy(anchor);
+  // marks stay for long, so they are written anew when the anchor moves
+  onAnchorShift((delta) => {
+    for (let c = 0; c < positions.count; c++) positions.setXYZ(c, positions.getX(c) - delta.x, positions.getY(c) - delta.y, positions.getZ(c) - delta.z);
+    mesh.position.copy(anchor);
+    positions.clearUpdateRanges();
+    positions.needsUpdate = true;
+  });
   const marks = Array.from({ length: pool }, (_, slot) => ({
     slot, isShown: false, age: 0, opacity: 0, color: new Color(), at: new Vector3(), normal: new Vector3(), size: 0, born: 0, isCut: false,
     /** corners of those it is drawn with, within its own stretch */
@@ -112,7 +120,7 @@ export function createDecals(
         point.addScaledVector(normal, -(hit ? hit.timeOfImpact : size * 0.5));
         settle(point);
         point.addScaledVector(normal, LIFT);
-        positions.setXYZ(first + j * side + i, point.x, point.y, point.z);
+        positions.setXYZ(first + j * side + i, point.x - mesh.position.x, point.y - mesh.position.y, point.z - mesh.position.z);
       }
     }
     // all of the grid at first; `lift` takes away what has no ground
@@ -131,7 +139,7 @@ export function createDecals(
   const lift = (mark: Mark): void => {
     const first = mark.slot * corners;
     const places = Array.from({ length: corners }, (_, c) =>
-      [positions.getX(first + c), positions.getY(first + c), positions.getZ(first + c)] as const);
+      [positions.getX(first + c) + mesh.position.x, positions.getY(first + c) + mesh.position.y, positions.getZ(first + c) + mesh.position.z] as const);
     const { indices: kept, lifted } = groundedMark(places, mark.triangles, isOnGround);
     // fades out towards what is gone
     for (const at of lifted) covers.setX(first + at, 0);

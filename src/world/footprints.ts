@@ -1,3 +1,4 @@
+import { anchor } from '../shared/anchor';
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import {
   DataTexture, Group, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, MeshStandardNodeMaterial,
@@ -124,6 +125,8 @@ export function createFootprints(
     return look;
   };
 
+  const placed = new Matrix4();
+
   return {
     root,
     /** any soldier: `position` is the middle of the body, `yaw` the direction the toes point */
@@ -156,7 +159,12 @@ export function createFootprints(
         if (mesh.count >= FOOTPRINT.drawn) continue;
         const { matrix, shade } = lookOf(print);
         mesh.setColorAt(mesh.count, shade);
-        mesh.setMatrixAt(mesh.count++, matrix);
+        mesh.position.copy(anchor);
+        const at = placed.copy(matrix).elements;
+        at[12]! -= anchor.x;
+        at[13]! -= anchor.y;
+        at[14]! -= anchor.z;
+        mesh.setMatrixAt(mesh.count++, placed);
       }
       for (const mesh of [soles.pressed, soles.flat]) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       soles.pressed.instanceMatrix.needsUpdate = soles.flat.instanceMatrix.needsUpdate = true;

@@ -1,3 +1,4 @@
+import { anchor } from '../shared/anchor';
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, type BufferGeometry, type Material, type Object3D } from 'three/webgpu';
 
 /** A batch of copies of one mesh, filled anew each frame and drawn in one draw call. */
@@ -26,6 +27,11 @@ export function createInstanceBatch<Name extends string = never>(
     /** adds a copy and returns its slot in the further values */
     add(body: Object3D): number {
       body.updateMatrix();
+      const at = body.matrix.elements;
+      at[12]! -= anchor.x;
+      at[13]! -= anchor.y;
+      at[14]! -= anchor.z;
+      mesh.position.copy(anchor);
       mesh.setMatrixAt(count, body.matrix);
       return count++;
     },

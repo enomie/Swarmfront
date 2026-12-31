@@ -1,3 +1,4 @@
+import { fromAnchor } from '../shared/anchor';
 import { Color, ConeGeometry, Group, Mesh, MeshBasicNodeMaterial, PointLight, Vector3 } from 'three/webgpu';
 import type { Audio } from '../audio/game-audio';
 import type { Dust } from '../world/dust';
@@ -9,6 +10,8 @@ const SMOKE = new Color(0x8d877f);
 
 /** Flying projectiles of the launcher, with engine sound, smoke trail and the light of the explosion. */
 export function createRocketView(dust: Dust, audio: Audio) {
+  /** `lookAt` takes a place as the scene has it, which counts from the anchor */
+  const aim = new Vector3();
   const root = new Group();
   const body = new ConeGeometry(0.08, 0.45, 10).rotateX(-Math.PI / 2);
   const paint = new MeshBasicNodeMaterial({ color: 0xffd27a });
@@ -30,7 +33,7 @@ export function createRocketView(dust: Dust, audio: Audio) {
       rocket.previous.copy(position);
       rocket.position.copy(position);
       rocket.unpuffed = 0;
-      rocket.mesh.lookAt(target);
+      rocket.mesh.lookAt(fromAnchor(target, aim));
       // the cone points to -z, `lookAt` turns +z towards the target
       rocket.mesh.rotateY(Math.PI);
       rocket.mesh.visible = true;
@@ -43,7 +46,7 @@ export function createRocketView(dust: Dust, audio: Audio) {
       rocket.previous.copy(rocket.position);
       rocket.position.copy(position);
       // the nose follows the arc; the cone points to -z, `lookAt` turns +z towards the target
-      rocket.mesh.lookAt(behind.copy(rocket.mesh.position).sub(direction));
+      rocket.mesh.lookAt(fromAnchor(behind.copy(rocket.mesh.position).sub(direction), aim));
     },
     exploded(index, point, normal) {
       const rocket = rockets[index]!;

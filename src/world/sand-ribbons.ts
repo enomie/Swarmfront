@@ -1,3 +1,4 @@
+import { anchor } from '../shared/anchor';
 import {
   BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicNodeMaterial, Vector3,
 } from 'three/webgpu';
@@ -118,7 +119,8 @@ export function createSandRibbons(groundBelow: GroundBelow) {
       const grown = Math.min(1, (ribbon.length - 2 + share) / (NODES - 1));
       for (let edge = 0; edge < 2; edge++) {
         const v = (r * NODES + i) * 2 + edge, to = edge ? half : -half;
-        positions.setXYZ(v, at.x + across.x * to, at.y + across.y * to, at.z + across.z * to);
+        const { x, y, z } = mesh.position;
+        positions.setXYZ(v, at.x - x + across.x * to, at.y - y + across.y * to, at.z - z + across.z * to);
         alphas.setX(v, taper * near * far * Math.max(0, grown));
         uvs.setXY(v, u, edge);
       }
@@ -128,6 +130,7 @@ export function createSandRibbons(groundBelow: GroundBelow) {
   return {
     mesh,
     update(seconds: number, eye: Vector3, up: Vector3, speed: number, opacity: number, daylight: number): void {
+      mesh.position.copy(anchor);
       strength.value = opacity;
       light.value = sandLight(daylight);
       for (let r = 0; r < COUNT; r++) {

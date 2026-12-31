@@ -32,6 +32,8 @@ export interface Atmosphere {
   fogNode: Node;
   backgroundNode: Node;
   starTurn: Matrix3;
+  /** centre of the planet; may be moved */
+  centre: Vector3;
   /** times the thickness of the haze; 1: as set */
   haze: { value: number };
   sunTintNode: ((height: Node) => Node) | null;

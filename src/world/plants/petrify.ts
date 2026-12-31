@@ -1,3 +1,4 @@
+import { planetPosition } from '../planet-position';
 import { Color, type MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { attribute, color, mix, positionWorld, vec3 } from 'three/tsl';
 import { BARKS } from '../../plants/render/bark';
@@ -8,7 +9,7 @@ export type RockColor = (at: typeof positionWorld) => Node<'vec3'>;
 /** wood that has turned to the stone around it: stems of plants take the look of the rock */
 export function petrify(materials: readonly MeshStandardNodeMaterial[], rock: RockColor): void {
   // with a touch of the sand around it
-  const stone = mix(rock(positionWorld), color(new Color(0xe2bd85)), 0.5);
+  const stone = mix(rock(planetPosition), color(new Color(0xe2bd85)), 0.5);
   for (const material of materials) {
     material.roughness = 0.95;
     // the darker the bark of a plant, the darker its stone

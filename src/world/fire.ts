@@ -1,3 +1,4 @@
+import { anchor } from '../shared/anchor';
 import {
   AdditiveBlending, Color, Group, IcosahedronGeometry, type MeshBasicNodeMaterial, Object3D, Vector3,
 } from 'three/webgpu';
@@ -158,7 +159,7 @@ export function createFire() {
         const { values } = flame.batch;
         const slot = flame.batch.add(body);
         values.look.setXYZ(slot, flame.progress, flame.seed, flame.detail);
-        values.center.setXYZ(slot, body.position.x, body.position.y, body.position.z);
+        values.center.setXYZ(slot, body.position.x - anchor.x, body.position.y - anchor.y, body.position.z - anchor.z);
       }
       for (const batch of batches) batch.show();
       for (const flash of flashes) {

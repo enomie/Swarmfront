@@ -14,13 +14,14 @@ The only place that says what is built, missing, proposed or open. Wishes: [REQU
 - Measurements against budgets and a repeatable benchmark ([performance.md](performance.md))
 - Toolbar, menu, two languages, view link
 - Map view of the whole planet
+- Drawing and physics relative to a moving anchor ([anchor.md](anchor.md))
 
 ## Roadmap
 
 What is still open for us; not built yet. The order is not decided.
 
 ### Planet
-- Anchor: compute the world relative to a point that moves with the player, with nothing visibly changed; before enemies and player are built, so they use it from the start; plan: [anchor.md](anchor.md)
+- Try a planet of Earth size and make the ground patterns exact there ([anchor.md](anchor.md#not-yet-done))
 
 ### Player
 - Build the player anew

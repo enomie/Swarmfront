@@ -1,3 +1,4 @@
+import { anchor } from '../shared/anchor';
 import {
   Color, DynamicDrawUsage, InstancedBufferAttribute, Sprite, SpriteNodeMaterial, Vector3, type Blending,
 } from 'three/webgpu';
@@ -27,7 +28,8 @@ export function createSpriteBatch(capacity: number, blending?: Blending) {
   return {
     sprite,
     add(at: Vector3, size: number, rotation: number, color: Color, opacity: number): void {
-      centers.setXYZ(count, at.x, at.y, at.z);
+      sprite.position.copy(anchor);
+      centers.setXYZ(count, at.x - anchor.x, at.y - anchor.y, at.z - anchor.z);
       tints.setXYZW(count, color.r, color.g, color.b, opacity);
       shapes.setXY(count, size, rotation);
       count++;

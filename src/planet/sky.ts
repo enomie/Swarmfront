@@ -1,3 +1,4 @@
+import { anchor, fromAnchor } from '../shared/anchor';
 import { Color, Scene, Vector3, type Node } from 'three/webgpu';
 import { cameraPosition, fog, normalize, positionWorld, vertexStage } from 'three/tsl';
 import type { Atmosphere } from '../clouds/vendor/atmosphere.js';
@@ -16,7 +17,7 @@ const NIGHT_LIGHT = 0.14;
  */
 export function createSky(scene: Scene, atmosphere: Atmosphere) {
   const reach = viewLimit(0);
-  const up = new Vector3();
+  const up = new Vector3(), seenFrom = new Vector3();
   /** how much of the day is left where the viewer is */
   let day = 1;
   scene.fogNode = HAZE_PER_VERTEX
@@ -43,7 +44,8 @@ export function createSky(scene: Scene, atmosphere: Atmosphere) {
     update(viewer: Vector3, timeOfDay: number): void {
       const height = Math.max(0, viewer.length() - PLANET_RADIUS - 40);
       up.copy(viewer).normalize();
-      skyLight.position.copy(up);
+      // its light comes from where it stands, as the scene sees it
+      skyLight.position.copy(anchor).add(up);
       sunDirection(timeOfDay, towardsSun);
       day = daylight(up, towardsSun);
       starTurn(timeOfDay, atmosphere.starTurn);
@@ -51,7 +53,7 @@ export function createSky(scene: Scene, atmosphere: Atmosphere) {
       const inSpace = Math.min(1, height / 600);
       sun.intensity = SUN_INTENSITY * (day + (1 - day) * inSpace);
       skyLight.intensity = SKY_LIGHT_INTENSITY * (NIGHT_LIGHT + (1 - NIGHT_LIGHT) * day);
-      atmosphere.update(viewer, day, reach * 0.3 + height * 6, reach * 0.95 + height * 20, towardsSun, morningShare(up, towardsSun));
+      atmosphere.update(fromAnchor(viewer, seenFrom), day, reach * 0.3 + height * 6, reach * 0.95 + height * 20, towardsSun, morningShare(up, towardsSun));
       sun.color.copy(sunColor).multiply(atmosphere.sunTint);
       skyLight.color.copy(skyColor).multiply(atmosphere.skyTint);
       sun.target.position.copy(viewer);

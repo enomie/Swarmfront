@@ -1,3 +1,4 @@
+import { planetPosition } from '../world/planet-position';
 import {
   Color, Data3DTexture, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, RedFormat,
   RepeatWrapping,
@@ -125,7 +126,7 @@ export const planetRock = (at: Node<'vec3'>): Node<'vec3'> => rockColor(at, at.l
 
 /** The terrain look of the game, with "up" pointing away from the centre of the planet. */
 export function createPlanetMaterial(): MeshStandardNodeMaterial {
-  const at = positionWorld;
+  const at = planetPosition;
   const radius = at.length();
   const up = at.normalize();
   const flat = sandShare(at, normalWorldGeometry.dot(up));
@@ -141,7 +142,7 @@ export function createPlanetMaterial(): MeshStandardNodeMaterial {
     .add(vec3(fromY.y.sub(0.5), 0, fromY.z.sub(0.5)).mul(share.y))
     .add(vec3(fromZ.y.sub(0.5), fromZ.z.sub(0.5), 0).mul(share.z));
 
-  const away = at.sub(cameraPosition).length();
+  const away = positionWorld.sub(cameraPosition).length();
   const near = smoothstep(RELIEF_FADE.start, RELIEF_FADE.end, away).oneMinus();
   const fineNear = smoothstep(FINE_FADE.start, FINE_FADE.end, away).oneMinus();
   const windLine = ({ direction, across, spacing, bendLength, bend }: (typeof LINES)[number]): Node<'vec3'> => {

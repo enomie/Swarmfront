@@ -1,3 +1,4 @@
+import { anchor, followAnchor, onAnchorShift } from '../shared/anchor';
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three/webgpu';
 import type { Audio } from '../audio/game-audio';
@@ -56,6 +57,20 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
   // no gravity of its own: down is different everywhere on a planet
   const physics = new RAPIER.World({ x: 0, y: 0, z: 0 });
   physics.timestep = TICK_SECONDS;
+  onAnchorShift((delta) => {
+    // everything the scene holds keeps its place on the planet, the scene as a whole moves
+    scene.position.copy(anchor).negate();
+    scene.updateMatrixWorld(true);
+    atmosphere.centre.copy(anchor).negate();
+    clouds.centre.copy(anchor).negate();
+    const shift = (body: RAPIER.RigidBody | RAPIER.Collider): void => {
+      const { x, y, z } = body.translation();
+      body.setTranslation({ x: x - delta.x, y: y - delta.y, z: z - delta.z }, false);
+    };
+    physics.forEachRigidBody(shift);
+    // those of a body go with it
+    physics.forEachCollider((collider) => void (collider.parent() ?? shift(collider)));
+  });
   const groundColliders = createGroundColliders(RAPIER, physics, streaming.root);
   const boulderColliders = createBoulderColliders(RAPIER, physics);
 
@@ -112,6 +127,8 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
     },
     /** first of a tick: the collisions around the soldier, and what the last new craters do */
     tick(walkerPosition: Vector3): void {
+      // first, so that all of this tick is placed from the same anchor
+      followAnchor(walkerPosition);
       const viewer = walkerPosition.toArray();
       // blasted ground is made solid block by block, and shown once all of it is
       const waiting = streaming.waiting;

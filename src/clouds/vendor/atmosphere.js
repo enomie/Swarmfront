@@ -141,6 +141,8 @@ export function createAtmosphere(options = {}) {
     fogNode: fog(colorToward(normalize(positionWorld.sub(cameraPosition))), amount(cameraPosition, positionWorld)),
     /** for `scene.backgroundNode` */
     backgroundNode: set.stars > 0 ? sky.add(starLight(normalWorldGeometry)) : sky,
+    /** centre of the planet; may be moved, for a game that draws relative to a moving point */
+    centre: centre.value,
     /** turns the stars: from world directions to those of the star field */
     starTurn: starTurn.value,
     /** `haze.value` thickens the air, for sky edge, ground and clouds alike */
@@ -150,7 +152,7 @@ export function createAtmosphere(options = {}) {
      * towards the sun and how much it is morning (0..1) where the viewer is
      */
     update(viewer, daylight, near, far, sun, isMorning = 0) {
-      const height = isFlat ? viewer.y : Math.hypot(viewer.x - set.centre[0], viewer.y - set.centre[1], viewer.z - set.centre[2]) - set.radius;
+      const height = isFlat ? viewer.y : viewer.distanceTo(centre.value) - set.radius;
       if (isFlat) up.value.set(0, 1, 0);
       else up.value.copy(viewer).sub(centre.value).normalize();
       day.value = daylight;

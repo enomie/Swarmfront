@@ -1,3 +1,4 @@
+import { fromAnchor } from '../shared/anchor';
 import { AdditiveBlending, BoxGeometry, Group, MeshBasicNodeMaterial, Object3D, Vector3 } from 'three/webgpu';
 import { createInstanceBatch } from '../world/instance-batch';
 import { ROUND_POOL, type Shots } from './shots';
@@ -8,6 +9,8 @@ const BLEND_DISTANCE = 8;
 
 /** The rounds in the air, drawn as tracers. */
 export function createShotView(shots: Pick<Shots, 'rounds'>) {
+  /** `lookAt` takes a place as the scene has it, which counts from the anchor */
+  const aim = new Vector3();
   const root = new Group();
   const geometry = new BoxGeometry(0.025, 0.025, 1);
   const material = new MeshBasicNodeMaterial({ color: 0xffe2a0, transparent: true, blending: AdditiveBlending });
@@ -29,7 +32,7 @@ export function createShotView(shots: Pick<Shots, 'rounds'>) {
         tail.copy(position).addScaledVector(direction, -behind - back)
           .addScaledVector(offset, Math.max(0, 1 - (travelled - behind) / BLEND_DISTANCE));
         tracer.position.copy(tail).lerp(head, 0.5);
-        tracer.lookAt(head);
+        tracer.lookAt(fromAnchor(head, aim));
         tracer.scale.z = tail.distanceTo(head);
         tracers.add(tracer);
       }

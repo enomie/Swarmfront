@@ -34,6 +34,8 @@ export declare const CLOUD_DEFAULTS: Required<CloudOptions>;
 export interface Clouds {
   mesh: Mesh;
   sunDirection: Vector3;
+  /** centre of the planet; may be moved */
+  centre: Vector3;
   sunColor: Color;
   skyColor: Color;
   strength: number;

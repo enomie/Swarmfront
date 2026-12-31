@@ -1,7 +1,8 @@
+import { Vector3 } from 'three';
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { aimRay } from '../world/rays';
-import { anchor, fromAnchor, toPlanet } from './anchor';
+import { anchor, followAnchor, fromAnchor, onAnchorShift, toPlanet } from './anchor';
 
 beforeAll(() => RAPIER.init());
 afterEach(() => void anchor.set(0, 0, 0));
@@ -11,6 +12,15 @@ describe('anchor', () => {
     anchor.set(6_371_000, -200, 5);
     const at = { x: 6_371_001.25, y: -198, z: 4.5 };
     expect(toPlanet(fromAnchor(at))).toMatchObject(at);
+  });
+
+  it('follows the viewer only once they are far away, and says how far it moved', () => {
+    const moves: number[] = [];
+    onAnchorShift((delta) => moves.push(delta.x));
+    followAnchor(new Vector3(400, 0, 0));
+    followAnchor(new Vector3(900.4, 0, 0));
+    expect(moves).toEqual([900]);
+    expect(anchor.x).toBe(900);
   });
 
   it('aims rays of planet places into the physics around the anchor', () => {

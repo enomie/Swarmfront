@@ -337,6 +337,8 @@ export function createClouds(renderer, options = {}) {
   return {
     /** add this to the scene */
     mesh,
+    /** centre of the planet; may be moved, for a game that draws relative to a moving point */
+    centre: centre.value,
     sunDirection: sunDirection.value,
     sunColor: sunColor.value,
     skyColor: skyColor.value,

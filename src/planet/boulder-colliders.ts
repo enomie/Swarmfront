@@ -31,7 +31,7 @@ export function createBoulderColliders(rapier: typeof RAPIER, world: RAPIER.Worl
       }
       for (const obstacle of wanted) {
         const { center, points } = obstacle;
-        const desc = rapier.ColliderDesc.convexHull(points.map((value, at) => value - center.getComponent(at % 3)));
+        const desc = rapier.ColliderDesc.convexHull(points);
         const place = fromAnchor(center);
         if (desc) colliders.set(world.createCollider(desc.setTranslation(place.x, place.y, place.z)), obstacle);
       }

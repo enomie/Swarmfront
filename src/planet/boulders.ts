@@ -1,5 +1,6 @@
+import { anchor } from '../shared/anchor';
 import {
-  BufferAttribute, Group, IcosahedronGeometry, InstancedMesh, Vector3, type BufferGeometry, type Material,
+  BufferAttribute, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Vector3, type BufferGeometry, type Material,
 } from 'three/webgpu';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SLICE_MS } from '../shared/config';
@@ -54,6 +55,7 @@ export function createBoulders(material: Material) {
   })) as Record<BoulderKind, InstancedMesh>;
 
   let obstacles: Obstacle[] = [];
+  const placedAt = new Matrix4();
   /** counts the changes of the obstacles */
   let version = 0;
   /** by cell */
@@ -69,7 +71,12 @@ export function createBoulders(material: Material) {
   const fill = (cell: Cell): void => {
     placed.set(cell.join(), boulderSpots(cell).filter((spot) => !isBlasted(spot, craters)).map((spot): Boulder => {
       if (spot.kind === 'rubble') return spot;
-      const shape = meshes[spot.kind].geometry.getAttribute('position').clone().applyMatrix4(spot.matrix);
+      // the corners count from the boulder's place, so they stay exact however far that is
+      const local = spot.matrix.clone();
+      local.elements[12]! -= spot.position.x;
+      local.elements[13]! -= spot.position.y;
+      local.elements[14]! -= spot.position.z;
+      const shape = meshes[spot.kind].geometry.getAttribute('position').clone().applyMatrix4(local);
       return { ...spot, obstacle: { center: spot.position, points: shape.array as Float32Array } };
     }));
   };
@@ -79,7 +86,12 @@ export function createBoulders(material: Material) {
     for (const { kind, matrix, obstacle } of placed.get(cell.join()) ?? []) {
       const mesh = meshes[kind];
       if (mesh.count >= CAPACITY) continue;
-      mesh.setMatrixAt(mesh.count++, matrix);
+      // relative to where the mesh stands, set when all are drawn anew
+      const at = placedAt.copy(matrix).elements;
+      at[12]! -= mesh.position.x;
+      at[13]! -= mesh.position.y;
+      at[14]! -= mesh.position.z;
+      mesh.setMatrixAt(mesh.count++, placedAt);
       if (obstacle) {
         obstacles.push(obstacle);
         version++;
@@ -103,7 +115,10 @@ export function createBoulders(material: Material) {
   const draw = (): void => {
     obstacles = [];
     version++;
-    for (const kind of BOULDER_KINDS) meshes[kind].count = 0;
+    for (const kind of BOULDER_KINDS) {
+      meshes[kind].count = 0;
+      meshes[kind].position.copy(anchor);
+    }
     send(() => wanted.forEach(append));
   };
 
