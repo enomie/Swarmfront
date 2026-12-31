@@ -18,12 +18,12 @@ export interface BenchmarkHost {
   input: Input;
   walker: { position: { x: number; y: number; z: number }; teleport: (x: number, y: number, z: number) => void; heading: (yaw: number) => number };
   clock: { timeOfDay: number };
-  isAbove: () => boolean;
+  isMapOn: () => boolean;
   setClouds: (isOn: boolean) => void;
 }
 
 /** A run of the benchmark in this game: the view, the load of the soldier and putting everything back. */
-export function createBenchmarkScene({ input, walker, clock, isAbove, setClouds }: BenchmarkHost) {
+export function createBenchmarkScene({ input, walker, clock, isMapOn, setClouds }: BenchmarkHost) {
   return ({ view, load, clouds = true }: BenchmarkOptions): Scene => {
     const before = { ...walker.position };
     const look = { yaw: walker.heading(input.look.yaw), pitch: input.look.pitch };
@@ -35,16 +35,16 @@ export function createBenchmarkScene({ input, walker, clock, isAbove, setClouds 
     const shown = parseViewLink(link);
     if (shown) applyView({ input, walker, clock }, shown);
     setClouds(clouds);
-    let wasAbove = false;
+    let wasMapOn = false;
 
     return {
       info: { view: link, load: load ?? 'none', clouds },
       begin: () => input.script(load === 'walk' || load === 'walkFire' ? ['KeyW'] : [], load === 'fire' || load === 'walkFire'),
       step(seconds) {
-        wasAbove ||= isAbove();
+        wasMapOn ||= isMapOn();
         if (load === 'walk' || load === 'walkFire') input.look.yaw += MEASURE.walkTurnRate * seconds;
       },
-      problems: () => (wasAbove ? ['the view from above was on'] : []),
+      problems: () => (wasMapOn ? ['the map view was on'] : []),
       end() {
         input.script();
         setClouds(true);

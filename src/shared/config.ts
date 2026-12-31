@@ -82,6 +82,29 @@ export const HAZE_PER_VERTEX = true;
 /** the clouds: a thin layer (heights over the planet) with soft rims; fewer looks and a smaller picture than the kit, for speed */
 export const CLOUD_LAYER = { base: 120, top: 160, softness: 0.8, steps: 32, resolution: 0.4 } as const;
 
+/**
+ * the map view: pixels and mesh cells along a side of the globe's cube, its ground colors (dark, light), heights
+ * of the camera as shares of the planet's radius
+ */
+export const MAP = {
+  sidePixels: 512,
+  segments: 64,
+  sand: [0xc08a58, 0xdfba82],
+  rock: [0x6e4a32, 0xa9774c],
+  /** size of the patches of lighter and darker ground, in meters */
+  toneSize: 400,
+  /** brightening per meter of ground height */
+  relief: 0.006,
+  cloudOpacity: 0.85,
+  nightLight: 0.12,
+  stars: 2.5,
+  near: 10,
+  opening: 2.4,
+  lowest: 0.05,
+  highest: 7,
+  zoomSpeed: 0.004,
+} as const;
+
 /** the storm: speeds in meters per second */
 export const WIND = {
   /** speed of the wind between gusts and at the height of one */

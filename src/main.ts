@@ -11,7 +11,7 @@ import { createPreparation } from './game/preparation';
 import { createPlanetWorld } from './game/planet-world';
 import { createSoldier } from './game/soldier';
 import { createStage } from './game/stage';
-import { createViewAbove } from './planet/controls';
+import { createMapView } from './map/map-view';
 import { MAX_TICKS, TICK_SECONDS } from './shared/config';
 import { meter } from './measure/vendor/meter';
 import { createTicker } from './shared/tick';
@@ -35,18 +35,18 @@ async function start(): Promise<void> {
   const { renderer, camera, present } = stage;
   watchDeviceLoss(renderer);
   const world = await createPlanetWorld(stage, ground, audio);
-  const above = createViewAbove(stage.canvas, ground.start);
-  stage.follow(above.camera);
-  const soldier = createSoldier(stage, world, ground, audio, () => above.isOn);
+  const map = createMapView(renderer, stage.canvas);
+  stage.follow(map.camera);
+  const soldier = createSoldier(stage, world, ground, audio, () => map.isOn);
   const { walker, input, arsenal } = soldier;
   const { streaming } = world;
   input.onPress((code) => {
-    if (code === 'KeyM') above.toggle();
+    if (code === 'KeyM') map.toggle(walker.position);
   });
   const measuring = meter.isOn ? createMeasuring(stage, input, {
     walker, clock: world.clock,
     isBuilt: () => world.prepared === 1,
-    isAbove: () => above.isOn,
+    isMapOn: () => map.isOn,
     setClouds: world.setClouds,
   }) : null;
   // lets the console and automated checks look at the game
@@ -67,7 +67,8 @@ async function start(): Promise<void> {
   const cover = document.createElement('div');
   cover.className = 'cover';
   document.body.prepend(cover);
-  const preparation = createPreparation([() => world.prepared, audio.prepared], () => {
+  const preparation = createPreparation([() => world.prepared, () => map.prepared, audio.prepared], () => {
+    map.warmUp();
     world.warmUp();
     soldier.warmUp();
   });
@@ -107,11 +108,11 @@ async function start(): Promise<void> {
     at = meter.start();
     world.update(played, camera.position);
     meter.stop('view.effects', at);
-    const view = above.isOn ? above.camera : camera;
-    if (above.isOn) above.update();
     at = meter.start();
-    // the clouds are drawn in here and measured apart as well
-    world.show(played, view, walker.position, above.isOn);
+    world.pass(played);
+    // the world is left as it is while the map is open; the clouds are drawn in here and measured apart as well
+    if (map.isOn) map.update(world.clock.timeOfDay);
+    else world.show(walker.position, played);
     meter.stop('view.world', at);
     if (!isReady && preparation.step(seconds)) {
       isReady = true;
@@ -126,9 +127,9 @@ async function start(): Promise<void> {
     const grading = import.meta.env.DEV && streaming.grading === 'fine' ? 'LOD fine' : '';
     at = meter.start();
     renderer.autoClear = true;
-    meter.pass('world', () => world.draw(view));
+    meter.pass('world', () => (map.isOn ? renderer.render(map.scene, map.camera) : world.draw()));
     renderer.autoClear = false;
-    if (!above.isOn) soldier.render();
+    if (!map.isOn) soldier.render();
     present();
     meter.stop('render', at);
     meter.stop('cpu', whole);

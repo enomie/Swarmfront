@@ -47,6 +47,6 @@
   "tip.lamp": "In Höhlen hilft die Lampe.",
   "key.right-button": "Rechte Taste",
   "action.aim": "Zielen, Raketen lenken",
-  "key.view-above": "M",
-  "action.view-above": "Ansicht von oben"
+  "key.map": "M",
+  "action.map": "Karte"
 }

@@ -127,6 +127,10 @@ src/
 │   ├── volume-off.svg
 │   ├── volume-on.svg
 │   └── x.svg
+├── map/
+│   ├── ground-map-worker.ts
+│   ├── ground-map.ts
+│   └── map-view.ts
 ├── measure/
 │   └── vendor/
 │       ├── benchmark.ts
@@ -148,7 +152,6 @@ src/
 │   ├── boulders.ts
 │   ├── cells.ts
 │   ├── concat-geometries.ts
-│   ├── controls.ts
 │   ├── daytime.ts
 │   ├── density.test.ts
 │   ├── density.ts

@@ -4,7 +4,7 @@ Numbers of movement, jetpack, landing and weapons: `src/shared/config.ts`. Walki
 
 ## Controls
 
-- WASD move, Space jump, Shift run, L lamp, M view from above (planet).
+- WASD move, Space jump, Shift run, L lamp, M map view.
 - 1, 2, 3 or mouse wheel: pistol, rifle, rocket launcher. R reloads. Right button aims.
 
 ## Movement

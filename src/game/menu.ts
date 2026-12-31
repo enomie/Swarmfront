@@ -13,7 +13,7 @@ export const MENU: MenuContent = {
       ['key.weapons', 'action.weapon'],
       ['key.reload', 'action.reload'],
       ['key.lamp', 'action.lamp'],
-      ['key.view-above', 'action.view-above'],
+      ['key.map', 'action.map'],
       ['key.escape', 'action.free-mouse'],
     ],
   }],

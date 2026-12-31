@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Vector3, type Camera } from 'three/webgpu';
+import { Vector3 } from 'three/webgpu';
 import type { Audio } from '../audio/game-audio';
 import { createAtmosphere } from '../clouds/vendor/atmosphere.js';
 import { createClouds } from '../clouds/vendor/clouds.js';
@@ -157,26 +157,28 @@ export async function createPlanetWorld({ renderer, scene, camera }: Stage, grou
       clouds.mesh.visible = isOn;
       clouds.strength = isOn ? 1 : 0;
     },
-    /** draws the world; the soldier's own view gets god rays */
-    draw(view: Camera): void {
+    /** draws the world; with god rays unless the planet hides the sun */
+    draw(): void {
       // behind the planet the sun casts no rays, wherever one looks
-      if (view === camera && !(isWarm && isSunSet(camera.position, sky.towardsSun))) {
+      if (!(isWarm && isSunSet(camera.position, sky.towardsSun))) {
         godRays.render();
         isWarm = true;
-      } else renderer.render(scene, view);
+      } else renderer.render(scene, camera);
     },
-    /** last of a frame: what is seen from `view`, and the ground built for it */
-    show(seconds: number, view: Camera, walkerPosition: Vector3, isAbove: boolean): void {
-      if (!isAbove) boulders.update(walkerPosition, streaming.progress === 1);
+    /** the time of day goes on, also while the map is open */
+    pass(seconds: number): void {
+      clock.timeOfDay = advanceTime(clock.timeOfDay, seconds, DAY_SECONDS);
+    },
+    /** last of a frame: what the soldier sees, and the ground built for it */
+    show(walkerPosition: Vector3, seconds: number): void {
+      boulders.update(walkerPosition, streaming.progress === 1);
       plantCells.update(walkerPosition, streaming.progress === 1 && boulders.isComplete, seconds);
       farPlants.update(walkerPosition);
-      boulders.root.visible = plants.root.visible = farPlants.root.visible = !isAbove;
-      clock.timeOfDay = advanceTime(clock.timeOfDay, seconds, DAY_SECONDS);
-      sky.update(view.position, clock.timeOfDay);
+      sky.update(camera.position, clock.timeOfDay);
       plants.lookFrom(walkerPosition, sky.towardsSun);
-      streaming.update(view.position.toArray(), view.getWorldDirection(looking).toArray());
+      streaming.update(camera.position.toArray(), camera.getWorldDirection(looking).toArray());
       clouds.sunDirection.copy(sky.towardsSun);
-      if (clouds.mesh.visible) meter.pass('clouds', () => clouds.render(view));
+      if (clouds.mesh.visible) meter.pass('clouds', () => clouds.render(camera));
     },
   };
 }

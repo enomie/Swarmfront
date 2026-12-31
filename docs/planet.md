@@ -30,6 +30,7 @@ Rates, the frame loop, budgets and measuring: [performance.md](performance.md).
 - `src/planet/blasted-density.ts`, `block-dents.ts`: craters in the density, holes and prints in the drawn blocks
 - `src/planet/material.ts`, `sky.ts`, `sky-light.ts`, `daytime.ts`: look, sky, how much sky a place sees, where the sun stands
 - `src/planet/ground-colliders.ts`, `boulder-colliders.ts`: ground and near boulders, solid for the physics
-- `src/planet/start-place.ts`, `controls.ts`: where one starts and which way is down, the view from above
+- `src/planet/start-place.ts`: where one starts
+- `src/map/`: the map view on M, a coarse globe of its own that leaves the built ground alone
 - `src/game/`, `src/main.ts`: the parts of the page; the soldier there is split into the rules of a tick and what a frame shows
 - `src/shared/up.ts`: tells weapons, effects, hud and sound which way is up

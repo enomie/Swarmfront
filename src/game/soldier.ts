@@ -29,10 +29,10 @@ import type { Stage } from './stage';
 /** The soldier of this screen: controls, body, weapons, and what only they see and feel. */
 export function createSoldier(
   { renderer, canvas, scene, camera, follow }: Stage, world: PlanetWorld, { start, yaw, link }: Ground,
-  audio: Audio, isAbove: () => boolean,
+  audio: Audio, isMapOn: () => boolean,
 ) {
   const { physics, sky, plants, dust, impacts, footprints, isHard } = world;
-  const input = createInput(canvas, () => !isAbove());
+  const input = createInput(canvas, () => !isMapOn());
   input.look.yaw = yaw;
   input.look.pitch = link?.pitch ?? -0.08;
   const walker = createWalker(RAPIER, physics, input, isHard, planetFooting(start));
@@ -72,7 +72,7 @@ export function createSoldier(
   }, audio);
   scene.add(storm.root);
   /** on their feet: not watching from above, not knocked down */
-  const canAct = (): boolean => !isAbove() && !walker.landing.isDown;
+  const canAct = (): boolean => !isMapOn() && !walker.landing.isDown;
   input.onPress((code) => {
     // switched off by its intensity: hiding a light would compile all shaders anew
     if (code === 'KeyL') isLampOn = !isLampOn;
@@ -107,7 +107,7 @@ export function createSoldier(
     /** the rules: walking, weapons and what flies */
     tick(seconds: number): void {
       let at = meter.start();
-      if (!isAbove()) walker.update(seconds);
+      if (!isMapOn()) walker.update(seconds);
       meter.stop('tick.walker', at);
 
       const fired = updateArsenal(arsenal, canAct() && input.isFiring(), seconds);
@@ -135,7 +135,7 @@ export function createSoldier(
     },
     /** what is seen and heard, `blend` of the way from the tick before to the latest one */
     frame(seconds: number, blend: number): void {
-      const isOnFoot = !isAbove();
+      const isOnFoot = !isMapOn();
       // timers are shown as far behind the latest tick as the places are
       const behind = (1 - blend) * TICK_SECONDS;
       const { landing } = walker;
