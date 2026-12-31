@@ -32,7 +32,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The planet has a radius of 7 km.
 - The world is computed relative to an anchor that moves along with the player, so the planet can become any size.
 - M shows a fast, very coarse map view of the whole planet with its clouds and the stars, quick to zoom; M again brings the soldier back unharmed.
-- This game is the base of planet2027: the anchor is built and proven here first, then copied over.
+- This game is the base of planet2027: it is copied over only once player, animals and enemies work here.
 - The planet of this game has no sea; a much larger planet with seas is its own project (planet2027).
 - The terrain has levels of detail: distant ground is coarser; far away it may be very coarse.
 - Near the ground the planet looks like the flat landscape, in the same detail.
