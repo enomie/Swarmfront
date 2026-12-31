@@ -60,10 +60,12 @@ function createJoin(members: readonly Mesh[], viewer: Position, sun: Vector3, ol
     buffers = createBuffers(corners, indexCount);
   }
   const { geometry, positions, indices } = buffers;
-  const [vx, vy, vz] = viewer;
+  // the vertices count from the viewer at the time of the join, where the caster will stand
+  const base = new Vector3(...viewer);
+  const offset = new Vector3();
   const sx = sun.x, sy = sun.y, sz = sun.z;
   const isInTube = (at: number): boolean => {
-    const x = positions[at * 3]! - vx, y = positions[at * 3 + 1]! - vy, z = positions[at * 3 + 2]! - vz;
+    const x = positions[at * 3]!, y = positions[at * 3 + 1]!, z = positions[at * 3 + 2]!;
     const along = x * sx + y * sy + z * sz;
     return along <= TOWARDS && along >= -AWAY && x * x + y * y + z * z - along * along <= WIDE * WIDE;
   };
@@ -71,6 +73,7 @@ function createJoin(members: readonly Mesh[], viewer: Position, sun: Vector3, ol
   let next = 0, vertex = 0, kept = 0;
 
   return {
+    base,
     buffers,
     stretches,
     get isDone(): boolean {
@@ -78,7 +81,9 @@ function createJoin(members: readonly Mesh[], viewer: Position, sun: Vector3, ol
     },
     step(): void {
       const source = sources[next]!;
-      positions.set(source.getAttribute('position').array, vertex * 3);
+      offset.copy(members[next]!.position).sub(base);
+      const corners = source.getAttribute('position').array;
+      for (let at = 0; at < corners.length; at++) positions[vertex * 3 + at] = corners[at]! + offset.getComponent(at % 3);
       const index = source.getIndex()!.array;
       const start = kept;
       for (let read = 0; read < index.length; read += 3) {
@@ -137,6 +142,7 @@ export function createGroundShadow(terrain: Object3D) {
 
   const show = (caster: Mesh, join: ReturnType<typeof createJoin>): void => {
     join.finish();
+    caster.position.copy(join.base);
     caster.geometry = join.buffers.geometry;
     caster.visible = join.stretches.size > 0;
   };

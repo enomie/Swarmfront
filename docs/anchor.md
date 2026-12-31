@@ -1,4 +1,4 @@
-# Anchor (plan, not built)
+# Anchor (partly built)
 
 Goal: the graphics card and the physics work near zero whatever the size of the planet; nothing visibly changes. Afterwards this game is the base that planet2027 is copied from.
 
@@ -10,7 +10,7 @@ Goal: the graphics card and the physics work near zero whatever the size of the 
 
 ## Steps
 
-The anchor stays at zero until the last step, so after each one the game is as before.
+The anchor stays at zero until the last step, so after each one the game is as before. Built: steps 1 to 3. Physics follows the anchor where colliders and rays are made; shifting those that already exist belongs to step 7.
 
 1. One module holds the anchor and converts between planet and anchor coordinates; tested.
 2. Physics: all calls go through it; a jump moves every collider and body (`src/player/walker.ts`, `src/weapon/flight.ts`, `src/world/`, the collider files in `src/planet/`).

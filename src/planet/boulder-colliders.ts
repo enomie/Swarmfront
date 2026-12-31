@@ -1,3 +1,4 @@
+import { fromAnchor } from '../shared/anchor';
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { SOLID_REACH } from '../shared/config';
 import { distanceBetween } from '../shared/math';
@@ -29,8 +30,10 @@ export function createBoulderColliders(rapier: typeof RAPIER, world: RAPIER.Worl
         colliders.delete(collider);
       }
       for (const obstacle of wanted) {
-        const desc = rapier.ColliderDesc.convexHull(obstacle.points);
-        if (desc) colliders.set(world.createCollider(desc), obstacle);
+        const { center, points } = obstacle;
+        const desc = rapier.ColliderDesc.convexHull(points.map((value, at) => value - center.getComponent(at % 3)));
+        const place = fromAnchor(center);
+        if (desc) colliders.set(world.createCollider(desc.setTranslation(place.x, place.y, place.z)), obstacle);
       }
     },
   };

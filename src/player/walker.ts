@@ -1,3 +1,4 @@
+import { fromAnchor } from '../shared/anchor';
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import type { VoiceEvent } from '../audio/vendor/kit/player-voice.js';
@@ -42,7 +43,7 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
   controller.enableSnapToGround(SNAP);
   const body = world.createRigidBody(rapier.RigidBodyDesc.kinematicPositionBased());
   const collider = world.createCollider(rapier.ColliderDesc.capsule(halfHeight, radius), body);
-  const position = new Vector3();
+  const position = new Vector3(), bodyAt = new Vector3();
   /** where the soldier was before the last update */
   const previous = new Vector3();
   const down = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
@@ -71,7 +72,7 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
   const teleport = (x: number, y: number, z: number): void => {
     position.set(x, y, z);
     previous.copy(position);
-    body.setTranslation(position, false);
+    body.setTranslation(fromAnchor(position, bodyAt), false);
     // the frame a place has on arrival, so a view link means the same every time
     footing.upAt(position, up);
     frame.setFromUnitVectors(Y_AXIS, up);
@@ -167,7 +168,7 @@ export function createWalker(rapier: typeof RAPIER, world: RAPIER.World, input: 
       // sliding down a slope is slower than free fall and must not count as one
       if (!isGrounded && fall < 0 && seconds > 0) fall = Math.max(fall, moved.y / seconds);
       speed = seconds > 0 ? Math.hypot(moved.x, moved.z) / seconds : 0;
-      body.setTranslation(position, false);
+      body.setTranslation(fromAnchor(position, bodyAt), false);
       if (footing.isLost(position)) appear(footing.respawn(position));
     },
   };

@@ -1,3 +1,4 @@
+import { fromAnchor } from '../shared/anchor';
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import type { BufferGeometry, Mesh, Object3D } from 'three';
 import { GROUND_PART_TRIANGLES, SOLID_REACH } from '../shared/config';
@@ -104,9 +105,10 @@ export function createGroundColliders(rapier: typeof RAPIER, world: RAPIER.World
   function buildPart(mesh: Mesh): void {
     let solid = solids.get(mesh);
     if (!solid) solids.set(mesh, (solid = { geometry: mesh.geometry, colliders: [], isComplete: false }));
-    // the vertices are already seen from the centre of the planet
+    // the vertices are seen from the corner of the block, where its mesh stands
     const { corners, indices } = partOf(solid.geometry, solid.colliders.length);
-    const collider = world.createCollider(rapier.ColliderDesc.trimesh(corners, indices));
+    const at = fromAnchor(mesh.position);
+    const collider = world.createCollider(rapier.ColliderDesc.trimesh(corners, indices).setTranslation(at.x, at.y, at.z));
     collider.setEnabled(false);
     solid.colliders.push(collider);
     solid.isComplete = solid.colliders.length * GROUND_PART_TRIANGLES * 3 >= solid.geometry.index!.count;

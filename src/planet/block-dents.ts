@@ -32,7 +32,7 @@ export function createBlockDents(terrain: Object3D, blasts: BlastLog, footprints
       normals: old.getAttribute('normal').array as Float32Array,
       indices: old.index!.array as Uint32Array,
       sky: old.getAttribute('sky')?.array as Float32Array | undefined,
-    });
+    }, mesh.position.toArray());
     mesh.geometry = toGeometry(state.press(dents));
     old.dispose();
   };

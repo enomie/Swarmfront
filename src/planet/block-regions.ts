@@ -10,9 +10,10 @@ const NEAR = 24;
 /** how far the viewer goes before the blocks are looked through again, in meters */
 const LOOK_AGAIN = 4;
 
-/** all terrain geometries in one; the vertices of all are already where they belong */
-function joinGeometries(members: readonly BufferGeometry[]): BufferGeometry {
-  const { positions, indices } = concatGeometries(members);
+/** the geometries of several blocks in one, seen from where the first of them stands */
+function joinGeometries(meshes: readonly Mesh[]): BufferGeometry {
+  const members = meshes.map((mesh) => mesh.geometry);
+  const { positions, indices } = concatGeometries(members, meshes.map((mesh) => mesh.position.clone().sub(meshes[0]!.position)));
   const normals = new Float32Array(positions.length);
   const sky = new Float32Array(positions.length / 3);
   let vertex = 0;
@@ -84,7 +85,8 @@ export function createBlockRegions(material: Material, terrain: Object3D) {
           if (!isApart && !isJoined) {
             isJoined = true;
             for (const { geometry } of members) geometry.addEventListener('dispose', look.markStale);
-            const mesh = new Mesh(joinGeometries(members.map(({ geometry }) => geometry)), material);
+            const mesh = new Mesh(joinGeometries(members), material);
+            mesh.position.copy(members[0]!.position);
             mesh.receiveShadow = true;
             root.add(mesh);
             regions.set(key, { mesh, signature });

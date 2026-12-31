@@ -1,3 +1,4 @@
+import { fromAnchor } from '../../shared/anchor';
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import { capsulePose, SQUASH, woodCapsules, type PlantOrgan } from '../../plants/core';
@@ -40,14 +41,14 @@ export function createPlantColliders(
       for (const { nodes } of woodOf(wreck)) {
         for (const capsule of woodCapsules(nodes, PLANT.solidRadius)) {
           const { center, rotation, halfLength, radius } = capsulePose(capsule);
-          const at = toWorld(center);
+          const at = fromAnchor(toWorld(center));
           colliders.push(add(rapier.ColliderDesc.capsule(halfLength, radius)
             .setTranslation(at.x, at.y, at.z).setRotation(spaceTurn.clone().multiply(new Quaternion().copy(rotation)))));
         }
       }
       if (!hasSolidFruits) return colliders;
       for (const organ of wreck.plant?.organs ?? []) {
-        const at = toWorld(organ.position);
+        const at = fromAnchor(toWorld(organ.position));
         colliders.push(add(fruitShape(organ).setTranslation(at.x, at.y, at.z)));
       }
       return colliders;

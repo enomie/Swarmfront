@@ -25,8 +25,9 @@ const SEARCH_PAD = 1;
  *
  * Keeps the refined mesh and its lookup, so a further dent costs only what lies around it.
  */
-export function createDenter(mesh: BlockMesh) {
-  const positions = Array.from(mesh.positions);
+export function createDenter(mesh: BlockMesh, origin: readonly [number, number, number] = [0, 0, 0]) {
+  // worked on as places of the planet, which dents are; the mesh counts from `origin`
+  const positions = Array.from(mesh.positions, (value, at) => value + origin[at % 3]!);
   const normals = Array.from(mesh.normals);
   const indices = Array.from(mesh.indices);
   const sky = mesh.sky && Array.from(mesh.sky);
@@ -182,6 +183,6 @@ export function createDenter(mesh: BlockMesh) {
 
   return (dents: readonly Dent[]): BlockMesh => {
     for (const dent of dents) press(dent);
-    return toMesh(positions, normals, indices, sky);
+    return toMesh(positions.map((value, at) => value - origin[at % 3]!), normals, indices, sky);
   };
 }

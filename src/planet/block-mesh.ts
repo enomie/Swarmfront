@@ -19,7 +19,7 @@ export interface Kept {
 export const buffersOf = (kept: Kept | undefined): ArrayBufferLike[] =>
   [kept?.samples, kept?.positions, kept?.sky].flatMap((part) => (part ? [part.buffer] : []));
 
-/** The mesh of a cube of `size` cells of `step` meters, starting at `origin`. */
+/** The mesh of a cube of `size` cells of `step` meters, starting at `origin`, its vertices seen from there. */
 export function meshBlock(
   origin: Position, size: number, density: Density, step = 1, isSettled = false,
   /** read if filled, and filled for the next time */
@@ -48,7 +48,8 @@ export function meshBlock(
 
   const { positions, normals, indices } = netSurface({
     samples, size: [width, width, width], stride: [1, width, width * width],
-    origin: [ox - PAD * step, oy - PAD * step, oz - PAD * step], step,
+    // the vertices count from `origin`, so they stay exact however far that is
+    origin: [-PAD * step, -PAD * step, -PAD * step], step,
     from: [PAD, PAD, PAD], to: [PAD + size, PAD + size, PAD + size],
   });
   return toMesh(positions, normals, indices);

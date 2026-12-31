@@ -76,6 +76,7 @@ export const TERMS = {
   listener: 'The ears in the 3D world: position and view direction of the camera.',
   planet: 'The round world of the game: the landscape wrapped around a centre. Not: globe.',
   mapView: 'The very coarse picture of the whole planet shown on M, with its own scene and camera. Not: view from above, minimap.',
+  anchor: 'The point of the planet that drawing and physics are computed from; the simulation keeps planet coordinates. Not: origin, pivot.',
   block: 'A cube of the planet, meshed as one unit.',
   step: 'Edge of a cell of a block in meters; coarser far away.',
   lodGrading: 'Which distances get which cell size: fine or coarse, switched to compare them.',

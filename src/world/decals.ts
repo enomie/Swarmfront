@@ -1,3 +1,4 @@
+import { fromAnchor } from '../shared/anchor';
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Group, Mesh, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
 import { attribute, texture, uv } from 'three/tsl';
@@ -122,8 +123,9 @@ export function createDecals(
   };
 
   const isOnGround = (x: number, y: number, z: number): boolean => {
-    const near = world.projectPoint({ x, y, z }, false, rapier.QueryFilterFlags.ONLY_FIXED);
-    return !!near && distanceBetween(near.point, { x, y, z }) <= GAP;
+    const at = fromAnchor({ x, y, z });
+    const near = world.projectPoint(at, false, rapier.QueryFilterFlags.ONLY_FIXED);
+    return !!near && distanceBetween(near.point, at) <= GAP;
   };
   /** takes away what of a mark hangs in the air, and the mark itself once nothing is left */
   const lift = (mark: Mark): void => {

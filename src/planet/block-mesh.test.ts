@@ -10,7 +10,7 @@ describe('meshBlock', () => {
     const edges = new Map<string, number>();
     for (const x of [-8, 0]) for (const y of [-8, 0]) for (const z of [-8, 0]) {
       const { positions, indices } = meshBlock([x, y, z], 8, ball);
-      const key = (v: number): string => [0, 1, 2].map((a) => positions[v * 3 + a]!.toFixed(3)).join();
+      const key = (v: number): string => [x, y, z].map((low, a) => (positions[v * 3 + a]! + low).toFixed(3)).join();
       for (let t = 0; t < indices.length; t += 3) {
         for (let e = 0; e < 3; e++) {
           const from = key(indices[t + e]!), to = key(indices[t + ((e + 1) % 3)]!);

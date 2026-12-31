@@ -31,8 +31,8 @@ export function createSkyLight(craters: readonly Crater[], near: readonly [numbe
 type Look = ReturnType<typeof createSkyLight>;
 
 /** a vertex within its block, to 1/64 m, as one number */
-const placeKey = (positions: Float32Array, at: number, origin: readonly [number, number, number]): number =>
-  origin.reduce((key, low, axis) => key * 16384 + Math.round((positions[at + axis]! - low) * 64) + 4096, 0);
+const placeKey = (positions: Float32Array, at: number): number =>
+  [0, 1, 2].reduce((key, axis) => key * 16384 + Math.round(positions[at + axis]! * 64) + 4096, 0);
 
 /**
  * The sky every vertex sees. Where a vertex was there before and no new crater is in the reach of its rays, what it
@@ -45,14 +45,15 @@ export function bakeSky(
 ): Float32Array {
   const known = new Map<number, number>();
   if (before) {
-    for (let v = 0; v < before.sky.length; v++) known.set(placeKey(before.positions, v * 3, origin), before.sky[v]!);
+    for (let v = 0; v < before.sky.length; v++) known.set(placeKey(before.positions, v * 3), before.sky[v]!);
   }
   const sky = new Float32Array(p.length / 3);
   for (let v = 0; v < sky.length; v++) {
-    const x = p[v * 3]!, y = p[v * 3 + 1]!, z = p[v * 3 + 2]!;
+    // the vertices count from `origin`
+    const x = p[v * 3]! + origin[0], y = p[v * 3 + 1]! + origin[1], z = p[v * 3 + 2]! + origin[2];
     const here = { x, y, z };
     const isChanged = fresh.some((crater) => distanceBetween(here, crater) < crater.radius + BLAST.craterRoughness + SKY_REACH);
-    const old = isChanged ? undefined : known.get(placeKey(p, v * 3, origin));
+    const old = isChanged ? undefined : known.get(placeKey(p, v * 3));
     sky[v] = old ?? seen(x, y, z, n[v * 3]!, n[v * 3 + 1]!, n[v * 3 + 2]!);
   }
   return sky;

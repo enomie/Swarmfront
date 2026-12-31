@@ -86,6 +86,7 @@ export function createStreaming(material: Material, blasts: BlastLog) {
   const createMesh = (data: BlockMesh, block: Block): Mesh | null => {
     if (data.indices.length === 0) return null;
     const mesh = new Mesh(toGeometry(data), material);
+    mesh.position.fromArray(block.origin);
     // its shadow is cast by the ground shadow, together with that of the others
     mesh.receiveShadow = true;
     mesh.userData.block = block;
