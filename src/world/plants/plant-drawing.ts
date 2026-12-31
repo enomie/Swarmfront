@@ -1,6 +1,6 @@
 import type { Group, Vector3 } from 'three/webgpu';
-import type { PlantOrgan } from '../plants/core';
-import type { FieldPlant, PlantMesh } from '../plants/render/plant-field';
+import type { PlantOrgan } from '../../plants/core';
+import type { FieldPlant, PlantMesh } from '../../plants/render/plant-field';
 import { groupedFieldSteps, type Viewpoint } from './plant-field-groups';
 import { fieldPlant } from './plant-forms';
 import type { Patch } from './plant-tree';

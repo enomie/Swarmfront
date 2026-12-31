@@ -2,7 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import { GUIDE_TURN_RATE, WEAPONS } from '../shared/config';
 import type { Impacts } from '../world/impacts';
-import type { Plants } from '../world/plants';
+import type { Plants } from '../world/plants/plants';
 import { steer } from './ballistics';
 import { createFlight } from './flight';
 import { createSight } from '../world/rays';

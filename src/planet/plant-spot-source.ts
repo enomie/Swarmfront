@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { meter } from '../measure/vendor/meter';
-import type { PlantSpot } from '../world/plant-spot';
-import type { PlantSpeciesName } from '../world/plant-species';
+import type { PlantSpot } from '../world/plants/plant-spot';
+import type { PlantSpeciesName } from '../world/plants/plant-species';
 import type { Cell } from './cells';
 import type { FoundCell } from './plant-worker';
 

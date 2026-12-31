@@ -1,11 +1,11 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Group, Quaternion, Vector3, type Mesh, type MeshStandardNodeMaterial } from 'three/webgpu';
-import { movePlant, organCenter, organsWithin, removeOrgans, turnPlant, type GrownPlant, type PlantOrgan } from '../plants/core';
-import { createPlantField, stemMaterials, type FieldPlant } from '../plants/render/plant-field';
-import { createSplinters } from '../plants/render/splinters';
-import { FALL_GRAVITY, PLANT } from '../shared/config';
-import { upAt, Y_AXIS } from '../shared/up';
-import type { Crater } from '../terrain/blasts';
+import { movePlant, organCenter, organsWithin, removeOrgans, turnPlant, type GrownPlant, type PlantOrgan } from '../../plants/core';
+import { createPlantField, stemMaterials, type FieldPlant } from '../../plants/render/plant-field';
+import { createSplinters } from '../../plants/render/splinters';
+import { FALL_GRAVITY, PLANT } from '../../shared/config';
+import { upAt, Y_AXIS } from '../../shared/up';
+import type { Crater } from '../../terrain/blasts';
 import { petrify, type RockColor } from './petrify';
 import { createPlantColliders } from './plant-colliders';
 import { blastWreck, clearPieces, createWreck, fellWreck, strikeWreck, type LyingPiece, type Wreck } from './plant-damage';
@@ -14,12 +14,12 @@ import { createPlantFruits } from './plant-fruits';
 import { createPlantSpace } from './plant-space';
 import type { PlantSpot } from './plant-spot';
 import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpecies } from './plant-species';
-import { createGroundCast } from './rays';
+import { createGroundCast } from '../rays';
 import { createPlantDrawing } from './plant-drawing';
 import { createPlantFalls } from './plant-falls';
 import { firstHit, FRUIT_REACH } from './plant-hit';
 import type { Patch, Tree } from './plant-tree';
-import { distanceBetween } from '../shared/math';
+import { distanceBetween } from '../../shared/math';
 
 /** seconds a plant without ground waits, until the crater is in the collision it falls onto */
 const UNDERMINED = 0.7;

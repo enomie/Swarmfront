@@ -1,7 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three/webgpu';
-import { capsulePose, SQUASH, woodCapsules, type PlantOrgan } from '../plants/core';
-import { PLANT } from '../shared/config';
+import { capsulePose, SQUASH, woodCapsules, type PlantOrgan } from '../../plants/core';
+import { PLANT } from '../../shared/config';
 import { woodOf, type Wreck } from './plant-damage';
 
 const UP = new Vector3(0, 1, 0);

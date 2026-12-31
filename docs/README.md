@@ -25,7 +25,7 @@ Start here. Each piece of information has one home; other documents point to it 
 |---|---|---|
 | Planet, sky, clouds | [planet.md](planet.md) | `src/planet/`, `src/game/planet-world.ts` |
 | Terrain, caves, craters, rocks | [terrain.md](terrain.md) | `src/terrain/`, `src/planet/density.ts` |
-| Plants | [plants.md](plants.md) | `src/world/plant-species.ts`, `src/world/plants.ts` |
+| Plants | [plants.md](plants.md) | `src/world/plants/plant-species.ts`, `src/world/plants/plants.ts` |
 | Weapons | [soldier.md](soldier.md) | `src/weapon/`, `src/shared/config.ts` |
 | Effects | [effects.md](effects.md) | `src/world/impacts.ts`, `src/world/fire.ts` |
 | Storm and wind | [effects.md](effects.md#storm) | `src/game/storm.ts`, `src/world/wind.ts` |

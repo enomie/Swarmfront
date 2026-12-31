@@ -1,4 +1,4 @@
-import { PLANT_PRESETS, type PlantDefinition, type PlantSettings, type PlantShape } from '../plants/core';
+import { PLANT_PRESETS, type PlantDefinition, type PlantSettings, type PlantShape } from '../../plants/core';
 
 /** a kind of plant of this world */
 export interface PlantSpecies {

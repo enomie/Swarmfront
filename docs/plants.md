@@ -1,6 +1,6 @@
 # Plants
 
-Kinds, shapes, colors and how many shots a fruit takes: `src/world/plant-species.ts`. Numbers for placing, solidity and damage: `PLANT` in `src/shared/config.ts`. The plant system itself: `src/plants/`.
+Kinds, shapes, colors and how many shots a fruit takes: `src/world/plants/plant-species.ts`. Numbers for placing, solidity and damage: `PLANT` in `src/shared/config.ts`. The plant system itself: `src/plants/`.
 
 ## Kinds
 
@@ -21,5 +21,5 @@ Near plants stand in full; farther ones are flat pictures (`PLANT_FAR` in `src/s
 
 ## Files
 
-- `src/world/plants.ts`: grown plants, hits, falling; `plant-damage.ts`: what is left of a damaged plant; `plant-colliders.ts`: what is solid
+- `src/world/plants/plants.ts`: grown plants, hits, falling; `plant-damage.ts`: what is left of a damaged plant; `plant-colliders.ts`: what is solid
 - `src/planet/plant-spots.ts`, `plant-worker.ts`, `plant-spot-source.ts`: where plants grow; `plant-cells.ts`: which stand in full; `far-plants.ts`: the pictures

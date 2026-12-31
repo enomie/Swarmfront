@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { PLANT } from '../shared/config';
-import type { PlantSpot } from '../world/plant-spot';
-import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from '../world/plant-species';
+import type { PlantSpot } from '../world/plants/plant-spot';
+import { PLANT_SPECIES, PLANT_SPECIES_NAMES, type PlantSpeciesName } from '../world/plants/plant-species';
 import { diceOf, type Cell } from './cells';
 import { surfacePlace } from './surface-place';
 

@@ -1,5 +1,5 @@
 import { Box3, Group, InstancedMesh, Mesh, Sphere, Vector3 } from 'three/webgpu';
-import { plantFieldSteps, type FieldPlant, type PlantMesh } from '../plants/render/plant-field';
+import { plantFieldSteps, type FieldPlant, type PlantMesh } from '../../plants/render/plant-field';
 
 /** where the plants are looked at from and where the sun stands, both in plant space */
 export interface Viewpoint {

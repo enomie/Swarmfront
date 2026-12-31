@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { SLICE_MS, SOLID_REACH } from '../shared/config';
 import type { Crater } from '../terrain/blasts';
-import type { Plants } from '../world/plants';
+import type { Plants } from '../world/plants/plants';
 import { createCellsNearby, type Cell } from './cells';
 import { PLANET_RADIUS } from './density';
 import type { PlantSpotSource } from './plant-spot-source';

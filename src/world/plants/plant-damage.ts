@@ -1,5 +1,5 @@
 import type { Vector3 } from 'three/webgpu';
-import { blastPlant, breakPlant, damagePlant, type GrownPlant } from '../plants/core';
+import { blastPlant, breakPlant, damagePlant, type GrownPlant } from '../../plants/core';
 
 /** a broken piece that lies on the ground */
 export interface LyingPiece {

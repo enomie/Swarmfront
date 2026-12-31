@@ -1,7 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three/webgpu';
 import { upAt } from '../shared/up';
-import type { Plants } from '../world/plants';
+import type { Plants } from '../world/plants/plants';
 import { aimRay } from '../world/rays';
 import { advance } from './ballistics';
 

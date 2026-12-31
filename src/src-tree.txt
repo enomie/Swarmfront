@@ -271,6 +271,22 @@ src/
 │   ├── shots.test.ts
 │   └── shots.ts
 ├── world/
+│   ├── plants/
+│   │   ├── petrify.ts
+│   │   ├── plant-colliders.ts
+│   │   ├── plant-damage.ts
+│   │   ├── plant-drawing.ts
+│   │   ├── plant-falls.ts
+│   │   ├── plant-field-groups.ts
+│   │   ├── plant-forms.ts
+│   │   ├── plant-fruits.ts
+│   │   ├── plant-hit.ts
+│   │   ├── plant-space.ts
+│   │   ├── plant-species.ts
+│   │   ├── plant-spot.ts
+│   │   ├── plant-tree.ts
+│   │   ├── plants.test.ts
+│   │   └── plants.ts
 │   ├── boulder-shapes.ts
 │   ├── crater-cover.ts
 │   ├── decals.ts
@@ -287,21 +303,6 @@ src/
 │   ├── mark-cover.ts
 │   ├── mix-bits.ts
 │   ├── particles.ts
-│   ├── petrify.ts
-│   ├── plant-colliders.ts
-│   ├── plant-damage.ts
-│   ├── plant-drawing.ts
-│   ├── plant-falls.ts
-│   ├── plant-field-groups.ts
-│   ├── plant-forms.ts
-│   ├── plant-fruits.ts
-│   ├── plant-hit.ts
-│   ├── plant-space.ts
-│   ├── plant-species.ts
-│   ├── plant-spot.ts
-│   ├── plant-tree.ts
-│   ├── plants.test.ts
-│   ├── plants.ts
 │   ├── random-offset.ts
 │   ├── rays.ts
 │   ├── sand-drift.ts

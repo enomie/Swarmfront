@@ -1,5 +1,5 @@
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
-import { upAt, Y_AXIS } from '../shared/up';
+import { upAt, Y_AXIS } from '../../shared/up';
 
 type Point = { x: number; y: number; z: number };
 

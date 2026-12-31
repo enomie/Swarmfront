@@ -2,7 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Color, Quaternion, Vector3 } from 'three/webgpu';
 import type { WeaponSpec } from '../shared/config';
 import type { Impacts } from '../world/impacts';
-import type { Plants } from '../world/plants';
+import type { Plants } from '../world/plants/plants';
 import { createFlight } from './flight';
 
 /** enough for all rounds that are in the air at once */

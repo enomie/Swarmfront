@@ -26,7 +26,7 @@ import { createDust } from '../world/dust';
 import { createFootprintLog } from '../world/footprint-log';
 import { createFootprints } from '../world/footprints';
 import { createImpacts } from '../world/impacts';
-import { createPlants } from '../world/plants';
+import { createPlants } from '../world/plants/plants';
 import { clamp } from '../shared/math';
 import type { Ground } from './ground';
 import { revealAll } from './reveal';
