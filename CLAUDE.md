@@ -2,6 +2,8 @@
 
 Full guidelines: https://github.com/enomie/General-Project-Guidelines (README.md). Short version below.
 
+- **Anchor.** Before placing anything in the world (mesh, buffer, collider, ray, shader pattern), follow [docs/anchor-guideline.md](docs/anchor-guideline.md).
+
 ## Before every task
 - **Requirements.** Read `REQUIREMENTS.md` first. When I say how something should be, record it there right away and tell me in one line. Only my wishes (your ideas after I agree); replace outdated entries, ask on contradictions; no values unless the value is the requirement.
 - **Clarify before building.** No guesswork, no building without a coherent concept. Think it through first; if you find the likely answer yourself, confirm it ("Do you mean this: …?"). Ask when still unclear or hard to undo; decide trivia yourself and state the assumption. For bigger tasks, summarize the plan and wait for an OK.

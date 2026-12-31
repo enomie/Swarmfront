@@ -1,6 +1,6 @@
 # Anchor
 
-The graphics card and the physics have numbers too coarse far from zero, so both work relative to the anchor, a point near the soldier. This game is the base planet2027 is copied from.
+The graphics card and the physics have numbers too coarse far from zero, so both work relative to the anchor, a point near the soldier. This game is the base planet2027 is copied from. Rules for any project: [anchor-guideline.md](anchor-guideline.md).
 
 ## How it works
 
@@ -11,8 +11,6 @@ The graphics card and the physics have numbers too coarse far from zero, so both
 - Colliders and rays are placed relative to it; a jump shifts what already exists (`src/game/planet-world.ts`).
 - The ground patterns add the anchor back (`src/world/planet-position.ts`).
 - Sky and clouds move their centre with it (cloud kit).
-
-New things follow the same rules: what is placed in the scene needs nothing, a buffer of places or a physics call converts.
 
 ## Not yet done
 

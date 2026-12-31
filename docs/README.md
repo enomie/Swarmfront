@@ -10,6 +10,7 @@ Start here. Each piece of information has one home; other documents point to it 
 | [CLAUDE.md](../CLAUDE.md) | rules for working in this repository | before every task | a rule changes |
 | [status.md](status.md) | what is built, missing, proposed or open | you want to know the state or what to do next | something is built, proposed or decided |
 | [decisions.md](decisions.md) | why it is this way and what was rejected | before changing an approach | a decision is made or replaced |
+| [anchor-guideline.md](anchor-guideline.md) | rules for placing things relative to the anchor | anchor, buffers, colliders | the rules change |
 | [anchor.md](anchor.md) | the world computed relative to a moving point | anchor, precision | that changes |
 | [planet.md](planet.md) | the world: detail levels, sky, clouds | planet, sky, streaming | that changes |
 | [performance.md](performance.md) | rates, the frame loop, budgets, how to measure | adding a system, anything about speed | rates, budgets or measuring change |
