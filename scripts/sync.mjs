@@ -5,16 +5,16 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-/** by kit: the variable that names another repo, and what its sync script exports */
+/** by kit: the variable that names another repo, what its sync script exports, the repo and the folder in it */
 const KITS = {
-  audio: ['AUDIO_HUB', 'syncAudio'],
-  clouds: ['CLOUD_HUB', 'syncClouds'],
-  measure: ['MEASURE_HUB', 'syncMeasure'],
+  audio: ['AUDIO_HUB', 'syncAudio', 'general-projects-informations', 'audio'],
+  clouds: ['CLOUD_HUB', 'syncClouds', 'general-projects-informations', 'clouds'],
+  measure: ['MEASURE_HUB', 'syncMeasure', 'ENGINE2027', 'modules/measure'],
 };
 
 const kit = process.argv[2];
 if (!Object.hasOwn(KITS, kit)) throw new Error(`Which kit? One of: ${Object.keys(KITS).join(', ')}`);
-const [variable, name] = KITS[kit];
-const hub = process.env[variable] ?? join(homedir(), 'MyBrew', 'general-projects-informations');
-const script = await import(pathToFileURL(join(hub, kit, 'sync.mjs')).href);
+const [variable, name, repo, folder] = KITS[kit];
+const hub = process.env[variable] ?? join(homedir(), 'MyBrew', repo);
+const script = await import(pathToFileURL(join(hub, folder, 'sync.mjs')).href);
 script[name](resolve(dirname(fileURLToPath(import.meta.url)), '..'));

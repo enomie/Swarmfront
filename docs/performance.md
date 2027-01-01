@@ -56,7 +56,7 @@ Measuring is on while developing and, in a built page, with `?perf` before the `
 
 1. `npm run build`, then `npm run preview` (it uses the port of the developing server, so stop that one first), and open the address it prints with `?perf`.
 2. Keep the page visible and in front, the window at a fixed size. Let the world build.
-3. Watch the display (key P hides it, and then nothing is measured). Red rows exceed their budget.
+3. Watch the display (key F8 hides it, and then nothing is measured; drag it to move it, a double click puts it back). Red rows exceed their budget.
 4. In the console run `await debug.benchmark()`. Options: `seconds`, `view` (a view link), `load` (`walk`, `fire`, `walkFire`), `clouds: false`. See `src/game/benchmark.ts` for what this game does in a run.
 5. Use the report only if `isTrustworthy` is true. Compare like with like: same view, load, window size and machine. Repeat once; if two runs differ much, find out why first.
 
