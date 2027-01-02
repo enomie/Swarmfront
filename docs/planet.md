@@ -6,7 +6,7 @@ The world of the game: the landscape with its caves wrapped into a round planet.
 
 The planet is built from cubic blocks around the viewer. A block has the same number of cells whatever its size, so far ground has larger cells.
 
-- Which distance gets which cell size is a grading; gradings, sight distance and radius are set in `src/shared/config.ts` and `src/planet/density.ts`. While developing, the K key switches between the gradings.
+- Which distance gets which cell size is a grading; gradings, sight distance and radius are set in `src/shared/config.ts` and `src/planet/density.ts`. While developing, the K key switches between the gradings. The coarsest cell size in `src/planet/blocks.ts` has to grow with the radius: its blocks must reach round the whole planet.
 - The coarsest cells show only the plain ground, without rock layers and caves. Far blocks have no cave light.
 - Craters appear in the finer blocks, pressed footprints only in the finest.
 - Skirts hide the gaps between cell sizes.
