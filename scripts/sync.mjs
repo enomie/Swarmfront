@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 /** by kit: the variable that names another repo, what its sync script exports, the repo and the folder in it */
 const KITS = {
   audio: ['AUDIO_HUB', 'syncAudio', 'general-projects-informations', 'audio'],
-  clouds: ['CLOUD_HUB', 'syncClouds', 'general-projects-informations', 'clouds'],
+  clouds: ['CLOUD_HUB', 'syncClouds', 'ENGINE2027', 'modules/sky'],
   measure: ['MEASURE_HUB', 'syncMeasure', 'ENGINE2027', 'modules/measure'],
 };
 

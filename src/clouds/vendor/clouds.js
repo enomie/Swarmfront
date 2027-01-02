@@ -1,5 +1,6 @@
 // Volumetric clouds for Three.js WebGPU games, on a round planet or over a flat world: marched at half resolution,
 // a quarter of its pixels each frame, the rest taken over from the frames before, and laid over the scene by a mesh whose depth is where the view enters the layer (or behind all, see `isGroundBelow`), so ground in front hides them.
+import { colorOf } from './colors.js';
 import {
   BackSide, Color, CustomBlending, HalfFloatType, IcosahedronGeometry, Matrix4, Mesh, NodeMaterial,
   OneFactor, OneMinusSrcAlphaFactor, QuadMesh, RenderTarget, Vector2, Vector3,
@@ -45,10 +46,10 @@ export const CLOUD_DEFAULTS = {
   steps: 48,
   /** share of the screen resolution the march runs at */
   resolution: 0.5,
-  sunColor: 0xfff1dc,
-  skyColor: 0x8fa7c4,
+  sunColor: colorOf('beige-sunshine'),
+  skyColor: colorOf('blue-haze'),
   /** what lies below lights the undersides in this colour, this strongly (0..1) */
-  groundColor: 0xd9b48a,
+  groundColor: colorOf('beige-haze'),
   groundTint: 0.75,
   /** from `createAtmosphere`: the clouds then fade into the same air as the ground */
   atmosphere: null,

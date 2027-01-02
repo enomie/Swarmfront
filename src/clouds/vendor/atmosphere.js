@@ -1,5 +1,6 @@
 // One air for sky, ground and clouds: what fades takes exactly the colour of the sky behind it. The haze thins with
 // height (integrated exactly along the ray); near the ground the edge of the loaded world is hidden as well.
+import { colorOf } from './colors.js';
 import { Color, Matrix3, Vector3 } from 'three/webgpu';
 import {
   abs, cameraPosition, Fn, If, color, dot, exp, float, floor, fog, length, max, mix, mx_cell_noise_float, normalWorldGeometry,
@@ -18,11 +19,11 @@ export const ATMOSPHERE_DEFAULTS = {
   edgeHeights: [60, 110],
   /** viewer height from which the sky is that of space */
   spaceHeight: 600,
-  horizonColor: 0xd9b48a,
-  zenithColor: 0x8fa7c4,
-  nightHorizonColor: 0x0d1020,
-  nightZenithColor: 0x05070f,
-  spaceColor: 0x07080d,
+  horizonColor: colorOf('beige-haze'),
+  zenithColor: colorOf('blue-haze'),
+  nightHorizonColor: colorOf('blue-night'),
+  nightZenithColor: colorOf('blue-midnight'),
+  spaceColor: colorOf('gray-space'),
   /** brightness of the stars seen at night and from space; 0: none */
   stars: 0,
   /**
