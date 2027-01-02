@@ -30,6 +30,7 @@ One requirement per line, grouped by topic. Replace outdated lines, do not appen
 - The clouds are built so that any other Three.js WebGPU game can integrate them.
 - One atmosphere for sky, landscape and clouds: they look like one picture, the clouds do not stand on top of the haze.
 - The planet has a radius of 70 km.
+- The world of the game is a moon named Kharadun.
 - The world is computed relative to an anchor that moves along with the player, so the planet can become any size.
 - M shows a fast, very coarse map view of the whole planet with its clouds and the stars, quick to zoom; M again brings the soldier back unharmed.
 - This game is the base of planet2027: it is copied over only once player, animals and enemies work here.
