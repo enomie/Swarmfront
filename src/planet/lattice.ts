@@ -5,7 +5,8 @@ import type { Position } from './density';
  * fixed in the world, so every thread and every block gets the same result.
  */
 export function createLattice(spacing: number, channels: number, compute: (x: number, y: number, z: number, out: Float64Array) => void) {
-  const OFFSET = 2048, SPAN = 4096;
+  /** grid points of either sign per axis; the key of three of them is still an exact number */
+  const OFFSET = 65536, SPAN = 131072;
   /** enough for all the blocks a thread works on at once; older points are computed again */
   const LIMIT = 400000;
   const points = new Map<number, Float64Array>();
