@@ -57,7 +57,7 @@ describe('streaming', () => {
   it('gives the block of a failed worker to a new one', () => {
     fakeWorkers();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    createStreaming(new MeshBasicMaterial(), createBlastLog()).update([0, 7010, 0], [0, 0, -1]);
+    createStreaming(new MeshBasicMaterial(), createBlastLog()).update([0, PLANET_RADIUS + 10, 0], [0, 0, -1]);
     const [first] = FakeWorker.all as [FakeWorker];
     first.onmessage!({ data: null });
     first.onerror!({ message: 'out of memory' });

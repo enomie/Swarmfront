@@ -5,7 +5,7 @@ import { MAX_DEPTH, MAX_HEIGHT, PLANET_RADIUS, type Position } from './density';
 export const BLOCK_CELLS = 64;
 /** smallest and largest cell size in meters; each size is half of the next */
 const FINEST_STEP = 1;
-const COARSEST_STEP = 128;
+const COARSEST_STEP = 2048;
 
 export interface Block {
   origin: [number, number, number];
